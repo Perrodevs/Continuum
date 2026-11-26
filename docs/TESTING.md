@@ -92,3 +92,7 @@ Run the normal regression suite, followed by the ignored real-guest fixtures wit
 ## Runtime Expansion
 
 With pinned supplements available, run the ignored `integrated_runtime_` fixtures serially. They cover the original calculator, multi-profile fixtures and reports, cancellation, timeout, output limits and abrupt coordinator restart. Record runner counts separately from Rust harness tests.
+
+## Final validation
+
+The standard suite passed 61 Rust tests and six frontend tests. Eight opt-in guest scenarios passed serially. Live backend tests verified LM Studio, Ollama, the local OpenAI-compatible stream, cancellation and reopening. Five individual Qwen requests also returned visible content. Native workflow evidence and outstanding approval steps are listed in [Final validation](FINAL_VALIDATION.md).

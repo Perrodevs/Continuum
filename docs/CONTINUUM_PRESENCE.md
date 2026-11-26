@@ -1,5 +1,5 @@
 # Continuum Presence
 
-Presence is a future optional experience independent of the selected model. It can combine user-chosen personality profiles, original animated desktop mascots and event-driven expressions. Possible presentation modes include audio-reactive particles, animated ASCII and kinetic typography.
+Presence is a future optional visual engine for idle, processing, listening, speaking and coding. It is independent of the selected model and may use optional personalities. Lexicon supplies animated ASCII, kinetic typography and rotating three-dimensional character spheres. Voice supplies local speech recognition and synthesis where feasible, with private microphone controls and explicit opt-in.
 
-Local speech recognition and synthesis are planned, with privacy-first microphone controls and optional reduced motion. Presence must stay separate from permissions, audit records and model selection. No part of Presence is implemented in Sandbox Engine.
+These three concepts have priority among future visual features. Designs must include reduced-motion and resource-saving settings. Orbit Pets is deferred until substantially later. Memory Galaxy remains postponed. Planned visual or audio activity never grants permissions or changes audit records.

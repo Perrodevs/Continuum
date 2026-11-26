@@ -2,7 +2,8 @@
 
 | Acción | Propósito | Requisito |
 | --- | --- | --- |
-| Revisar la app desde la sesión gráfica | Validar de punta a punta la ventana nativa | Cuando estés disponible, desbloquea macOS por el flujo normal si hace falta. Usar un workspace desechable para revisar Sandbox Manager, la selección del snapshot, aprobación individual, salida en vivo, cancelación, recuperación, vista previa y publicación del reporte. Comprobar el tamaño de ventana y la barra lateral. |
-| Autorizar la publicación de Runtime Expansion cuando corresponda | Sincronizar los nuevos commits locales | Los commits de Runtime Integration ya están en la rama remota privada. Publicar los commits nuevos requiere otra autorización. |
+| Aprobar las dos propuestas del fixture | Continuar la prueba nativa en Act | En **Continuum Validation**, revisar calculator.py y test_calculator.py en el workspace desechable. Confirmar **Enable individual file approvals**, aprobar el diff exacto y aplicar cada archivo. |
+| Aprobar por separado el comando y el reporte | Completar ejecución y publicación nativas | Con ambos archivos aplicados, revisar el snapshot y la propuesta python3 -m unittest. Dar la aprobación individual del comando. Tras ejecutarlo, revisar el diff del reporte y aprobar su creación. |
+| Autorizar los commits nuevos cuando corresponda | Sincronizar Final Validation | Runtime Expansion ya está en GitHub. Los commits nuevos de validación siguen locales. |
 
-Los perfiles y los reportes se verificaron con pruebas de integración por el coordinador. La validación interactiva de la ventana queda pendiente. Genesis espera esa revisión.
+La ejecución del guest y los reportes se verificaron con el coordinador real en pruebas automatizadas. El flujo nativo completo y Genesis esperan las aprobaciones humanas.

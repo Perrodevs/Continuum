@@ -50,3 +50,7 @@ Rust owns approval consumption, VM ownership and persistence. The bundled signed
 ## Runtime Expansion
 
 Execution profiles define validated command shapes and pinned boot inputs. Schema 008 persists profile, expected and reported counts and artifact records. Project detection uses the existing scoped inventory. [Runtime Expansion](docs/RUNTIME_EXPANSION.md)
+
+## Final validation
+
+Schema 8 remains current. The native UI presents profile availability separately from loading and status errors. Terminal refreshes recent durable records without overlapping scheduled polls and disregards stale replies. Native approval boundaries and the offline runtime are covered by the final verification matrix. [Validation](docs/FINAL_VALIDATION.md)

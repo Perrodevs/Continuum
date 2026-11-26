@@ -178,3 +178,13 @@ The integrated guest passed five independent Python task-store tests, four Node 
 The locally signed optimized Tauri bundle launched at 0.3.2 and migrated the active database from schema 7 to 8. A verified pre-migration backup, unchanged counts across twelve audited tables, integrity, foreign keys and FTS were confirmed on copies. The active profile was empty in those tables. Synthetic tests verified populated schema 7 execution history and backup restoration, plus new artifact and task evidence. Direct native UI acceptance is pending.
 
 61 standard Rust tests, two frontend tests and eight opt-in real guest scenarios passed. The separate Qwen live scenario passed. Formatting, strict Clippy, production frontend and Tauri builds passed. Genesis remains blocked on direct native workflow review. The proposed first Genesis task is an independent test for a pure TypeScript utility. [Runtime Expansion](docs/RUNTIME_EXPANSION.md) · [Genesis readiness](docs/GENESIS_READINESS.md) · [Pending user actions](PENDING_USER_ACTIONS.md)
+
+## 0.3.2 Alpha · Final Validation
+
+Synchronized the authorized Runtime Expansion commits through 725ec593df3208f80d70324364a4766007f87cc8 on the private sandbox branch. Main and the stable tag were preserved. Validation changes stay local.
+
+Reviewed the native app using a synthetic profile. Chat streamed, regenerated and cancelled using Qwen, stored a renamed conversation, and switched to Ollama. The Context Inspector showed the recorded budget. Agent registered a disposable workspace, saved Qwen's two-file calculator plan and command proposal, and switched to Act with write approval gated. Diagnostics exposed all three profiles and Recovery tools. MCP remains a placeholder. Native zoom and sidebar collapse were exercised. Screenshots remain local and ignored.
+
+Addressed compositor overflow, misleading command and Agent-mode labels and Terminal loading and polling states. Frontend tests cover status, disabled controls and report visibility. Real-guest regressions cover the three report formats, conflicts, cancellation and recovery. Schema 8 and its backups were inspected through copies.
+
+Command execution and report publication in the native window still depend on human approval of the currently pending files. Genesis remains blocked on completing this workflow. The TypeScript label test fits the existing profile and reviewed reports. [Native verification](docs/FINAL_VALIDATION.md) · [Pending user actions](PENDING_USER_ACTIONS.md) · [Genesis](docs/GENESIS_READINESS.md)

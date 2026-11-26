@@ -40,3 +40,9 @@ Spot measurements from the application coordinator on the 24 GiB Apple Silicon h
 | Total pinned kernel and runtime layers | 84,723,871 bytes |
 
 The 18 authenticated Alpine APKs transferred 27,338,050 bytes. The pinned npm TypeScript tarball transferred 4,377,468 bytes. The temporary preparation tree measured 119 MiB. Distinct guest startup, first-output latency, report review overhead and host resident memory were not instrumented. The assigned memory is a VM allocation.
+
+## Final validation · 0.3.2 Alpha
+
+Spot measurements on the 24 GiB Apple Silicon Mac with local models. The disposable app opened and created its profile lock after 1.56 s. Native app RSS snapshots were about 115–133 MiB for the debug process. This does not include the WebView or virtualization processes.
+
+Five short LM Studio Qwen requests delivered first usable text in 0.30–1.34 s. The serial integrated runtime fixtures produced visible output at 2.91 s (Python), 3.30 s (Node) and 3.15 s (TypeScript) from coordinator invocation, including boot and polling. Measured cancellation through verified cleanup took 99–120 ms. The 5 s execution deadline finished through cleanup in 5.61–6.07 s. Recovery through verified scratch cleanup took 2.96–3.02 s. Two sequential report previews took 0.31–1.21 ms in the test fixture. These guest measurements use 1 vCPU and 1 GiB assigned memory. Guest boot alone, input-to-frame delay and total VM resident memory were not instrumented.

@@ -39,7 +39,7 @@ Coordinated edits, task dependencies, bounded manual replanning, backend diagnos
 | 0.5.0 | Developer Tools & MCP |
 | 0.6.0 | Advanced Intelligence |
 | 0.7.0 | Personality Engine |
-| 0.7.1 | Orbit Pets |
+| Later | Orbit Pets · deferred |
 | 0.8.0 | Continuum Voice |
 | 0.8.1 | Lexicon & Presence |
 | 0.9.0 | Cross Platform & Beta |
@@ -51,8 +51,12 @@ The Sandbox Engine milestone remains partial. The standalone Alpine fixture veri
 
 ## 0.3.2 Alpha · Runtime Integration
 
-The real offline Python runtime passed coordinator-level integration. The native interactive pass and controlled artifact export remain open. The existing 0.4.0 through 1.0.0 sequence and Continuum Presence plans stay scheduled. [Runtime Integration](docs/RUNTIME_INTEGRATION.md)
+This historical milestone verified Python at coordinator level. Reviewed host-generated reports were implemented during Runtime Expansion. Direct guest-file export is deferred. [Runtime Integration](docs/RUNTIME_INTEGRATION.md)
 
 ## Runtime Expansion
 
 Runtime Expansion extends 0.3.2. Genesis follows native workflow verification. Rust toolchain evaluation and broader toolchains remain planned. [Genesis readiness](docs/GENESIS_READINESS.md)
+
+## Visual priorities after 0.3.2
+
+Prioritize Continuum Presence, Lexicon and Continuum Voice as optional visual and audio experiences. Presence reacts to idle, processing, listening, speaking and coding. Lexicon includes animated ASCII, kinetic typography and rotating three-dimensional text spheres. Voice targets local recognition and synthesis where feasible and supplies events to Presence and Lexicon. Provide reduced-motion and low-resource modes. Orbit Pets is deferred and Memory Galaxy remains postponed. [Continuum Presence](docs/CONTINUUM_PRESENCE.md)
