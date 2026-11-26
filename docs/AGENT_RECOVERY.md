@@ -11,3 +11,7 @@ After restart, a write in progress enters review. Inspect each current file and 
 Prepared sandbox inputs are volatile. A process restart drops them, so recovery starts without a prepared copy and never retries the command. The journal preserves preparation and explicit discard outcomes. Interrupted real guest sessions require runtime probing and cleanup evidence before the app can offer any resume workflow.
 
 The real developer fixture verified the recorded calculator result and checkpoint after reopening a disposable SQLite database. No tests were replayed. Runtime crash recovery for an application-owned guest has not been established.
+
+## Runtime crash recovery
+
+On reopen, consumed in-flight operations become interrupted and unused approvals are revoked. Partial output remains available. An operation-specific helper receipt attests guest shutdown and allows removal of the owned scratch directory. Without that receipt, remaining scratch blocks new starts pending review. No operation is replayed.

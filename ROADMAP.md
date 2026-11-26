@@ -48,3 +48,7 @@ Coordinated edits, task dependencies, bounded manual replanning, backend diagnos
 [Continuum Presence](docs/CONTINUUM_PRESENCE.md) and [Continuum — Genesis](docs/GENESIS.md) are future milestones. Genesis depends on the sandbox acceptance tests.
 
 The Sandbox Engine milestone remains partial. The standalone Alpine fixture verifies real guest results. A production runner must attach command approvals, terminal events and interrupted-operation recovery before Genesis.
+
+## 0.3.2 Alpha · Runtime Integration
+
+The real offline Python runtime passed coordinator-level integration. The native interactive pass and controlled artifact export remain open. The existing 0.4.0 through 1.0.0 sequence and Continuum Presence plans stay scheduled. [Runtime Integration](docs/RUNTIME_INTEGRATION.md)

@@ -84,3 +84,7 @@ The 0.3.2 run passed 50 Rust and two frontend tests, strict Clippy, formatting a
 Run the standard Cargo/Node suite. Snapshot fixtures use a disposable workspace and verify stale fingerprints, re-read boundaries, resource policy changes, permission revocation and no replay after reopen. The standalone Swift code builds with warnings as errors and rejects missing, linked or bad-hash boot artifacts. Production guest admission, live terminal streaming and app-owned interruption recovery remain acceptance tests. See [verification](SANDBOX_VERIFICATION.md).
 
 The Sandbox Completion run passed 52 Rust and two frontend tests, formatting, strict Clippy, and the offline macOS production build. The signed helper started and stopped Alpine during all five developer checks. The opt-in Qwen calculator test executed one actual unittest after six sandbox diagnostic tests and retained its verification checkpoint on reopen. A model response that did not match the plan schema was rejected before staging. Further native UI verification was deferred because the graphical session was locked.
+
+## Runtime Integration
+
+Run the normal regression suite, followed by the ignored real-guest fixtures with CONTINUUM_RUNTIME_DATA pointing to the directory containing sandbox-artifacts. The integrated_runtime_ filter exercises calculator acceptance, lifecycle and coordinator crash recovery. Run live_qwen_integrated_calculator separately with CONTINUUM_LM_MODEL=qwen/qwen3.5-9b. The three-provider live Chat suite ran independently. Native WebView controls need manual review.

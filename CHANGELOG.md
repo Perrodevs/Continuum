@@ -46,3 +46,7 @@
 - Added local provider discovery, streaming chat, cancellation, regeneration, persistent conversation management and planning sessions.
 - Added SQLite migrations, full-text memory search, optional pins, integrity verification and backup.
 - Added scoped workspace browsing, revocable read access, audit history and generation checkpoints.
+
+## 0.3.2 Alpha · Runtime Integration
+
+Added offline Python unittest execution on Apple Silicon using the embedded locally signed Swift helper, reviewed snapshots, single-use approvals, live terminal output, SQLite migration 007, verification checkpoints and crash receipts. The calculator passed nine actual guest tests. Artifact export and native interaction verification remain open.

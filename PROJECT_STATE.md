@@ -154,3 +154,15 @@ In the developer helper, SIGINT stopped a running guest workload, a five-second 
 52 Rust and two frontend tests, strict Clippy, formatting, Swift diagnostic compilation, offline production build and native process launch passed. One real Qwen retry returned an invalid plan and was discarded before writes. The locked macOS session prevented further direct UI work. SQLite remains at schema 6, with integrity and foreign-key checks clean. Genesis remains blocked.
 
 Implementation commit: `71edee1d9a6a16e7ae69ba134aeb90d2912dc0cc`. Temporary guest/build inputs were removed after verification. Verified offline inputs, the signed developer helper and the redacted fixture report were retained outside Git for reuse, totaling 149,698,769 bytes.
+
+## 0.3.2 Alpha · Runtime Integration
+
+Application-managed guest execution is implemented for one profile, `python3 -m unittest` from the root of an explicitly selected disposable workspace snapshot. Rust owns command admission, one-time approval, snapshot validation, runtime state and persistence. The embedded Swift helper launches Virtualization.framework using a locally signed executable with the virtualization entitlement. Guest isolation checks run before the unprivileged workload. The Tauri Terminal renders the real durable streams and exposes cancellation.
+
+Verified against the live local providers and a disposable repository-free workspace. LM Studio Qwen3.5 9B generated two files and one test after two rejected plans. The app coordinator applied the reviewed files and the guest reported nine passing tests, including eight independent assertions. The three real-guest lifecycle fixtures verified live output, isolation checks, bounded output, stale/revoked/duplicate approvals, cancellation, timeout, command-linked task verification, and recovery after abrupt coordinator termination without replay. The three-provider live Chat fixture also passed.
+
+The locally signed 0.3.2 production bundle launched and acquired the instance lock. The native interface still needs direct interaction because the graphical session was locked. The pre-migration schema 6 backup and a copy of the migrated schema 7 primary passed SQLite integrity, FTS and foreign-key checks. Counts across 11 audited tables matched. The active profile was empty in those tables. Populated synthetic fixtures cover persisted execution evidence and backup restoration independently.
+
+56 standard Rust tests and 2 frontend tests passed. Formatting, strict Clippy and optimized arm64 builds passed. No push is authorized for the Runtime Integration changes. The repository was confirmed private and the synchronized baseline is `96b5a56e18f4a79517f4b8de9b780947281769af`.
+
+Remaining work is direct native workflow review and controlled artifact export. Genesis remains blocked. Keep the version at 0.3.2 Alpha. [Runtime architecture](docs/RUNTIME_INTEGRATION.md) · [Verification](docs/SANDBOX_VERIFICATION.md) · [Pending user actions](PENDING_USER_ACTIONS.md)

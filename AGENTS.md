@@ -21,3 +21,7 @@ Before changing migrations, verify the current schema and validate a standalone 
 - Execution discovery may inspect installation indicators. A launch adapter needs independent verification of its isolation and process lifecycle before exposing approvals or command execution.
 
 - Keep the standalone Virtualization diagnostic separate from app execution. A successful host probe or configuration validation cannot grant guest readiness. Never boot an image without explicit authorization and verified provenance.
+
+## Runtime Integration
+
+Keep command proposals scoped to the fixed guest profile and approved input snapshots. Durable execution evidence belongs in the journal. Review [Runtime Integration](docs/RUNTIME_INTEGRATION.md) and [command approvals](docs/COMMAND_APPROVALS.md) before modifying the runtime.

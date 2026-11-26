@@ -30,3 +30,7 @@ The generated rootfs includes mixed licenses. Reviewed package metadata includes
 Sources: [Alpine release files](https://dl-cdn.alpinelinux.org/alpine/v3.24/releases/aarch64/) · [Alpine signing key](https://alpinelinux.org/keys/ncopa.asc) · [Official aarch64 APK repository](https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/) · [Apple Virtualization entitlement](https://developer.apple.com/documentation/virtualization/adding-the-virtualization-entitlement-to-your-project)
 
 The verified inputs and signed local helper were retained under the app-support `sandbox-artifacts/alpine-3.24.4-arm64` directory for the next engineering pass. Disposable workspace copies and generated per-run images were removed after the tests.
+
+## Runtime Integration setup
+
+Apple Silicon with Virtualization.framework and the two previously verified Alpine artifacts is required. Keep Image (36,306,944 bytes) and base.initramfs.gz (15,701,376 bytes) in the application data subdirectory sandbox-artifacts/alpine-3.24.4-arm64. Rust pins both SHA-256 digests and rejects mismatches before launch. Swift, Xcode command line tools and ad hoc signing are required for source builds. Public distribution signing and notarization were outside this local integration.

@@ -42,3 +42,7 @@ Task admission now walks prerequisite and child edges transitively, checks their
 ## Sandbox Engine
 
 `execution/sandbox.rs` owns conservative settings and one in-memory snapshot. It checks the same stored command, current workspace read access and reviewed input fingerprint before retaining verified bytes. A separately bound policy digest includes the selected profile and limits. Rust IPC exposes metadata and discard controls. Copy bytes remain process-local. Restore, cancellation or permission revocation evict the matching copy. The standalone Virtualization diagnostic in `tools/sandbox` is outside the production command path.
+
+## Runtime Integration
+
+Rust owns approval consumption, VM ownership and persistence. The bundled signed Swift adapter owns Virtualization.framework. The guest supervisor checks isolation and drops privileges before starting tests. React renders persisted backend state. Migration 007 adds execution evidence. [Runtime architecture](docs/RUNTIME_INTEGRATION.md) · [Protocol](docs/RUNTIME_PROTOCOL.md)

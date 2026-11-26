@@ -11,3 +11,7 @@ Agent Terminal can review one to 64 explicitly selected workspace files for a bl
 Sandbox Engine captures reviewed contents once into a bounded app-memory copy and checks the exact file and command fingerprint. The resource profile is validated and bound to the copy. This operation is separate from command approval or actual guest import.
 
 The opt-in Rust calculator integration launches the fixed developer diagnostic separately from the application. Its verified result is written to the disposable test journal and checkpoint. The application still gates command admission. The standalone pipe reports collected output after guest shutdown. Live terminal streaming, execution approval and recovery of a real application-owned guest remain open.
+
+## Application-managed runtime
+
+The Apple Silicon adapter starts the fixed Python unittest profile behind single-use approval. The coordinator validates inputs and records real output, exit status and cleanup in schema 007. [Runtime Integration](RUNTIME_INTEGRATION.md)

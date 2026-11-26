@@ -46,11 +46,11 @@ Open **Diagnostics** for the latest database check, model-tokenizer status, back
 
 Register a project folder, grant read access and open a workspace-bound Agent session. Choose a local model and enter an objective. Plan reads a bounded project snapshot and produces a structured plan and individual proposals. To apply one, enable file changes for the workspace, switch the run to Act, review the diff, and approve and apply that exact proposal.
 
-The terminal can display command proposals. Execution requires a verified isolation backend, which this milestone leaves disabled. See [Agent Core](docs/AGENT_CORE.md) and [model compatibility](docs/MODEL_COMPATIBILITY.md).
+The Terminal shows command proposals and the offline Alpine execution path described under Runtime Integration. See [Agent Core](docs/AGENT_CORE.md) and [model compatibility](docs/MODEL_COMPATIBILITY.md).
 
 ## Execution Engine Alpha
 
-Review and approve coordinated file changes in Agent Mode. Use task dependencies to keep downstream changes blocked until the required file evidence is verified. Diagnostics shows detected execution candidates and the reason commands stay blocked on this Mac. See [Execution Engine](docs/EXECUTION_ENGINE.md) and [recovery](docs/AGENT_RECOVERY.md).
+Review and approve coordinated file changes in Agent Mode. Use task dependencies to keep downstream changes blocked until the required file evidence is verified. Diagnostics shows the bundled Apple Virtualization runtime and alternative execution candidates. See [Execution Engine](docs/EXECUTION_ENGINE.md) and [recovery](docs/AGENT_RECOVERY.md).
 
 ## Command input review
 
@@ -58,4 +58,8 @@ For a blocked command in Agent → Terminal, enter the exact workspace-relative 
 
 ## Sandbox Engine Alpha
 
-Diagnostics shows sandbox setup and input-copy status. Terminal can prepare one in-memory copy of reviewed workspace inputs. Native command execution stays blocked until isolation and execution acceptance tests pass. See the [Sandbox Engine](docs/SANDBOX_ENGINE.md) and [setup requirements](docs/SANDBOX_SETUP.md).
+Diagnostics shows sandbox setup and input-copy status. Terminal can prepare one in-memory copy of reviewed workspace inputs. The fixed offline Python test profile requires exact approval and passes an isolation check before every workload. See the [Sandbox Engine](docs/SANDBOX_ENGINE.md) and [setup requirements](docs/SANDBOX_SETUP.md).
+
+## Runtime Integration
+
+The local macOS arm64 build can run an individually approved Python unittest command in a disposable offline Alpine guest. The Rust integration suite verified the guest workflow. Native WebView interaction and artifact export are outstanding. See [Runtime Integration](docs/RUNTIME_INTEGRATION.md).

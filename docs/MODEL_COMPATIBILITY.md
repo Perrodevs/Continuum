@@ -27,3 +27,7 @@ These results describe the installed models and tested endpoints. No additional 
 | Ollama local OpenAI-compatible endpoint · SmolLM2 135M | Chat streaming |
 
 The combined Chat fixture passed in 4.22 s and the native read calculator in 3.69 s. Grouped planning took 7.34 s. The calculator command remained blocked. The 0.3.1 Agent planning limitations for the alternate endpoints were retained and were not requalified by this Chat test.
+
+## Runtime Integration provider observations
+
+LM Studio Qwen3.5 9B produced a valid two-file calculator and command after two rejected plans. One Qwen test and eight independent checks passed inside the integrated guest. The real Chat fixture again verified discovery, streaming and cancellation across LM Studio, Ollama SmolLM2 and its local OpenAI-compatible endpoint. Native read tool support and model-switch behavior retain prior verification and were not remeasured in that fixture.
