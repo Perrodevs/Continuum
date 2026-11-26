@@ -1,5 +1,5 @@
 #!/bin/sh
-# Trusted PID 1. The only command profile is Python unittest inside the disposable copy.
+# Trusted PID 1. The signed adapter provides a validated offline command manifest.
 set -eu
 export PATH=/usr/bin:/bin:/usr/sbin:/sbin
 mount -t proc proc /proc

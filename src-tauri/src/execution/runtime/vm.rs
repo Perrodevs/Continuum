@@ -1,7 +1,14 @@
+use super::{Command as RequestedCommand, Profile};
 use crate::db::Result;
 use crate::execution::{input::Captured, sandbox::Limits};
 use std::path::Path;
 
+pub(super) struct Workload<'a> {
+    pub limits: Limits,
+    pub profile: Profile,
+    pub command: &'a RequestedCommand,
+    pub captured: &'a Captured,
+}
 #[derive(Default)]
 pub(super) struct Progress {
     pub phase: &'static str,
@@ -24,12 +31,12 @@ impl Outcome {
 }
 
 #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
-pub(super) fn identity() -> &'static str {
+pub(super) fn identity(_: Profile) -> &'static str {
     "unsupported"
 }
 
 #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
-pub(super) fn verify_assets(_: &Path) -> Result<()> {
+pub(super) fn verify_assets(_: &Path, _: Profile) -> Result<()> {
     Err("The guest runtime requires Apple Silicon macOS.".into())
 }
 
@@ -37,8 +44,7 @@ pub(super) fn verify_assets(_: &Path) -> Result<()> {
 pub(super) fn execute(
     _: &Path,
     _: &str,
-    _: Limits,
-    _: &Captured,
+    _: Workload<'_>,
     _: impl Fn() -> bool,
     _: impl FnMut(&Progress) -> Result<()>,
 ) -> Outcome {
@@ -66,14 +72,23 @@ mod apple {
     };
     const HELPER: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/continuum-vz"));
     const KERNEL: &str = "a2cecb9b6fdbd83e87bd43c8040de67300d5b8dde1fc50c34714faa272888f17";
+    const NODE: &str = "4a38ca194d8ef53219a0bd5f0c9a83b5e1208c2bf445428a526154d540e2cb6b";
+    const TYPESCRIPT: &str = "a8cd613ff9e4543a2fbd3a668eba6794c1cdd23c5c1efc88d4a3bf1bd9427333";
     const BASE: &str = "a7ec7d0b75d7e017284c379b61fa5b1f1c31e1296b4428cf7be161e04d0d6c7a";
     const INIT: &[u8] = include_bytes!("../../../../tools/sandbox/runtime-init.sh");
     const SUPERVISOR: &[u8] = include_bytes!("../../../../tools/sandbox/runtime-workload.py");
     const MAX_ARTIFACT: u64 = 64 * 1024 * 1024;
 
-    pub(in super::super) fn identity() -> &'static str {
-        static ID: OnceLock<String> = OnceLock::new();
-        ID.get_or_init(|| {
+    pub(in super::super) fn identity(profile: Profile) -> &'static str {
+        static PYTHON_ID: OnceLock<String> = OnceLock::new();
+        static NODE_ID: OnceLock<String> = OnceLock::new();
+        static TYPESCRIPT_ID: OnceLock<String> = OnceLock::new();
+        let (cache, addon, compiler) = match profile {
+            Profile::Python => (&PYTHON_ID, "", ""),
+            Profile::Node => (&NODE_ID, NODE, ""),
+            Profile::TypeScript => (&TYPESCRIPT_ID, NODE, TYPESCRIPT),
+        };
+        cache.get_or_init(|| {
             digest(
                 [
                     digest(HELPER),
@@ -81,21 +96,30 @@ mod apple {
                     digest(SUPERVISOR),
                     KERNEL.into(),
                     BASE.into(),
+                    addon.into(),
+                    compiler.into(),
                 ]
                 .join(":"),
             )
         })
     }
 
-    fn assets(data: &Path) -> Result<(Vec<u8>, Vec<u8>)> {
+    fn assets(data: &Path, profile: Profile) -> Result<(Vec<u8>, Vec<u8>)> {
         if !crate::execution::sandbox::host_has_hypervisor() {
             return Err("Apple Virtualization is unavailable on this host.".into());
         }
         let dir = data.join("sandbox-artifacts/alpine-3.24.4-arm64");
-        Ok((
-            pinned(&dir.join("Image"), KERNEL)?,
-            pinned(&dir.join("base.initramfs.gz"), BASE)?,
-        ))
+        let kernel = pinned(&dir.join("Image"), KERNEL)?;
+        let mut initrd = pinned(&dir.join("base.initramfs.gz"), BASE)?;
+        if profile != Profile::Python {
+            initrd.resize(initrd.len().next_multiple_of(4), 0);
+            initrd.extend(pinned(&dir.join("node.initramfs.gz"), NODE)?);
+        }
+        if profile == Profile::TypeScript {
+            initrd.resize(initrd.len().next_multiple_of(4), 0);
+            initrd.extend(pinned(&dir.join("typescript.initramfs.gz"), TYPESCRIPT)?);
+        }
+        Ok((kernel, initrd))
     }
 
     fn pinned(path: &Path, expected: &str) -> Result<Vec<u8>> {
@@ -120,8 +144,8 @@ mod apple {
         Ok(bytes)
     }
 
-    pub(in super::super) fn verify_assets(data: &Path) -> Result<()> {
-        assets(data).map(|_| ())
+    pub(in super::super) fn verify_assets(data: &Path, profile: Profile) -> Result<()> {
+        assets(data, profile).map(|_| ())
     }
 
     fn archive_entry(archive: &mut Vec<u8>, inode: u32, mode: u32, name: &str, bytes: &[u8]) {
@@ -151,7 +175,8 @@ mod apple {
         archive.resize(archive.len().next_multiple_of(4), 0);
     }
 
-    fn overlay(base: &mut Vec<u8>, captured: &Captured) {
+    fn overlay(base: &mut Vec<u8>, work: &Workload<'_>) -> Result<()> {
+        let captured = work.captured;
         let mut archive = Vec::new();
         archive_entry(&mut archive, 1, 0o100755, "init", INIT);
         archive_entry(
@@ -171,7 +196,10 @@ mod apple {
                     .map(Path::to_path_buf),
             );
         }
-        let mut ino = 3;
+        let args =
+            serde_json::to_vec(work.command).map_err(|_| "Cannot encode the guest command.")?;
+        archive_entry(&mut archive, 3, 0o100400, "continuum-command.json", &args);
+        let mut ino = 4;
         for dir in dirs {
             archive_entry(
                 &mut archive,
@@ -195,6 +223,7 @@ mod apple {
         archive_entry(&mut archive, ino, 0, "TRAILER!!!", b"");
         base.resize(base.len().next_multiple_of(4), 0);
         base.extend(archive);
+        Ok(())
     }
 
     fn put(path: &Path, mode: u32, bytes: &[u8]) -> Result<()> {
@@ -343,13 +372,13 @@ mod apple {
     fn run(
         data: &Path,
         id: &str,
-        limits: Limits,
-        captured: &Captured,
+        work: Workload<'_>,
         cancel: impl Fn() -> bool,
         mut save: impl FnMut(&Progress) -> Result<()>,
     ) -> Result<Outcome> {
-        let (kernel, mut ramdisk) = assets(data)?;
-        overlay(&mut ramdisk, captured);
+        let limits = work.limits;
+        let (kernel, mut ramdisk) = assets(data, work.profile)?;
+        overlay(&mut ramdisk, &work)?;
         let scratch = tempfile::Builder::new()
             .prefix(&format!("continuum-guest-{id}-"))
             .tempdir_in(data)
@@ -499,7 +528,13 @@ mod apple {
         let _ = reader.join();
         out.flush();
         let output_saved = save(&out.progress).is_ok();
-        let files_removed = scratch.close().is_ok();
+        let files_removed = if protocol.stopped && child_done && !malformed {
+            scratch.close().is_ok()
+        } else {
+            // Preserve scoped recovery evidence when helper shutdown is uncertain.
+            let _ = scratch.keep();
+            false
+        };
         let cleanup = if protocol.stopped && child_done && !malformed && files_removed {
             "verified"
         } else {
@@ -543,12 +578,11 @@ mod apple {
     pub(in super::super) fn execute(
         data: &Path,
         id: &str,
-        limits: Limits,
-        captured: &Captured,
+        work: Workload<'_>,
         cancel: impl Fn() -> bool,
         save: impl FnMut(&Progress) -> Result<()>,
     ) -> Outcome {
-        run(data, id, limits, captured, cancel, save).unwrap_or_else(|diagnostic| Outcome {
+        run(data, id, work, cancel, save).unwrap_or_else(|diagnostic| Outcome {
             exit_code: None,
             cleanup: "uncertain",
             verdict: "failed",

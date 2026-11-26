@@ -173,6 +173,20 @@ export function BackendDiagnostics() {
         <p>{runtime.guest} · {runtime.available ? "Pinned artifacts verified" : "Setup required"} · Network {runtime.network}</p>
         <p className="subtle">{runtime.detail} One guest at a time. Guest scratch limit 8 MiB.</p>
         {runtime.active && <p className="subtle">Active operation {runtime.active}</p>}
+        <details><summary>Runtime Profiles</summary>
+          {runtime.profiles.map((profile) => <details key={profile.id}>
+            <summary>{profile.language} {profile.version} · {!profile.enabled ? "Disabled" : profile.available ? "Integrity verified" : "Unavailable"}</summary>
+            <p className="subtle">{profile.dependency} · {profile.min_memory_mib} MiB minimum
+              {profile.available && ` · ${(profile.storage_bytes / 1024 ** 2).toFixed(1)} MiB including shared inputs`}</p>
+            <div className="inline-actions wrap-actions">
+              <button className="button" disabled={busy} onClick={()=>void update(()=>api.runtimeSetProfile(profile.id,!profile.enabled))}>{profile.enabled ? "Disable profile" : "Enable profile"}</button>
+              <button className="button" disabled={busy} onClick={()=>void update()}>Verify artifact integrity</button>
+            </div>
+            <ul>{profile.operations.map((operation) => <li key={operation}>{operation}</li>)}</ul>
+            {profile.last_success && <p className="subtle">Last successful execution {profile.last_success} UTC</p>}
+          </details>)}
+          <p className="subtle">Rust toolchains are unavailable.</p>
+        </details>
       </>}
       {status.snapshot ? <div className="inline-actions wrap-actions">
         <p>Prepared input copy · proposal #{status.snapshot.command_proposal} · {status.snapshot.file_count} files · {status.snapshot.total_bytes} bytes</p>
@@ -207,6 +221,7 @@ function CommandInputReview({command, act, onChange}: {command: AgentProposal; a
   const [snapshot, setSnapshot] = useState<SandboxSnapshot>();
   const [preview, setPreview] = useState<RuntimePreview>();
   const [approval, setApproval] = useState<string>();
+  const [minimum, setMinimum] = useState("");
   const [running, setRunning] = useState(false);
   const [selection, setSelection] = useState("");
   const [manifest, setManifest] = useState<CommandInputs>();
@@ -283,9 +298,14 @@ function CommandInputReview({command, act, onChange}: {command: AgentProposal; a
       </li>)}</ul>
     </div>}
     {snapshot && <div className="stack">
+      <label>Minimum passing tests for test commands
+        <input type="number" placeholder="1" min={1} max={10000} value={minimum} disabled={!!approval || running || busy} onChange={(e) => {
+          setMinimum(e.target.value); setPreview(undefined);
+        }} />
+      </label>
       <div className="inline-actions wrap-actions">
         <button type="button" className="button" disabled={!act || busy || running || !!approval}
-          onClick={() => void decision(async () => setPreview(await api.runtimePreview(snapshot.id)))}>Review command approval</button>
+          onClick={() => void decision(async () => setPreview(await api.runtimePreview(snapshot.id,minimum ? Number(minimum) : null)))}>Review command approval</button>
         <button type="button" className="button" disabled={busy || running} onClick={() => void decision(async () => {
           if (approval) await api.runtimeCancel(approval);
           await api.sandboxDiscard(snapshot.id);
@@ -295,8 +315,9 @@ function CommandInputReview({command, act, onChange}: {command: AgentProposal; a
       {preview && <div className="stack records">
         <strong>{preview.purpose}</strong>
         <pre className="agent-code">{JSON.stringify([preview.command.executable, ...preview.command.args])}</pre>
-        <p>Directory /workspace · Network {preview.network} · {preview.backend}</p>
+        <p>Directory /workspace · {preview.profile} · Network {preview.network} · {preview.backend}</p>
         <p className="subtle">{preview.limits.cpus} vCPU · {preview.limits.memory_mib} MiB RAM · {preview.limits.timeout_seconds}s timeout · {preview.limits.output_kib} KiB output · 8 MiB guest scratch</p>
+        {preview.expected_tests !== null && <p>Minimum passing tests {preview.expected_tests}</p>}
         <p className="path subtle">Snapshot {preview.snapshot} · SHA-256 {preview.fingerprint}</p>
         {approval ? <>
           <p role="status">Approved for one run, valid for up to two minutes.</p>
@@ -306,17 +327,48 @@ function CommandInputReview({command, act, onChange}: {command: AgentProposal; a
             await api.runtimeCancel(approval); setApproval(undefined); setPreview(undefined);
           })}>Cancel approval</button></div>
         </> : <button type="button" className="button accent self-start" disabled={!act || busy || running}
-          onClick={() => void decision(async () => setApproval(await api.runtimeApprove(preview.snapshot,preview.binding)))}>Approve this command once</button>}
+          onClick={() => void decision(async () => setApproval(await api.runtimeApprove(preview.snapshot,preview.binding,preview.expected_tests)))}>Approve this command once</button>}
       </div>}
     </div>}
   </form>;
 }
 
+function ArtifactReview({id}: {id:string}) {
+  const [format,setFormat]=useState("json");
+  const [review,setReview]=useState<Awaited<ReturnType<typeof api.runtimeArtifactReview>>>();
+  const [note,setNote]=useState("");
+  const [busy,setBusy]=useState(false);
+  async function action(publish:boolean) {
+    setBusy(true);setNote("");
+    try {
+      if (publish && review) {
+        const path=await api.runtimeArtifactPublish(id,format,review.binding);
+        setReview(undefined);setNote(`Published ${path}`);
+      } else setReview(await api.runtimeArtifactReview(id,format));
+    } catch (reason) {setNote(String(reason));}
+    finally {setBusy(false);}
+  }
+  return <details className="records"><summary>Review execution report</summary>
+    <select aria-label="Report format" value={format} disabled={busy} onChange={(event)=>{setFormat(event.target.value);setReview(undefined);setNote("");}}>
+      <option value="json">JSON</option><option value="md">Markdown</option><option value="txt">Plain text</option>
+    </select>
+    <button className="button" disabled={busy} onClick={()=>void action(false)}>Preview report</button>
+    {review && <div className="stack">
+      <p className="path">{review.path} · SHA-256 {review.hash}</p>
+      <pre className="agent-code">{review.diff}</pre>
+      <button className="button accent self-start" disabled={busy} onClick={()=>void action(true)}>Approve and create report</button>
+    </div>}
+    {note && <p role="status">{note}</p>}
+  </details>;
+}
+
 const activeRuntimeStates = ["preparing", "starting", "running", "stopping"];
 
-export function TerminalPanel({proposals, session, act}: {proposals: AgentProposal[]; session:number; act:boolean}) {
+export function TerminalPanel({proposals, session, act, workspace}: {proposals: AgentProposal[]; session:number; act:boolean; workspace?:number}) {
   const [status, setStatus] = useState<RuntimeStatus>();
   const [records, setRecords] = useState<RuntimeRecord[]>([]);
+  const [saved, setSaved] = useState<string[]>([]);
+  const [recommendations, setRecommendations] = useState<Awaited<ReturnType<typeof api.runtimeRecommend>>>([]);
   const [error, setError] = useState("");
   const commands = proposals.filter((proposal) => proposal.kind === "command");
 
@@ -340,9 +392,21 @@ export function TerminalPanel({proposals, session, act}: {proposals: AgentPropos
     return () => { current = false; window.clearInterval(timer); };
   }, [session]);
 
+  useEffect(() => {
+    let current=true;
+    setRecommendations([]);
+    if (workspace !== undefined) void api.runtimeRecommend(workspace).then((found) => {
+      if (current) setRecommendations(found);
+    }).catch(() => {if (current) setRecommendations([]);});
+    return () => {current=false;};
+  },[workspace]);
+
   return <details className="card stack"><summary>Terminal · {records.find((record) => activeRuntimeStates.includes(record.state))?.state ?? (status?.available ? "Alpine offline" : "Setup required")}</summary>
     {error && <p className="error-text" role="alert">{error}</p>}
-    {status && <p className="subtle">{status.detail}</p>}
+    {status && <p className="subtle">{status.guest} · {status.detail}</p>}
+    {recommendations.map((item) => <p className="subtle" key={item.project}>
+      {item.project} · {item.indicators.join(", ")} · {item.profile ?? "No runtime profile"}
+    </p>)}
     {commands.map((command) => <details key={command.id}>
       <summary>Command proposal #{command.id}</summary>
       <p>{command.reason}</p>
@@ -350,10 +414,15 @@ export function TerminalPanel({proposals, session, act}: {proposals: AgentPropos
       <CommandInputReview command={command} act={act} onChange={refresh} />
     </details>)}
     {records.map((record) => <details key={record.id} open={record === records[0] || undefined}>
-      <summary>{record.state.replaceAll("_", " ")} · {record.command.executable} {record.command.args.join(" ")}
+      <summary>{record.state.replaceAll("_", " ")} · {record.profile} · {record.command.executable} {record.command.args.join(" ")}
         {record.exit_code !== null && ` · Exit ${record.exit_code}`}{record.duration_ms !== null && ` · ${record.duration_ms} ms`}</summary>
       <p className="subtle">Snapshot {record.snapshot} · Cleanup {record.cleanup}
         {record.verified && " · Execution evidence verified"}{record.truncated && " · Output truncated"}</p>
+      {record.expected_tests !== null && <p className="subtle">Reported tests {record.observed_tests ?? "unknown"} · Expected at least {record.expected_tests}</p>}
+      {record.cleanup === "verified" && ["completed","failed"].includes(record.state) && <ArtifactReview id={record.id} />}
+      {record.verified && <button className="button" disabled={saved.includes(record.id)} onClick={() => {
+        void api.runtimeSaveEvidence(record.id).then(() => setSaved((current) => [...current,record.id])).catch((reason) => setError(String(reason)));
+      }}>{saved.includes(record.id) ? "Evidence saved" : "Save result to project memory"}</button>}
       {record.diagnostic && <p className="error-text">{record.diagnostic}</p>}
       {record.state === "interrupted" && <p>Review the preserved evidence. A new snapshot and approval are required to run again.</p>}
       {activeRuntimeStates.includes(record.state) && <button className="button" onClick={() => {

@@ -18,14 +18,18 @@ use std::{
     time::Instant,
 };
 
+pub mod artifacts;
+mod profiles;
 mod vm;
+use profiles::Profile;
 
 pub(super) const BACKEND: &str = "apple-virtualization-alpine-3.24.4-v1";
 const ACTIVE: &str = "'preparing','starting','running','stopping'";
 
 pub fn reconcile(db: &Connection) -> Result<()> {
     db.execute_batch(&format!("UPDATE runtime_commands SET state='revoked',finished_at=CURRENT_TIMESTAMP WHERE state='approved';
-        UPDATE runtime_commands SET state='interrupted',cleanup='uncertain',finished_at=CURRENT_TIMESTAMP WHERE state IN ({ACTIVE});")).map_err(sql)
+        UPDATE runtime_commands SET state='interrupted',cleanup='uncertain',finished_at=CURRENT_TIMESTAMP WHERE state IN ({ACTIVE});
+        UPDATE runtime_artifacts SET status='requires_review' WHERE status='publishing';")).map_err(sql)
 }
 
 // No PID-based signals on reopen. Only a correctly scoped stop receipt allows cleanup.
@@ -75,6 +79,89 @@ pub struct Status {
     backend: &'static str,
     network: &'static str,
     detail: &'static str,
+    profiles: Vec<ProfileStatus>,
+}
+
+#[derive(Serialize)]
+struct ProfileStatus {
+    #[serde(flatten)]
+    info: profiles::Info,
+    available: bool,
+    storage_bytes: u64,
+    enabled: bool,
+    last_success: Option<String>,
+}
+
+#[derive(Serialize)]
+pub struct Recommendation {
+    project: &'static str,
+    profile: Option<&'static str>,
+    indicators: Vec<String>,
+}
+
+fn profile_enabled(db: &Connection, profile: Profile) -> Result<bool> {
+    let stored: Option<String> = db
+        .query_row(
+            "SELECT value FROM settings WHERE key=?1",
+            [format!("runtime_profile_{}", profile.id())],
+            |r| r.get(0),
+        )
+        .optional()
+        .map_err(sql)?;
+    Ok(stored.as_deref().is_none_or(|value| value == "enabled"))
+}
+
+pub fn set_profile(db: &Database, id: &str, enabled: bool) -> Result<()> {
+    let profile = profiles::PROFILES
+        .into_iter()
+        .find(|item| item.id() == id)
+        .ok_or("Unknown runtime profile.")?;
+    let mut db = db.lock()?;
+    let tx = db.transaction().map_err(sql)?;
+    tx.execute("INSERT INTO settings(key,value) VALUES(?1,?2) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+        params![format!("runtime_profile_{}",profile.id()),if enabled {"enabled"}else{"disabled"}]).map_err(sql)?;
+    if !enabled {
+        tx.execute("UPDATE runtime_commands SET state='revoked',finished_at=CURRENT_TIMESTAMP WHERE profile=?1 AND state='approved'",[id]).map_err(sql)?;
+    }
+    tx.commit().map_err(sql)
+}
+
+pub fn recommend(db: &Database, workspace: i64) -> Result<Vec<Recommendation>> {
+    let connection = db.lock()?;
+    let access = crate::agent_workspace::access(&connection, workspace)?;
+    let items = crate::agent_workspace::index(&access.dir)?;
+    let mut found = Vec::new();
+    for (project, profile, markers) in [
+        (
+            "Python",
+            Some("python"),
+            &["pyproject.toml", "requirements.txt"][..],
+        ),
+        ("JavaScript", Some("node"), &["package.json"][..]),
+        ("TypeScript", Some("typescript"), &["tsconfig.json"][..]),
+        ("Rust", None, &["Cargo.toml", "Cargo.lock"][..]),
+    ] {
+        let mut indicators: Vec<_> = items
+            .iter()
+            .filter(|entry| !entry.directory && markers.contains(&entry.path.as_str()))
+            .map(|entry| entry.path.clone())
+            .collect();
+        if indicators.is_empty() {
+            continue;
+        }
+        indicators.extend(
+            items
+                .iter()
+                .filter(|entry| matches!(entry.path.as_str(), "README.md" | "tests" | "test"))
+                .map(|entry| entry.path.clone()),
+        );
+        found.push(Recommendation {
+            project,
+            profile,
+            indicators,
+        });
+    }
+    Ok(found)
 }
 
 #[derive(Clone)]
@@ -107,6 +194,8 @@ pub struct Preview {
     pub purpose: String,
     pub backend: &'static str,
     pub network: &'static str,
+    pub profile: &'static str,
+    pub expected_tests: Option<u32>,
 }
 
 #[derive(Serialize)]
@@ -126,11 +215,14 @@ pub struct Record {
     finished_at: Option<String>,
     journal_id: Option<String>,
     diagnostic: Option<String>,
+    profile: String,
+    expected_tests: Option<u32>,
+    observed_tests: Option<u32>,
 }
 
 pub fn history(db: &Database, session: i64) -> Result<Vec<Record>> {
     let connection = db.lock()?;
-    let mut query = connection.prepare("SELECT id,snapshot,command_json,state,duration_ms,exit_code,stdout,stderr,truncated,verified,cleanup,started_at,finished_at,journal_id,diagnostic
+    let mut query = connection.prepare("SELECT id,snapshot,command_json,state,duration_ms,exit_code,stdout,stderr,truncated,verified,cleanup,started_at,finished_at,journal_id,diagnostic,profile,expected_tests,observed_tests
         FROM runtime_commands WHERE session_id=?1 ORDER BY rowid DESC LIMIT 10").map_err(sql)?;
     let rows = query
         .query_map([session], |r| {
@@ -158,10 +250,52 @@ pub fn history(db: &Database, session: i64) -> Result<Vec<Record>> {
                 finished_at: r.get(12)?,
                 journal_id: r.get(13)?,
                 diagnostic: r.get(14)?,
+                profile: r.get(15)?,
+                expected_tests: r.get(16)?,
+                observed_tests: r.get(17)?,
             })
         })
         .map_err(sql)?;
     rows.collect::<rusqlite::Result<_>>().map_err(sql)
+}
+
+pub fn save_evidence(db: &Database, id: &str) -> Result<()> {
+    let mut db = db.lock()?;
+    let tx = db.transaction().map_err(sql)?;
+    let (workspace,session,profile,observed,journal_id):(i64,i64,String,Option<u32>,String)=tx.query_row(
+        "SELECT c.workspace_id,c.session_id,c.profile,c.observed_tests,c.journal_id FROM runtime_commands c
+         JOIN operation_journal j ON j.id=c.journal_id WHERE c.id=?1 AND c.verified=1 AND c.cleanup='verified'
+         AND j.effect_verified=1 AND (c.observed_tests>=c.expected_tests OR
+           json_extract(c.command_json,'$.args[0]') IN ('--check','-I','--noEmit'))",[id],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?))
+    ).map_err(|_|"Only verified command evidence can be saved to project memory.")?;
+    crate::agent_workspace::access(&tx, workspace)?;
+    let body = match observed {
+        Some(n) => format!("The {profile} guest command exited with code 0 and its test runner reported {n} passing tests. Execution {id}."),
+        None => format!("The {profile} guest syntax check exited with code 0. Execution {id}."),
+    };
+    crate::memory::upsert(
+        &tx,
+        Some(workspace),
+        None,
+        &body,
+        false,
+        &crate::memory::Details {
+            category: "milestone".into(),
+            verification: "verified".into(),
+            source: format!("Operation Journal {journal_id}"),
+            ..Default::default()
+        },
+    )?;
+    let op = journal::pending(
+        &tx,
+        Some(workspace),
+        Some(session),
+        "sandbox.save_evidence",
+        "user_confirmed",
+    )?;
+    journal::start(&tx, &op)?;
+    journal::finish(&tx, &op, "completed", true, None)?;
+    tx.commit().map_err(sql)
 }
 
 pub fn verify_task_inputs(db: &Connection, root: &cap_std::fs::Dir, proposal: i64) -> Result<()> {
@@ -171,7 +305,9 @@ pub fn verify_task_inputs(db: &Connection, root: &cap_std::fs::Dir, proposal: i6
          JOIN agent_proposals p ON p.id=c.proposal_id
          JOIN operation_journal j ON j.id=c.journal_id
          WHERE c.proposal_id=?1 AND c.verified=1 AND c.exit_code=0 AND c.cleanup='verified'
-         AND c.state='completed' AND j.effect_verified=1 ORDER BY c.rowid DESC LIMIT 1",
+         AND c.state='completed' AND j.effect_verified=1
+         AND (c.observed_tests>=c.expected_tests OR (c.expected_tests IS NULL AND
+               (json_extract(c.command_json,'$.args[0]') IN ('--check','-I','--noEmit')))) ORDER BY c.rowid DESC LIMIT 1",
             [proposal],
             |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
         )
@@ -193,20 +329,25 @@ fn admission(
     db: &Connection,
     sandbox: &sandbox::Manager,
     id: &str,
-) -> Result<(Preview, sandbox::Snapshot, agent::CommandInputSource)> {
+    expected: Option<u32>,
+) -> Result<(
+    Preview,
+    sandbox::Snapshot,
+    agent::CommandInputSource,
+    Profile,
+)> {
     let item = sandbox.snapshot(id)?;
     let source = agent::command_input_source(db, item.proposal, &item.proposal_digest)?;
     if !source.act {
         return Err("Switch to Act to review a command for execution.".into());
     }
-    if source.command.executable != "python3"
-        || source.command.args != ["-m", "unittest"]
-        || source.command.working_directory != "."
-    {
+    let profile = Profile::validate(&source.command, &item.captured)?;
+    if !profile_enabled(db, profile)? {
         return Err(
-            "The offline guest supports only python3 -m unittest from the workspace root.".into(),
+            "Enable the requested profile in Sandbox Manager before reviewing a command.".into(),
         );
     }
+    let expected_tests = profile.missing_expected(&source.command, expected)?;
     crate::agent_tasks::check_proposal(db, &source.root, item.proposal)?;
     let live = input::capture(
         &source.root,
@@ -221,6 +362,12 @@ fn admission(
         return Err("Workspace inputs changed. Discard the snapshot and review again.".into());
     }
     let limits = sandbox::read_limits(db)?;
+    if limits.memory_mib < profile.minimum_memory() {
+        return Err(
+            "Increase memory in Sandbox Manager to the minimum required by the runtime profile."
+                .into(),
+        );
+    }
     let policy = digest(
         serde_json::to_vec(&(
             "apple-virtualization-offline-v1",
@@ -235,7 +382,9 @@ fn admission(
     let binding = digest(
         serde_json::to_vec(&(
             BACKEND,
-            vm::identity(),
+            vm::identity(profile),
+            profile.id(),
+            expected_tests,
             &item.id,
             item.proposal,
             &item.proposal_digest,
@@ -255,15 +404,23 @@ fn admission(
             purpose: source.purpose.clone(),
             backend: BACKEND,
             network: "disabled",
+            profile: profile.id(),
+            expected_tests,
         },
         item,
         source,
+        profile,
     ))
 }
 
-pub fn preview(db: &Database, sandbox: &sandbox::Manager, id: &str) -> Result<Preview> {
+pub fn preview(
+    db: &Database,
+    sandbox: &sandbox::Manager,
+    id: &str,
+    expected: Option<u32>,
+) -> Result<Preview> {
     let db = db.lock()?;
-    Ok(admission(&db, sandbox, id)?.0)
+    Ok(admission(&db, sandbox, id, expected)?.0)
 }
 
 pub fn approve(
@@ -272,20 +429,21 @@ pub fn approve(
     data: &Path,
     id: &str,
     binding: &str,
+    expected: Option<u32>,
 ) -> Result<String> {
-    vm::verify_assets(data)?;
     let mut db = db.lock()?;
     let tx = db.transaction().map_err(sql)?;
-    let (preview, snapshot, source) = admission(&tx, sandbox, id)?;
+    let (preview, snapshot, source, profile) = admission(&tx, sandbox, id, expected)?;
+    vm::verify_assets(data, profile)?;
     if binding != preview.binding {
         return Err("Execution approval no longer matches the preview.".into());
     }
     let operation = uuid::Uuid::new_v4().to_string();
     let json = serde_json::to_string(&preview.command)
         .map_err(|_| "Cannot encode the approved command.")?;
-    if tx.execute("INSERT INTO runtime_commands(id,run_id,session_id,workspace_id,proposal_id,snapshot,binding,command_json,backend,fingerprint,paths_json,limits_json,state,expires_at)
-        VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,'approved',unixepoch()+120) ON CONFLICT(snapshot) DO NOTHING",
-        params![operation,source.run,source.session,source.workspace,snapshot.proposal,id,binding,json,BACKEND,preview.fingerprint,serde_json::to_string(&snapshot.captured.files().map(|(path,_)|path).collect::<Vec<_>>()).map_err(|_| "Cannot encode approved paths.")?,serde_json::to_string(&preview.limits).map_err(|_| "Cannot encode approved limits.")?]).map_err(sql)? != 1 {
+    if tx.execute("INSERT INTO runtime_commands(id,run_id,session_id,workspace_id,proposal_id,snapshot,binding,command_json,backend,fingerprint,paths_json,limits_json,profile,expected_tests,state,expires_at)
+        VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,'approved',unixepoch()+120) ON CONFLICT(snapshot) DO NOTHING",
+        params![operation,source.run,source.session,source.workspace,snapshot.proposal,id,binding,json,BACKEND,preview.fingerprint,serde_json::to_string(&snapshot.captured.files().map(|(path,_)|path).collect::<Vec<_>>()).map_err(|_| "Cannot encode approved paths.")?,serde_json::to_string(&preview.limits).map_err(|_| "Cannot encode approved limits.")?,profile.id(),preview.expected_tests]).map_err(sql)? != 1 {
         return Err("This snapshot already has a command approval. Review a new snapshot.".into());
     }
     tx.commit().map_err(sql)?;
@@ -320,8 +478,31 @@ impl Manager {
         } else {
             true
         };
-        let available = clean && vm::verify_assets(data).is_ok();
+        let mut known = Vec::new();
+        for profile in profiles::PROFILES {
+            let last_success = db.lock().and_then(|db| {
+                db.query_row("SELECT max(finished_at) FROM runtime_commands WHERE profile=?1 AND verified=1 AND state='completed'",[profile.id()],|r|r.get(0)).map_err(sql)
+            }).unwrap_or(None);
+            let enabled = db
+                .lock()
+                .and_then(|conn| profile_enabled(&conn, profile))
+                .unwrap_or(false);
+            let checked = vm::verify_assets(data, profile);
+            known.push(ProfileStatus {
+                info: profile.info(),
+                available: enabled && clean && checked.is_ok(),
+                enabled,
+                storage_bytes: if checked.is_ok() {
+                    profile.storage_bytes()
+                } else {
+                    0
+                },
+                last_success,
+            });
+        }
+        let available = known.iter().any(|p| p.available);
         Ok(Status {
+            profiles: known,
             available,
             active,
             guest: "Alpine Linux 3.24.4 ARM64",
@@ -377,19 +558,19 @@ impl Manager {
         if !recover_resources(db, data)? {
             return Err("A previous guest needs cleanup verification.".into());
         }
-        let (preview, snapshot, journal_id, session) = {
+        let (preview, snapshot, journal_id, session, profile) = {
             let mut db = db.lock()?;
             let tx = db.transaction().map_err(sql)?;
-            let stored: Option<(String,String)> = tx.query_row("SELECT snapshot,binding FROM runtime_commands WHERE id=?1 AND state='approved' AND expires_at>=unixepoch()", [id], |r|Ok((r.get(0)?,r.get(1)?))).optional().map_err(sql)?;
-            let (snapshot_id, binding) =
+            let stored: Option<(String,String,Option<u32>)> = tx.query_row("SELECT snapshot,binding,expected_tests FROM runtime_commands WHERE id=?1 AND state='approved' AND expires_at>=unixepoch()", [id], |r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).optional().map_err(sql)?;
+            let (snapshot_id, binding, expected) =
                 stored.ok_or("Approval expired, was cancelled, or was already used.")?;
-            let reviewed = admission(&tx, sandbox, &snapshot_id).and_then(|item| {
+            let reviewed = admission(&tx, sandbox, &snapshot_id, expected).and_then(|item| {
                 if item.0.binding != binding {
                     return Err("Approval binding no longer matches.".into());
                 }
                 Ok(item)
             });
-            let (preview, snapshot, source) = match reviewed {
+            let (preview, snapshot, source, profile) = match reviewed {
                 Ok(item) => item,
                 Err(reason) => {
                     tx.execute("UPDATE runtime_commands SET state='revoked',finished_at=CURRENT_TIMESTAMP WHERE id=?1", [id]).map_err(sql)?;
@@ -409,15 +590,19 @@ impl Manager {
                 return Err("Approval was already consumed.".into());
             }
             tx.commit().map_err(sql)?;
-            (preview, snapshot, op, source.session)
+            (preview, snapshot, op, source.session, profile)
         };
 
         let began = Instant::now();
         let result = vm::execute(
             data,
             id,
-            preview.limits,
-            &snapshot.captured,
+            vm::Workload {
+                limits: preview.limits,
+                profile,
+                command: &preview.command,
+                captured: &snapshot.captured,
+            },
             || {
                 active.cancel.load(Ordering::Acquire)
                     || db
@@ -428,7 +613,10 @@ impl Manager {
                                 snapshot.proposal,
                                 &snapshot.proposal_digest,
                             )?;
-                            if source.act && sandbox.snapshot(&snapshot.id).is_ok() {
+                            if source.act
+                                && profile_enabled(&db, profile)?
+                                && sandbox.snapshot(&snapshot.id).is_ok()
+                            {
                                 Ok(())
                             } else {
                                 Err("Execution scope was revoked.".into())
@@ -440,10 +628,36 @@ impl Manager {
         );
         let mut db = db.lock()?;
         let tx = db.transaction().map_err(sql)?;
-        let state = result.state();
+        let (stdout, stderr, truncated): (String, String, bool) = tx
+            .query_row(
+                "SELECT stdout,stderr,truncated FROM runtime_commands WHERE id=?1",
+                [id],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .map_err(sql)?;
+        let observed = preview.expected_tests.and_then(|_| {
+            profile.observed_tests(
+                &stdout,
+                &stderr,
+                preview.command.args.last().map(String::as_str),
+            )
+        });
+        let missing = preview
+            .expected_tests
+            .is_some_and(|expected| truncated || observed.is_none_or(|count| count < expected));
+        let state = if result.state() == "completed" && missing {
+            "failed"
+        } else {
+            result.state()
+        };
         let verified = state == "completed";
-        tx.execute("UPDATE runtime_commands SET state=?2,exit_code=?3,verified=?4,cleanup=?5,duration_ms=?6,diagnostic=?7,finished_at=CURRENT_TIMESTAMP WHERE id=?1 AND state IN ('preparing','starting','running','stopping')",
-            params![id,state,result.exit_code,verified,result.cleanup,began.elapsed().as_millis().min(u64::MAX as u128) as u64,result.diagnostic]).map_err(sql)?;
+        let diagnostic = if missing && result.state() == "completed" {
+            Some("The command exited successfully but did not report the required passing tests in complete output.".into())
+        } else {
+            result.diagnostic
+        };
+        tx.execute("UPDATE runtime_commands SET state=?2,exit_code=?3,verified=?4,cleanup=?5,duration_ms=?6,diagnostic=?7,observed_tests=?8,finished_at=CURRENT_TIMESTAMP WHERE id=?1 AND state IN ('preparing','starting','running','stopping')",
+            params![id,state,result.exit_code,verified,result.cleanup,began.elapsed().as_millis().min(u64::MAX as u128) as u64,diagnostic,observed]).map_err(sql)?;
         let journal_state = match state {
             "completed" => "completed",
             "cancelled" => "cancelled",

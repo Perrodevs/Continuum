@@ -1,0 +1,9 @@
+{
+  "source": "https://registry.npmjs.org/typescript/-/typescript-5.9.3.tgz",
+  "version": "5.9.3",
+  "license": "Apache-2.0",
+  "sha512": "jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw==",
+  "download_bytes": 4377468,
+  "archive_bytes": 3869313,
+  "archive_sha256": "a8cd613ff9e4543a2fbd3a668eba6794c1cdd23c5c1efc88d4a3bf1bd9427333"
+}

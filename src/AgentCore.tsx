@@ -182,7 +182,7 @@ export default function AgentCore({ session, workspace, config, changed }: {
         </div>
         {toolOutput && <pre className="agent-code">{toolOutput}</pre>}
       </details>
-      <TerminalPanel key={session} proposals={run?.proposals ?? []} session={session} act={run?.mode === "act"} />
+      <TerminalPanel key={session} proposals={run?.proposals ?? []} session={session} act={run?.mode === "act"} workspace={workspace} />
       {!!historic.length && <details><summary>Previous objectives</summary>{historic.map((item) =>
         <p key={item.id} className="subtle">#{item.id} · {item.state} · {item.objective}</p>)}</details>}
     </div>

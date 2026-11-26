@@ -284,6 +284,9 @@ impl ProviderManager {
                         }
                         output.push_str(&text);
                     }
+                    Frame::Signal(StreamSignal::Length) => {
+                        return Err("The provider reached the output budget before finishing the structured proposal.".into());
+                    }
                     Frame::Done(_) => {
                         return if output.trim().is_empty() {
                             Err("The model returned no structured proposal.".into())

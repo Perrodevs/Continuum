@@ -7,7 +7,7 @@ use std::{
 
 pub type Result<T> = std::result::Result<T, String>;
 
-pub const SCHEMA: usize = 7;
+pub const SCHEMA: usize = 8;
 pub struct Database(Mutex<Option<Connection>>);
 
 pub struct DatabaseGuard<'a>(MutexGuard<'a, Option<Connection>>);
@@ -193,6 +193,7 @@ fn migrate_until(connection: &mut Connection, target: usize) -> rusqlite::Result
         include_str!("../migrations/005_agent_core.sql"),
         include_str!("../migrations/006_execution_engine.sql"),
         include_str!("../migrations/007_runtime.sql"),
+        include_str!("../migrations/008_runtime_expansion.sql"),
     ];
     let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let version: usize = transaction.pragma_query_value(None, "user_version", |row| row.get(0))?;
@@ -240,6 +241,52 @@ pub fn enabled(db: &Connection, key: &str) -> Result<bool> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn runtime_expansion_migrates_old_journal_evidence_and_restores_the_backup() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("migration.sqlite3");
+        let mut old = Connection::open(&path).unwrap();
+        migrate_until(&mut old, 7).unwrap();
+        let journal =
+            crate::journal::pending(&old, None, None, "sandbox.command", "exact_user_approval")
+                .unwrap();
+        crate::journal::start(&old, &journal).unwrap();
+        crate::journal::finish(&old, &journal, "completed", true, None).unwrap();
+        old.execute("INSERT INTO runtime_commands(id,snapshot,binding,fingerprint,paths_json,limits_json,command_json,backend,state,expires_at,journal_id,stdout,cleanup,verified)
+            VALUES('historical','snapshot','binding','hash','[]','{}','{}','vm','completed',0,?1,'retained','verified',1)",[&journal]).unwrap();
+        let backup = backup_from(&old, &folder.path().join("backups"), "safety").unwrap();
+        drop(old);
+        let output = Database::open(&path).unwrap();
+        let conn = output.lock().unwrap();
+        verify(&conn).unwrap();
+        let migrated=conn.query_row("SELECT profile,stdout,journal_id,observed_tests FROM runtime_commands WHERE id='historical'",[],
+            |r|Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?,r.get::<_,String>(2)?,r.get::<_,Option<u32>>(3)?))).unwrap();
+        assert_eq!(
+            migrated,
+            ("python".into(), "retained".into(), journal, None)
+        );
+        let source = Connection::open_with_flags(backup, OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
+        assert_eq!(schema_version(&source).unwrap(), 7);
+        let restored_path = folder.path().join("restored.sqlite3");
+        let mut restored = Connection::open(&restored_path).unwrap();
+        copy(&source, &mut restored).unwrap();
+        drop(restored);
+        let restored = Database::open(&restored_path).unwrap();
+        verify(&restored.lock().unwrap()).unwrap();
+        assert_eq!(
+            restored
+                .lock()
+                .unwrap()
+                .query_row(
+                    "SELECT stdout FROM runtime_commands WHERE id='historical'",
+                    [],
+                    |r| r.get::<_, String>(0)
+                )
+                .unwrap(),
+            "retained"
+        );
+    }
 
     #[test]
     fn migrates_existing_database_and_preserves_history_on_recovery() {

@@ -863,11 +863,17 @@ async fn runtime_status(app: tauri::AppHandle) -> Result<execution::runtime::Sta
 }
 
 #[tauri::command]
+fn runtime_set_profile(state: State<'_, AppState>, id: &str, enabled: bool) -> Result<()> {
+    execution::runtime::set_profile(&state.db, id, enabled)
+}
+
+#[tauri::command]
 fn runtime_preview(
     state: State<'_, AppState>,
     snapshot: &str,
+    expected: Option<u32>,
 ) -> Result<execution::runtime::Preview> {
-    execution::runtime::preview(&state.db, &state.sandbox, snapshot)
+    execution::runtime::preview(&state.db, &state.sandbox, snapshot, expected)
 }
 
 #[tauri::command]
@@ -875,10 +881,18 @@ async fn runtime_approve(
     app: tauri::AppHandle,
     snapshot: String,
     binding: String,
+    expected: Option<u32>,
 ) -> Result<String> {
     tauri::async_runtime::spawn_blocking(move || {
         let state = app.state::<AppState>();
-        execution::runtime::approve(&state.db, &state.sandbox, &state.data, &snapshot, &binding)
+        execution::runtime::approve(
+            &state.db,
+            &state.sandbox,
+            &state.data,
+            &snapshot,
+            &binding,
+            expected,
+        )
     })
     .await
     .map_err(|_| "Runtime approval worker stopped.")?
@@ -907,6 +921,38 @@ fn runtime_history(
     session: i64,
 ) -> Result<Vec<execution::runtime::Record>> {
     execution::runtime::history(&state.db, session)
+}
+
+#[tauri::command]
+fn runtime_save_evidence(state: State<'_, AppState>, id: &str) -> Result<()> {
+    execution::runtime::save_evidence(&state.db, id)
+}
+
+#[tauri::command]
+fn runtime_recommend(
+    state: State<'_, AppState>,
+    workspace: i64,
+) -> Result<Vec<execution::runtime::Recommendation>> {
+    execution::runtime::recommend(&state.db, workspace)
+}
+
+#[tauri::command]
+fn runtime_artifact_review(
+    state: State<'_, AppState>,
+    id: &str,
+    format: &str,
+) -> Result<execution::runtime::artifacts::Review> {
+    execution::runtime::artifacts::review(&state.db, id, format)
+}
+
+#[tauri::command]
+fn runtime_artifact_publish(
+    state: State<'_, AppState>,
+    id: &str,
+    format: &str,
+    binding: &str,
+) -> Result<String> {
+    execution::runtime::artifacts::publish(&state.db, id, format, binding)
 }
 
 #[tauri::command]
@@ -1082,11 +1128,16 @@ fn main() {
             sandbox_prepare,
             sandbox_discard,
             runtime_status,
+            runtime_set_profile,
             runtime_preview,
             runtime_approve,
             runtime_start,
             runtime_cancel,
             runtime_history,
+            runtime_save_evidence,
+            runtime_artifact_review,
+            runtime_recommend,
+            runtime_artifact_publish,
             agent_command_inputs,
             agent_group_approve,
             agent_group_apply,

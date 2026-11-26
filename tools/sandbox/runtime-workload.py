@@ -1,4 +1,6 @@
-"""Guest-side fixed unittest profile. Output travels as bounded hex records."""
+"""Guest-side validated development profiles. Output travels as bounded hex records."""
+import ctypes
+import json
 import os
 from pathlib import Path
 import resource
@@ -38,7 +40,13 @@ def main():
         emit("isolation_failed")
         return
     emit("isolated")
-    with subprocess.Popen([sys.executable, "-I", __file__, "workload"], cwd="/workspace",
+    command = json.loads(Path("/continuum-command.json").read_text())
+    prefix = {"python3": ["/usr/bin/python3"], "node": ["/usr/bin/node"],
+              "tsc": ["/usr/bin/node", "/continuum-typescript/tsc.js"]}[command["executable"]]
+    args = command["args"]
+    if command["working_directory"] != "." or not all(isinstance(arg, str) for arg in args):
+        raise ValueError("Invalid guest command")
+    with subprocess.Popen([sys.executable, "-I", __file__, "workload", *prefix, *args], cwd="/workspace",
                           stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, **unprivileged) as child:
         emit("running")
         with selectors.DefaultSelector() as selector:
@@ -57,11 +65,14 @@ def main():
 if __name__ == "__main__":
     if sys.argv[1:] == ["check"]:
         check_isolation()
-    elif sys.argv[1:] == ["workload"]:
+    elif sys.argv[1:2] == ["workload"]:
         resource.setrlimit(resource.RLIMIT_NPROC, (64, 64))
         resource.setrlimit(resource.RLIMIT_NOFILE, (128, 128))
         resource.setrlimit(resource.RLIMIT_FSIZE, (8 * 1024**2, 8 * 1024**2))
         resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
-        os.execv(sys.executable, [sys.executable, "-m", "unittest"])
+        # Prevent acquisition of privileges via setuid files or executable capabilities.
+        if ctypes.CDLL(None, use_errno=True).prctl(38, 1, 0, 0, 0) != 0:
+            raise OSError(ctypes.get_errno(), "Cannot enable no_new_privs")
+        os.execv(sys.argv[2], sys.argv[2:])
     else:
         main()
