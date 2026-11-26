@@ -1,3 +1,4 @@
+import { BackendDiagnostics } from "./ExecutionPanels";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Activity, Archive, ShieldAlert } from "lucide-react";
 import { api, type Backup, type IntegrityReport, type JournalEntry, type ModelConfig, type StorageState } from "./api";
@@ -121,6 +122,7 @@ export function IntegrityPanel({ config, report }: { config: ModelConfig; report
   ];
   return <section className="panel">
     <h1>Memory Integrity</h1><p className="subtle panel-description">Storage diagnostics, tokenizer status and operation history.</p>
+    <BackendDiagnostics />
     <div className="card integrity-metrics">{metrics.map(([label, value]) => <div key={label}><span className="subtle">{label}</span><strong>{value}</strong></div>)}</div>
     <div className="inline-actions wrap-actions records">
       <button className="button accent" disabled={busy} onClick={() => void run(async () => { setHealth(await api.health(true)); })}><Activity size={14} /> Run full integrity check</button>

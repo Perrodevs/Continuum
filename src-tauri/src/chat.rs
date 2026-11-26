@@ -1,7 +1,7 @@
 use crate::{
     context::{self, Usage},
     db::{sql, Database, Result},
-    provider::{Frame, ModelConfig, PromptMessage, ProviderManager, ReportedUsage},
+    provider::{Frame, ModelConfig, PromptMessage, ProviderManager, ReportedUsage, StreamSignal},
 };
 use rusqlite::{params, OptionalExtension};
 use serde::Serialize;
@@ -27,6 +27,7 @@ pub struct Message {
     provider: Option<String>,
     created_at: String,
     reply_to: Option<i64>,
+    diagnostic: Option<String>,
 }
 
 pub fn conversations(db: &Database) -> Result<Vec<Conversation>> {
@@ -74,7 +75,7 @@ pub fn create(db: &Database, mode: &str, workspace: Option<i64>) -> Result<i64> 
 
 pub fn messages(db: &Database, id: i64) -> Result<Vec<Message>> {
     let connection = db.lock()?;
-    let mut query = connection.prepare("SELECT id,role,content,status,model,provider,created_at,reply_to FROM messages WHERE conversation_id=?1 ORDER BY id").map_err(sql)?;
+    let mut query = connection.prepare("SELECT id,role,content,status,model,provider,created_at,reply_to,diagnostic FROM messages WHERE conversation_id=?1 ORDER BY id").map_err(sql)?;
     let rows = query
         .query_map([id], |r| {
             Ok(Message {
@@ -86,6 +87,7 @@ pub fn messages(db: &Database, id: i64) -> Result<Vec<Message>> {
                 provider: r.get(5)?,
                 created_at: r.get(6)?,
                 reply_to: r.get(7)?,
+                diagnostic: r.get(8)?,
             })
         })
         .map_err(sql)?;
@@ -303,6 +305,7 @@ pub async fn generate(
         config.context_limit = config.context_limit.min(max);
     }
     let semantic = crate::semantic::rank(db, manager, conversation, input.as_deref()).await;
+    let reasoning_off = metadata.as_ref().is_some_and(|model| model.reasoning_off);
     let counter = manager
         .tokenizers
         .checked(&config, metadata.and_then(|m| m.vocabulary_size));
@@ -324,7 +327,7 @@ pub async fn generate(
         tokio::select! {
             biased;
             _ = cancellation.cancelled() => Ok("cancelled"),
-            result = stream(db,manager,&config,&emit,assistant_id,prompt,&mut output) => result,
+            result = stream(db,manager,&config,&emit,assistant_id,(&prompt, reasoning_off),&mut output) => result,
         }
     };
     let result = if cancellation.is_cancelled() {
@@ -337,8 +340,8 @@ pub async fn generate(
     let transaction = connection.transaction().map_err(sql)?;
     transaction
         .execute(
-            "UPDATE messages SET status=?1,content=?2 WHERE id=?3",
-            params![status, output.text, assistant_id],
+            "UPDATE messages SET status=?1,content=?2,diagnostic=?4 WHERE id=?3",
+            params![status, output.text, assistant_id, result.as_ref().err()],
         )
         .map_err(sql)?;
     transaction.execute("UPDATE context_runs SET input_tokens=?1,output_tokens=?2,estimated_output=?3 WHERE message_id=?4",
@@ -369,6 +372,35 @@ pub async fn generate(
 struct StreamOutput {
     text: String,
     reported: ReportedUsage,
+    reasoning: bool,
+    tools: bool,
+    length: bool,
+    filtered: bool,
+}
+
+impl StreamOutput {
+    fn completion(&self) -> Result<&'static str> {
+        if self.filtered {
+            return Err("The provider filtered this completion.".into());
+        }
+        if self.length {
+            return Err(if self.text.trim().is_empty() {
+                "The model reached its output limit before sending an answer. Increase the output limit or choose another model."
+            } else {
+                "The model reached its output limit. The partial answer was saved."
+            }.into());
+        }
+        if !self.text.trim().is_empty() {
+            return Ok("complete");
+        }
+        Err(if self.tools {
+            "The provider returned tool calls without an answer. Chat does not execute tools."
+        } else if self.reasoning {
+            "The model returned reasoning without a visible answer. Try another model or adjust its reasoning settings."
+        } else {
+            "The provider finished without sending an answer. Try regenerating or checking the model server."
+        }.into())
+    }
 }
 
 async fn stream(
@@ -377,17 +409,21 @@ async fn stream(
     config: &ModelConfig,
     emit: &impl Fn(Event) -> Result<()>,
     id: i64,
-    prompt: Vec<PromptMessage>,
+    request: (&[PromptMessage], bool),
     output: &mut StreamOutput,
 ) -> Result<&'static str> {
-    let (mut response, mut decoder) = manager.stream(config, &prompt).await?;
+    let (mut response, mut decoder) = manager.stream(config, request.0, request.1).await?;
     let mut last_saved = std::time::Instant::now();
-    while let Some(chunk) = response
-        .chunk()
-        .await
-        .map_err(|_| "Provider stream disconnected.")?
-    {
-        for frame in decoder.push(&chunk)? {
+    loop {
+        let chunk = response
+            .chunk()
+            .await
+            .map_err(|_| "Provider stream disconnected.")?;
+        let frames = match chunk.as_ref() {
+            Some(bytes) => decoder.push(bytes)?,
+            None => decoder.finish()?,
+        };
+        for frame in frames {
             match frame {
                 Frame::Text(delta) => {
                     if output.text.len() + delta.len() > 2_000_000 {
@@ -413,13 +449,18 @@ async fn stream(
                     if usage.input.is_some() || usage.output.is_some() {
                         output.reported = usage;
                     }
-                    return if output.text.trim().is_empty() {
-                        Err("The provider returned no visible text. Try a different model or context limit.".into())
-                    } else {
-                        Ok("complete")
-                    };
+                    return output.completion();
                 }
+                Frame::Signal(signal) => match signal {
+                    StreamSignal::Reasoning => output.reasoning = true,
+                    StreamSignal::Tools => output.tools = true,
+                    StreamSignal::Length => output.length = true,
+                    StreamSignal::Filtered => output.filtered = true,
+                },
             }
+        }
+        if chunk.is_none() {
+            break;
         }
     }
     Err("Provider stream ended before its completion marker.".into())
@@ -428,6 +469,31 @@ async fn stream(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reports_invisible_and_incomplete_answers_without_inventing_text() {
+        let mut output = StreamOutput::default();
+        assert!(output
+            .completion()
+            .unwrap_err()
+            .contains("without sending an answer"));
+        output.reasoning = true;
+        assert!(output
+            .completion()
+            .unwrap_err()
+            .contains("reasoning without"));
+        output.tools = true;
+        assert!(output.completion().unwrap_err().contains("tool calls"));
+        output.length = true;
+        assert!(output.completion().unwrap_err().contains("before sending"));
+        output.text = "Partial".into();
+        assert!(output
+            .completion()
+            .unwrap_err()
+            .contains("partial answer was saved"));
+        output.length = false;
+        assert_eq!(output.completion().unwrap(), "complete");
+    }
 
     #[test]
     fn regenerate_keeps_original_responses_and_uses_latest_successful_reply() {
@@ -502,6 +568,43 @@ mod tests {
                 .summary
                 .is_some()
         );
+    }
+
+    #[tokio::test]
+    #[ignore = "requires local LM Studio and Qwen"]
+    async fn live_repeated_qwen_chat() {
+        let db = Database::open(std::path::Path::new(":memory:")).unwrap();
+        let config = ModelConfig {
+            model: std::env::var("CONTINUUM_LM_MODEL").unwrap(),
+            output_limit: Some(4096),
+            ..Default::default()
+        };
+        let manager = ProviderManager::new().unwrap();
+        let generation = Generation::default();
+        assert!(manager.metadata(&config).await.unwrap().reasoning_off);
+        let id = create(&db, "chat", None).unwrap();
+        for attempt in 1..=5 {
+            let start = std::time::Instant::now();
+            let status = generate(
+                &db,
+                &manager,
+                &generation,
+                |_| Ok(()),
+                id,
+                Some(format!("Answer only OK. Request {attempt}.")),
+                config.clone(),
+            )
+            .await
+            .unwrap();
+            let last = messages(&db, id).unwrap().pop().unwrap();
+            assert_eq!(status, "complete");
+            assert!(!last.content.trim().is_empty());
+            assert!(last.diagnostic.is_none());
+            eprintln!(
+                "Qwen Chat request {attempt} finished in {:?}",
+                start.elapsed()
+            );
+        }
     }
 
     #[tokio::test]
@@ -582,7 +685,7 @@ mod tests {
                     .unwrap();
             }
             let received = RefCell::new(String::new());
-            let status = generate(
+            let outcome = generate(
                 &db,
                 &manager,
                 &generation,
@@ -596,10 +699,21 @@ mod tests {
                 Some("Answer only OK. /no_think".into()),
                 config.clone(),
             )
-            .await
-            .unwrap_or_else(|error| panic!("{} generation failed: {error}", provider.id()));
-            assert_eq!(status, "complete");
+            .await;
             let response = messages(&db, session).unwrap().pop().unwrap();
+            let expected_journal = match outcome.as_deref() {
+                Ok("complete") => "completed",
+                Err(error) if error.contains("partial answer was saved") => {
+                    assert_eq!(response.status, "failed");
+                    assert_eq!(response.diagnostic.as_deref(), Some(error.as_str()));
+                    eprintln!(
+                        "{} delivered visible text up to its output limit",
+                        provider.id()
+                    );
+                    "failed"
+                }
+                other => panic!("{} unexpected generation result: {other:?}", provider.id()),
+            };
             assert_eq!(response.content, received.into_inner());
             assert!(!response.content.trim().is_empty());
             {
@@ -628,7 +742,7 @@ mod tests {
                         |r| r.get::<_, String>(0)
                     )
                     .unwrap(),
-                    "completed"
+                    expected_journal
                 );
                 eprintln!(
                     "Verified {} pre-request count: {method}; provider input: {:?}",

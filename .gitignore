@@ -38,3 +38,8 @@ secrets.json
 *.pth
 *.mlmodel
 *.mlmodelc/
+
+# Private runtime and exported chat data
+conversations/
+private-logs/
+*.backup

@@ -107,6 +107,56 @@ fn object(dir: &Dir, id: &str, kind: &str) -> Option<Vec<u8>> {
     Some(expanded.split_off(divider + 1))
 }
 
+fn head_tree(dir: &Dir, root: &Dir, head: &str) -> Option<BTreeMap<String, String>> {
+    let raw = object(dir, head, "commit")?;
+    let header = std::str::from_utf8(raw.split(|&byte| byte == b'\n').next()?).ok()?;
+    let mut pending = vec![(String::new(), header.strip_prefix("tree ")?.to_owned())];
+    let mut files = BTreeMap::new();
+    let mut remaining = 1_500u32;
+    let mut expanded = 0usize;
+    while let Some((parent, oid)) = pending.pop() {
+        let bytes = object(dir, &oid, "tree")?;
+        expanded += bytes.len();
+        if expanded > LIMIT || parent.matches('/').count() > 12 {
+            return None;
+        }
+        let mut cursor = bytes.as_slice();
+        while !cursor.is_empty() {
+            remaining = remaining.checked_sub(1)?;
+            let space = cursor.iter().position(|&byte| byte == b' ')?;
+            let nul = cursor[space + 1..].iter().position(|&byte| byte == 0)? + space + 1;
+            let mode = std::str::from_utf8(&cursor[..space]).ok()?;
+            let name = std::str::from_utf8(&cursor[space + 1..nul]).ok()?;
+            let id = cursor.get(nul + 1..nul + 21)?;
+            cursor = &cursor[nul + 21..];
+            if name.contains('/') {
+                return None;
+            }
+            let path = if parent.is_empty() {
+                name.to_owned()
+            } else {
+                format!("{parent}/{name}")
+            };
+            let directory = mode == "40000";
+            if workspace::validate_path(&path).is_err()
+                || workspace::ensure_visible(root, Path::new(&path), directory).is_err()
+            {
+                continue;
+            }
+            let hash = id
+                .iter()
+                .map(|byte| format!("{byte:02x}"))
+                .collect::<String>();
+            if directory {
+                pending.push((path, hash));
+            } else if matches!(mode, "100644" | "100755") {
+                files.insert(path, hash);
+            }
+        }
+    }
+    Some(files)
+}
+
 pub fn status(root: &Dir) -> Result<Value> {
     let mut output = workspace::git_metadata(root);
     let Some(dir) = git(root) else {
@@ -160,11 +210,47 @@ pub fn status(root: &Dir) -> Result<Value> {
             .lines()
             .find_map(|line| line.strip_prefix("parent ").map(str::to_owned));
     }
+    let staged = output["head"]
+        .as_str()
+        .and_then(|id| head_tree(&dir, root, id))
+        .map(|baseline| {
+            let added_or_modified: Vec<_> = tracked
+                .iter()
+                .filter(|(path, oid)| {
+                    workspace::ensure_visible(root, Path::new(path), false).is_ok()
+                        && baseline.get(*path) != Some(*oid)
+                })
+                .map(|(path, _)| path)
+                .collect();
+            let removed: Vec<_> = baseline
+                .keys()
+                .filter(|path| !tracked.contains_key(*path))
+                .collect();
+            json!({"added_or_modified":added_or_modified,"removed":removed})
+        });
+    let missing: Vec<_> = tracked
+        .keys()
+        .take(350)
+        .filter(|path| {
+            let Ok(scoped) = workspace::validate_path(path) else {
+                return false;
+            };
+            workspace::ensure_visible(root, scoped, false).is_ok()
+                && workspace::parent(root, scoped)
+                    .ok()
+                    .is_some_and(|(dir, name)| {
+                        dir.symlink_metadata(name)
+                            .is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound)
+                    })
+        })
+        .collect();
     output["modified"] = json!(modified);
+    output["missing_visible_files"] = json!(missing);
+    output["staged_content_changes"] = json!(staged);
     output["untracked"] = json!(untracked);
     output["recent_loose_commits"] = json!(commits);
     output["working_tree"] =
-        json!("Visible files compared with index; staged state and filters are not evaluated");
+        json!("Visible files compared with index; staged content requires a readable loose HEAD tree; mode changes and filters are excluded");
     Ok(output)
 }
 
@@ -200,6 +286,17 @@ pub fn diff(root: &Dir, path: &str) -> Result<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn put_object(git: &Path, bytes: &[u8]) -> String {
+        use std::io::Write;
+        let id = format!("{:x}", Sha1::digest(bytes));
+        let folder = git.join("objects").join(&id[..2]);
+        std::fs::create_dir_all(&folder).unwrap();
+        let mut encoded = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::fast());
+        encoded.write_all(bytes).unwrap();
+        std::fs::write(folder.join(&id[2..]), encoded.finish().unwrap()).unwrap();
+        id
+    }
+
     #[test]
     fn reports_visible_changes_and_diff_without_git_process() {
         let temp = tempfile::tempdir().unwrap();
@@ -209,16 +306,17 @@ mod tests {
         let original = "value = 1\n";
         let blob = format!("blob {}\0{}", original.len(), original);
         let hash = Sha1::digest(blob.as_bytes());
-        let id = format!("{hash:x}");
-        std::fs::create_dir(git.join("objects").join(&id[..2])).unwrap();
-        use std::io::Write;
-        let mut encoded = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::fast());
-        encoded.write_all(blob.as_bytes()).unwrap();
-        std::fs::write(
-            git.join("objects").join(&id[..2]).join(&id[2..]),
-            encoded.finish().unwrap(),
-        )
-        .unwrap();
+        put_object(&git, blob.as_bytes());
+        let mut tree = b"100644 calc.py\0".to_vec();
+        tree.extend([0x11; 20]);
+        let mut raw_tree = format!("tree {}\0", tree.len()).into_bytes();
+        raw_tree.extend(tree);
+        let tree_id = put_object(&git, &raw_tree);
+        let commit = format!("tree {tree_id}\n\nFixture commit\n");
+        let raw_commit = format!("commit {}\0{commit}", commit.len());
+        let head = put_object(&git, raw_commit.as_bytes());
+        std::fs::create_dir_all(git.join("refs/heads")).unwrap();
+        std::fs::write(git.join("refs/heads/main"), head).unwrap();
         let mut index = b"DIRC\0\0\0\x02\0\0\0\x01".to_vec();
         let mut header = [0u8; 62];
         header[24..28].copy_from_slice(&0o100644u32.to_be_bytes());
@@ -234,6 +332,10 @@ mod tests {
         assert_eq!(data["branch"], "main");
         assert_eq!(data["modified"], json!(["calc.py"]));
         assert_eq!(data["untracked"], json!(["new.py"]));
+        assert_eq!(
+            data["staged_content_changes"]["added_or_modified"],
+            json!(["calc.py"])
+        );
         assert!(diff(&root, "calc.py").unwrap()["diff"]
             .as_str()
             .unwrap()

@@ -5,7 +5,7 @@ export type Provider = "lm_studio" | "ollama" | "compatible";
 export const providers = { lm_studio: "LM Studio", ollama: "Ollama", compatible: "OpenAI-compatible" } as const;
 export type ModelConfig = { provider: Provider; model: string; context_limit: number; endpoint?: string | null; output_limit?: number | null };
 export type Conversation = { id: number; title: string; mode: Mode; workspace_id: number | null; system_prompt: string };
-export type Message = { id: number; role: "user" | "assistant"; content: string; status: string; model: string | null; provider: Provider | null; created_at: string; reply_to: number | null };
+export type Message = { id: number; role: "user" | "assistant"; content: string; status: string; model: string | null; provider: Provider | null; created_at: string; reply_to: number | null; diagnostic: string | null };
 export type Usage = { estimated: number; limit: number; omitted: number; system: number; conversation: number; memories: number; tasks: number; summary: number; reserved: number; pressure: number; semantic_fallback: boolean; count_kind?: "estimated" | "model_specific" | "mixed"; stage: "normal" | "warning" | "prepared" | "compacted" };
 export type Thresholds = { warn: number; prepare: number; compact: number };
 export type ModelMetadata = { maximum: number | null; loaded_context: number | null; tools: boolean | null; family?: string | null; vocabulary_size?: number | null };
@@ -40,10 +40,15 @@ export type MemoryRevision = { id: number; body: string; source: string; provena
 
 export type AgentProposal = { id: number; kind: "file" | "directory" | "command"; path: string; reason: string; digest: string; state: string;
   before_hash: string | null; after_hash: string | null; observed_hash: string | null; diff: string | null; before: string | null; after: string | null; checkpoint_id: number | null };
+export type AgentChangeSet = { id: number; digest: string; state: string; members: { proposal_id: number; phase: string }[] };
+export type GroupObservation = { proposal_id: number; path: string; observed: string; can_reverse: boolean; stage_hint: string | null };
+export type AgentTaskDraft = { title: string; criterion: string; priority: number; parent_id: number | null; proposal_id: number | null; dependencies: number[] };
+export type AgentTask = Omit<AgentTaskDraft, "dependencies"> & { id: number; dependencies: number[]; blockers: number[]; state: string; evidence_journal_id: string | null };
+export type ExecutionBackends = { can_execute: boolean; host_platform: string; architecture: string; reason: string; candidates: {name: string; availability: string; note: string}[] };
 export type AgentRun = { id:number; session_id:number; workspace_id:number; objective:string; mode:"plan"|"act"; state:string;
-  model:string; provider:string; plan:{summary:string;steps:{title:string;criteria:string}[]} | null; error:string|null; checkpoint_id:number|null; can_write:boolean; proposals:AgentProposal[] };
+  model:string; provider:string; iteration:number; max_iterations:number; plan:{summary:string;steps:{title:string;criteria:string}[]} | null; error:string|null; checkpoint_id:number|null; can_write:boolean; proposals:AgentProposal[]; change_sets:AgentChangeSet[]; tasks:AgentTask[] };
 export const api = {
-  agentPlan: (session:number, objective:{text:string;max_operations:number;timeout_seconds:number;native_reads:boolean},config:ModelConfig) => invoke<number>("agent_plan",{session,objective,config}),
+  agentPlan: (session:number, objective:{text:string;max_operations:number;timeout_seconds:number;native_reads:boolean;previous_run:number|null;max_iterations:number},config:ModelConfig) => invoke<number>("agent_plan",{session,objective,config}),
   agentRuns: (session:number)=>invoke<AgentRun[]>("agent_runs",{session}),
   agentMode: (run:number,mode:"plan"|"act")=>invoke("agent_mode",{run,mode}),
   agentControl: (run:number,action:"pause"|"resume"|"cancel")=>invoke("agent_control",{run,action}),
@@ -54,6 +59,12 @@ export const api = {
   agentInspect: (id:number,markVerified:boolean)=>invoke<string>("agent_inspect",{id,markVerified}),
   agentRevert: (id:number)=>invoke<number>("agent_revert",{id}),
   agentSaveEvidence: (id:number)=>invoke("agent_save_evidence",{id,confirmed:true}),
+  executionBackends: () => invoke<ExecutionBackends>("execution_backends"),
+  agentGroupApprove: (run: number, members: [number, string][]) => invoke<number>("agent_group_approve", {run, members}),
+  agentGroupApply: (id: number, digest: string) => invoke("agent_group_apply", {id, digest}),
+  agentGroupInspect: (id: number, acknowledge: boolean) => invoke<GroupObservation[]>("agent_group_inspect", {id, acknowledge}),
+  agentTaskCreate: (run: number, draft: AgentTaskDraft) => invoke<number>("agent_task_create", {run, draft}),
+  agentTaskVerify: (id: number) => invoke("agent_task_verify", {id}),
   agentRegistry: ()=>invoke<unknown>("agent_registry"),
   agentRead: (session:number,name:string,args:Record<string,string>)=>invoke<unknown>("agent_read_tool",{session,name,args}),
   storageState: () => invoke<StorageState>("recovery_status"),

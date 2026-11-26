@@ -384,69 +384,106 @@ pub fn git_metadata(root: &Dir) -> serde_json::Value {
     serde_json::json!({"repository":true,"branch":branch.filter(|branch|branch.len()<=240 && !sensitive(branch)),"head":commit})
 }
 
-pub fn apply_text(root: &Dir, path: &str, before: Option<&str>, after: &str) -> Result<String> {
+fn file_matches(dir: &Dir, name: &Path, expected: Option<&str>) -> Result<Option<Metadata>> {
+    let current = checked_text(dir, name)?;
+    if current
+        .as_ref()
+        .map(|(text, _)| crate::integrity::digest(text))
+        .as_deref()
+        != expected
+    {
+        return Err("Workspace contents changed since preview.".into());
+    }
+    Ok(current.map(|(_, metadata)| metadata))
+}
+
+pub struct Staged {
+    dir: Dir,
+    name: PathBuf,
+    temporary: PathBuf,
+}
+
+impl Staged {
+    pub fn publish(&self, before: Option<&str>, after: &str) -> Result<String> {
+        file_matches(&self.dir, &self.name, before)?;
+        file_matches(&self.dir, &self.temporary, Some(after))?;
+        if before.is_none() {
+            self.dir
+                .hard_link(&self.temporary, &self.dir, &self.name)
+                .map_err(|_| "File already exists or exclusive publication failed.")?;
+            self.dir
+                .remove_file(&self.temporary)
+                .map_err(|_| "Cannot unlink the temporary file after publication.")?;
+        } else {
+            self.dir
+                .rename(&self.temporary, &self.dir, &self.name)
+                .map_err(|_| "Cannot replace workspace file.")?;
+        }
+        self.dir
+            .open(".")
+            .and_then(|dir| dir.sync_all())
+            .map_err(|_| "Cannot flush the published directory entry.")?;
+        file_matches(&self.dir, &self.name, Some(after))?;
+        Ok(after.to_owned())
+    }
+}
+
+impl Drop for Staged {
+    fn drop(&mut self) {
+        let _ = self.dir.remove_file(&self.temporary);
+    }
+}
+
+fn staging_name(id: uuid::Uuid) -> PathBuf {
+    format!(".continuum-agent-{id}.tmp").into()
+}
+
+pub fn stage(
+    root: &Dir,
+    path: &str,
+    before: Option<&str>,
+    after: &str,
+    stage_id: uuid::Uuid,
+) -> Result<Staged> {
     if after.len() > MAX_FILE || after.contains('\0') || sensitive(after) {
         return Err("Proposed text failed size or sensitive-content validation.".into());
     }
     let path = validate_path(path)?;
     ensure_visible(root, path, false)?;
     let (dir, name) = parent(root, path)?;
-    let original = checked_text(&dir, &name)?;
-    if original
-        .as_ref()
-        .map(|(text, _)| crate::integrity::digest(text))
-        .as_deref()
-        != before
+    let original = file_matches(&dir, &name, before)?;
+    let temporary = staging_name(stage_id);
+    let mut options = OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
     {
-        return Err("Workspace contents changed since preview.".into());
+        use cap_std::fs::{MetadataExt, OpenOptionsExt};
+        options.mode(original.as_ref().map_or(0o644, |info| info.mode() & 0o777));
     }
-    let temporary = PathBuf::from(format!(".continuum-agent-{}.tmp", uuid::Uuid::new_v4()));
-    let result = (|| {
-        let mut options = OpenOptions::new();
-        options.write(true).create_new(true);
-        #[cfg(unix)]
-        {
-            use cap_std::fs::{MetadataExt, OpenOptionsExt};
-            options.mode(
-                original
-                    .as_ref()
-                    .map_or(0o644, |(_, info)| info.mode() & 0o777),
-            );
-        }
-        let mut file = dir
-            .open_with(&temporary, &options)
-            .map_err(|_| "Cannot stage workspace file.")?;
-        file.write_all(after.as_bytes())
-            .and_then(|_| file.sync_all())
-            .map_err(|_| "Cannot flush proposed contents.")?;
-        drop(file);
-        if before.is_none() {
-            dir.hard_link(&temporary, &dir, &name)
-                .map_err(|_| "File already exists or exclusive publication failed.")?;
-            dir.remove_file(&temporary)
-                .map_err(|_| "Cannot unlink the temporary file after publication.")?;
-        } else {
-            if checked_text(&dir, &name)?
-                .as_ref()
-                .map(|(text, _)| crate::integrity::digest(text))
-                .as_deref()
-                != before
-            {
-                return Err("Workspace contents changed before publication.".into());
-            }
-            dir.rename(&temporary, &dir, &name)
-                .map_err(|_| "Cannot replace workspace file.")?;
-        }
-        let actual = checked_text(&dir, &name)?
-            .ok_or("Published file is missing.")?
-            .0;
-        if actual != after {
-            return Err("The published contents could not be verified.".into());
-        }
-        Ok(crate::integrity::digest(actual))
-    })();
-    let _ = dir.remove_file(&temporary);
-    result
+    #[cfg(not(unix))]
+    let _ = original;
+    let mut file = dir
+        .open_with(&temporary, &options)
+        .map_err(|_| "Cannot stage workspace file.")?;
+    let staged = Staged {
+        dir,
+        name,
+        temporary,
+    };
+    file.write_all(after.as_bytes())
+        .and_then(|_| file.sync_all())
+        .map_err(|_| "Cannot flush proposed contents.")?;
+    staged
+        .dir
+        .open(".")
+        .and_then(|dir| dir.sync_all())
+        .map_err(|_| "Cannot flush the staged directory entry.")?;
+    Ok(staged)
+}
+
+pub fn apply_text(root: &Dir, path: &str, before: Option<&str>, after: &str) -> Result<String> {
+    stage(root, path, before, after, uuid::Uuid::new_v4())?
+        .publish(before, &crate::integrity::digest(after))
 }
 
 pub fn create_directory(root: &Dir, path: &str) -> Result<()> {

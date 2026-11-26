@@ -3,6 +3,7 @@
 mod agent;
 mod agent_diff;
 mod agent_git;
+mod agent_tasks;
 mod agent_tool_stream;
 mod agent_workspace;
 mod backups;
@@ -12,6 +13,7 @@ mod compaction;
 mod context;
 mod continuity;
 mod db;
+mod execution;
 mod health;
 mod integrity;
 mod journal;
@@ -548,6 +550,22 @@ fn memory_retention(
     memory::retention(&state.db, scope, days, confirmed)
 }
 
+fn read_integrity_cache(path: &std::path::Path) -> Result<Option<serde_json::Value>> {
+    if !std::fs::symlink_metadata(path).is_ok_and(|item| item.is_file() && item.len() < 16384) {
+        return Ok(None);
+    }
+    let bytes = std::fs::read(path).map_err(|_| "Cannot read prior integrity report.")?;
+    let value: serde_json::Value =
+        serde_json::from_slice(&bytes).map_err(|_| "Invalid prior integrity report.")?;
+    if value["schema"]
+        .as_u64()
+        .is_some_and(|schema| schema != db::SCHEMA as u64)
+    {
+        return Ok(None);
+    }
+    Ok(Some(value))
+}
+
 fn periodic_integrity(db: &Database, data: &std::path::Path) -> Result<()> {
     let connection = db.lock()?;
     let interval: Option<String> = connection
@@ -565,11 +583,12 @@ fn periodic_integrity(db: &Database, data: &std::path::Path) -> Result<()> {
         return Ok(());
     }
     let file = data.join("last-integrity.json");
-    let due = std::fs::metadata(&file)
-        .and_then(|meta| meta.modified())
-        .ok()
-        .and_then(|at| at.elapsed().ok())
-        .is_none_or(|age| age.as_secs() >= interval * 3600);
+    let due = read_integrity_cache(&file).ok().flatten().is_none()
+        || std::fs::metadata(&file)
+            .and_then(|meta| meta.modified())
+            .ok()
+            .and_then(|at| at.elapsed().ok())
+            .is_none_or(|age| age.as_secs() >= interval * 3600);
     if due {
         match health::inspect(&connection, false) {
             Ok(report) => backups::atomic_json(&file, &report)?,
@@ -613,14 +632,7 @@ async fn health_report(state: State<'_, AppState>, full: bool) -> Result<health:
 
 #[tauri::command]
 fn last_integrity(state: State<'_, AppState>) -> Result<Option<serde_json::Value>> {
-    let path = state.data.join("last-integrity.json");
-    if !std::fs::symlink_metadata(&path).is_ok_and(|item| item.is_file() && item.len() < 16384) {
-        return Ok(None);
-    }
-    let bytes = std::fs::read(path).map_err(|_| "Cannot read prior integrity report.")?;
-    serde_json::from_slice(&bytes)
-        .map(Some)
-        .map_err(|_| "Invalid prior integrity report.".into())
+    read_integrity_cache(&state.data.join("last-integrity.json"))
 }
 
 #[tauri::command]
@@ -817,6 +829,44 @@ fn agent_apply(state: State<'_, AppState>, id: i64, digest: &str) -> Result<()> 
         .when_idle(|| agent::apply(&state.db, id, digest))
 }
 #[tauri::command]
+fn execution_backends() -> execution::Report {
+    execution::report()
+}
+#[tauri::command]
+fn agent_group_approve(
+    state: State<'_, AppState>,
+    run: i64,
+    members: Vec<(i64, String)>,
+) -> Result<i64> {
+    agent::changes::approve(&state.db, run, members)
+}
+#[tauri::command]
+fn agent_group_apply(state: State<'_, AppState>, id: i64, digest: &str) -> Result<()> {
+    state
+        .generation
+        .when_idle(|| agent::changes::apply(&state.db, id, digest))
+}
+#[tauri::command]
+fn agent_group_inspect(
+    state: State<'_, AppState>,
+    id: i64,
+    acknowledge: bool,
+) -> Result<Vec<agent::changes::Observation>> {
+    agent::changes::inspect(&state.db, id, acknowledge)
+}
+#[tauri::command]
+fn agent_task_create(
+    state: State<'_, AppState>,
+    run: i64,
+    draft: agent_tasks::Draft,
+) -> Result<i64> {
+    agent_tasks::create(&state.db, run, draft)
+}
+#[tauri::command]
+fn agent_task_verify(state: State<'_, AppState>, id: i64) -> Result<()> {
+    agent_tasks::verify(&state.db, id)
+}
+#[tauri::command]
 fn agent_preview(state: State<'_, AppState>, id: i64) -> Result<agent::Proposal> {
     agent::preview(&state.db, id)
 }
@@ -844,6 +894,21 @@ async fn agent_read_tool(
     args: serde_json::Value,
 ) -> Result<serde_json::Value> {
     agent::read_tool(&state.db, session, &name, args)
+}
+
+#[cfg(test)]
+#[test]
+fn integrity_reports_for_older_schemas_are_not_displayed_as_current() {
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("last-integrity.json");
+    std::fs::write(&path, br#"{"schema":5,"sqlite_ok":true}"#).unwrap();
+    assert!(read_integrity_cache(&path).unwrap().is_none());
+    std::fs::write(
+        &path,
+        serde_json::json!({"schema":db::SCHEMA,"sqlite_ok":true}).to_string(),
+    )
+    .unwrap();
+    assert!(read_integrity_cache(&path).unwrap().is_some());
 }
 
 fn main() {
@@ -903,6 +968,12 @@ fn main() {
             agent_write_grant,
             agent_decide,
             agent_apply,
+            execution_backends,
+            agent_group_approve,
+            agent_group_apply,
+            agent_group_inspect,
+            agent_task_create,
+            agent_task_verify,
             agent_preview,
             agent_inspect,
             agent_revert,

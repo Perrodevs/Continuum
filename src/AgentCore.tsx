@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { ChangeSets, TaskGraph, TerminalPanel } from "./ExecutionPanels";
 import { api, type AgentProposal, type AgentRun, type ModelConfig } from "./api";
 
 const activePlanning = ["analyzing", "planning"];
@@ -18,6 +19,8 @@ export default function AgentCore({ session, workspace, config, changed }: {
   const [split, setSplit] = useState(false);
   const [grantConfirm, setGrantConfirm] = useState(false);
   const [savedConfirm, setSavedConfirm] = useState<number | null>(null);
+  const [iterations, setIterations] = useState(4);
+  const [previousRun, setPreviousRun] = useState<number | null>(null);
   const [nativeReads, setNativeReads] = useState(false);
   const [tool, setTool] = useState("list_directory");
   const [argument, setArgument] = useState(".");
@@ -60,7 +63,8 @@ export default function AgentCore({ session, workspace, config, changed }: {
     setError("");
     setPreview(null);
     try {
-      await api.agentPlan(session, { text: objective, max_operations: limit, timeout_seconds: timeout, native_reads: nativeReads }, config);
+      await api.agentPlan(session, { text: objective, max_operations: limit, timeout_seconds: timeout, native_reads: nativeReads, previous_run: previousRun, max_iterations: iterations }, config);
+      setPreviousRun(null);
       changed();
     } catch (reason) { setError(String(reason)); }
     finally {
@@ -73,6 +77,7 @@ export default function AgentCore({ session, workspace, config, changed }: {
   const ready = !run || ["completed", "failed", "cancelled"].includes(run.state);
   const inApproval = run?.state === "awaiting_approval";
   const canApprove = inApproval && run?.mode === "act" && run.can_write;
+  const previewReserved = run?.change_sets.some((group) => group.state === "approved" && group.members.some((member) => member.proposal_id === preview?.id));
   const draft = preview && run?.proposals.find((item) => item.id === preview.id);
   return <details className="agent-core task-drawer" open>
     <summary>Agent Core <span className="subtle"> · {run?.state.replaceAll("_", " ") ?? "idle"}</span></summary>
@@ -83,15 +88,17 @@ export default function AgentCore({ session, workspace, config, changed }: {
           placeholder="Describe the changes you want to review…" /></label>
         <div className="field-grid">
           <label>Maximum proposals<input type="number" min={1} max={12} value={limit} onChange={(event) => setLimit(Number(event.target.value))} required /></label>
+          {previousRun === null && <label>Planning iterations<input type="number" min={1} max={8} value={iterations} onChange={(event) => setIterations(Number(event.target.value))} required /></label>}
           <label>Planning deadline (seconds)<input type="number" min={10} max={180} value={timeout} onChange={(event) => setTimeoutSeconds(Number(event.target.value))} required /></label>
         </div>
+        {previousRun !== null && <p className="subtle">Continuing objective from run #{previousRun}. <button type="button" className="button" onClick={() => setPreviousRun(null)}>Start a separate objective</button></p>}
         <label className="inline-actions"><input type="checkbox" checked={nativeReads} onChange={(event) => setNativeReads(event.target.checked)} /> Use native read tools when supported</label>
         <button className="button accent self-start" disabled={!config.model || planning || busy}>{planning ? "Planning…" : "Analyze workspace and propose plan"}</button>
         {!config.model && <p className="subtle">Select a model in Models.</p>}
       </form>}
       {run && <div className="card stack">
         <strong>{run.objective}</strong>
-        <p className="subtle">{run.model} · {run.state.replaceAll("_", " ")} · {run.proposals.filter((item) => item.state === "applied").length} verified</p>
+        <p className="subtle">{run.model} · Iteration {run.iteration}/{run.max_iterations} · {run.state.replaceAll("_", " ")} · {run.proposals.filter((item) => item.state === "applied").length} verified</p>
         {run.checkpoint_id && <p className="subtle">Plan checkpoint #{run.checkpoint_id}</p>}
         {run.error && <p className="error-text">{run.error}</p>}
         <div className="inline-actions wrap-actions">
@@ -107,9 +114,12 @@ export default function AgentCore({ session, workspace, config, changed }: {
           {(inApproval || activePlanning.includes(run.state)) && <button className="button" disabled={busy} onClick={() => void perform(() => api.agentControl(run.id,"pause"))}>Pause</button>}
           {["paused","interrupted"].includes(run.state) && <button className="button" disabled={busy} onClick={() => void perform(() => api.agentControl(run.id,"resume"))}>Resume for review</button>}
           {!ready && <button className="button danger" disabled={busy} onClick={() => void perform(() => api.agentControl(run.id,"cancel"))}>Cancel task</button>}
-          {["paused","interrupted"].includes(run.state) && <button className="button" disabled={busy} onClick={() => {
-            setObjective(run.objective); void perform(() => api.agentControl(run.id,"cancel"));
-          }}>Prepare a new plan</button>}
+          {["paused","completed","failed"].includes(run.state) && <button className="button" disabled={busy || run.iteration >= run.max_iterations} onClick={() => {
+            void perform(async () => {
+              if (run.state === "paused") await api.agentControl(run.id,"cancel");
+              setObjective(run.objective); setPreviousRun(run.id);
+            });
+          }}>Prepare the next iteration</button>}
         </div>
         {run.plan && <details open><summary>Plan and verification criteria</summary><p>{run.plan.summary}</p>
           <ol>{run.plan.steps.map((step,index) => <li key={index}><strong>{index+1}. {step.title}</strong><p className="subtle">{step.criteria}</p></li>)}</ol>
@@ -119,6 +129,8 @@ export default function AgentCore({ session, workspace, config, changed }: {
           <button className="button" disabled={busy} onClick={() => void perform(async () => { setPreview(await api.agentPreview(item.id)); setEvidence(""); })}>Review operation</button>
         </article>)}
       </div>}
+      {run && <ChangeSets key={run.id} run={run} busy={busy} canApprove={!!canApprove} perform={perform} />}
+      {run && <TaskGraph key={run.id} run={run} busy={busy} perform={perform} />}
       {preview && draft && <div className="card stack">
         <div className="toolbar"><strong>Operation #{preview.id} · {preview.path}</strong><button className="button" onClick={() => setPreview(null)}>Close preview</button></div>
         <p>{preview.reason}</p>
@@ -132,7 +144,7 @@ export default function AgentCore({ session, workspace, config, changed }: {
         </>}
         <p className="subtle path">Expected SHA-256 before: {preview.before_hash ?? "absent"} · after: {preview.after_hash ?? "—"}</p>
         <div className="inline-actions wrap-actions">
-          {draft.state === "pending" && inApproval && <>
+          {draft.state === "pending" && inApproval && !previewReserved && <>
             <button className="button accent" disabled={!canApprove || busy} onClick={() => void perform(() => api.agentDecide(preview.id,preview.digest,"approve"))}>Approve exact change</button>
             <button className="button" disabled={busy} onClick={() => void perform(() => api.agentDecide(preview.id,preview.digest,"request_changes"))}>Request changes</button>
             <button className="button danger" disabled={busy} onClick={() => void perform(() => api.agentDecide(preview.id,preview.digest,"reject"))}>Reject</button>
@@ -169,7 +181,7 @@ export default function AgentCore({ session, workspace, config, changed }: {
         </div>
         {toolOutput && <pre className="agent-code">{toolOutput}</pre>}
       </details>
-      <details><summary>Terminal</summary><p className="subtle">Execution unavailable. Structured command proposals remain in the operation timeline.</p></details>
+      <TerminalPanel proposals={run?.proposals ?? []} />
       {!!historic.length && <details><summary>Previous objectives</summary>{historic.map((item) =>
         <p key={item.id} className="subtle">#{item.id} · {item.state} · {item.objective}</p>)}</details>}
     </div>

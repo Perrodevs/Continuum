@@ -56,6 +56,7 @@ pub struct ModelMetadata {
     pub tools: Option<bool>,
     pub family: Option<String>,
     pub vocabulary_size: Option<usize>,
+    pub reasoning_off: bool,
 }
 
 pub fn validate_config(config: &ModelConfig) -> Result<()> {
@@ -182,6 +183,7 @@ impl ProviderManager {
             tools: None,
             family: None,
             vocabulary_size: None,
+            reasoning_off: false,
         };
         let integer = |value: &Value| {
             value
@@ -218,6 +220,7 @@ impl ProviderManager {
                 loaded_context: None,
                 family: family.map(str::to_owned),
                 vocabulary_size: integer(&body["model_info"][vocabulary_key]),
+                reasoning_off: false,
                 tools: capabilities.map(|items| items.iter().any(|v| v == "tools")),
             });
         }
@@ -238,6 +241,9 @@ impl ProviderManager {
                 .and_then(|instances| instances.iter().find(|inst| inst["id"] == config.model))
                 .and_then(|inst| integer(&inst["config"]["context_length"])),
             tools: model["capabilities"]["trained_for_tool_use"].as_bool(),
+            reasoning_off: model["capabilities"]["reasoning"]["allowed_options"]
+                .as_array()
+                .is_some_and(|options| options.iter().any(|option| option == "off")),
         })
     }
 
@@ -245,8 +251,10 @@ impl ProviderManager {
         &self,
         config: &ModelConfig,
         messages: &[PromptMessage],
+        reasoning_off: bool,
     ) -> Result<(Response, Decoder)> {
-        self.open_stream(config, json!(messages), None).await
+        self.open_stream(config, json!(messages), None, reasoning_off)
+            .await
     }
 
     pub async fn structured(
@@ -255,14 +263,20 @@ impl ProviderManager {
         messages: Value,
         schema: Value,
     ) -> Result<String> {
-        let (mut response, mut decoder) = self.open_stream(config, messages, Some(schema)).await?;
+        let (mut response, mut decoder) = self
+            .open_stream(config, messages, Some(schema), true)
+            .await?;
         let mut output = String::new();
-        while let Some(chunk) = response
-            .chunk()
-            .await
-            .map_err(|_| "Provider stream disconnected.")?
-        {
-            for frame in decoder.push(&chunk)? {
+        loop {
+            let chunk = response
+                .chunk()
+                .await
+                .map_err(|_| "Provider stream disconnected.")?;
+            let frames = match chunk.as_ref() {
+                Some(bytes) => decoder.push(bytes)?,
+                None => decoder.finish()?,
+            };
+            for frame in frames {
                 match frame {
                     Frame::Text(text) => {
                         if output.len() + text.len() > 192 * 1024 {
@@ -277,8 +291,11 @@ impl ProviderManager {
                             Ok(output)
                         }
                     }
-                    Frame::Usage(_) => (),
+                    Frame::Usage(_) | Frame::Signal(_) => (),
                 }
+            }
+            if chunk.is_none() {
+                break;
             }
         }
         Err("Provider ended before completing the structured proposal.".into())
@@ -327,6 +344,7 @@ impl ProviderManager {
         config: &ModelConfig,
         messages: Value,
         schema: Option<Value>,
+        reasoning_off: bool,
     ) -> Result<(Response, Decoder)> {
         let adapter = Adapter::for_kind(config.provider, config.endpoint.as_deref())?;
         let mut body = json!({"model":config.model,"messages":messages,"stream":true});
@@ -340,14 +358,13 @@ impl ProviderManager {
         }
         if config.provider == ProviderKind::LmStudio {
             body["stream_options"] = json!({"include_usage":true});
+            if reasoning_off {
+                body["reasoning_effort"] = json!("none");
+            }
         }
         if let Some(schema) = schema {
-            match config.provider {
-                ProviderKind::LmStudio => {
-                    body["reasoning_effort"] = json!("none");
-                }
-                ProviderKind::Ollama => body["format"] = schema,
-                _ => (),
+            if config.provider == ProviderKind::Ollama {
+                body["format"] = schema;
             }
         }
         let response = checked(
@@ -460,6 +477,15 @@ pub enum Frame {
     Text(String),
     Done(ReportedUsage),
     Usage(ReportedUsage),
+    Signal(StreamSignal),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum StreamSignal {
+    Reasoning,
+    Tools,
+    Length,
+    Filtered,
 }
 
 #[derive(Default)]
@@ -477,10 +503,11 @@ impl Decoder {
             .iter()
             .position(|byte| *byte == b'\n')
         {
-            let end = offset + length;
-            if let Some(frame) = decode(self.format, &self.pending[offset..end])? {
-                frames.push(frame);
+            if length > 1024 * 1024 {
+                return Err("Provider frame is too large.".into());
             }
+            let end = offset + length;
+            decode(self.format, &self.pending[offset..end], &mut frames)?;
             offset = end + 1;
         }
         self.pending.drain(..offset);
@@ -489,50 +516,75 @@ impl Decoder {
         }
         Ok(frames)
     }
+
+    pub fn finish(&mut self) -> Result<Vec<Frame>> {
+        let mut frames = Vec::new();
+        decode(self.format, &std::mem::take(&mut self.pending), &mut frames)?;
+        Ok(frames)
+    }
 }
 
-fn decode(format: Format, line: &[u8]) -> Result<Option<Frame>> {
+fn decode(format: Format, line: &[u8], frames: &mut Vec<Frame>) -> Result<()> {
     let line = std::str::from_utf8(line)
         .map_err(|_| "Invalid UTF-8 in provider stream.")?
         .trim();
-    if line.is_empty() {
-        return Ok(None);
-    }
     let payload = match format {
-        Format::Sse => match line.strip_prefix("data:") {
-            Some(data) => data.trim(),
-            None => return Ok(None),
-        },
+        Format::Sse => line.strip_prefix("data:").unwrap_or("").trim(),
         Format::Ndjson => line,
     };
+    if payload.is_empty() {
+        return Ok(());
+    }
     if matches!(format, Format::Sse) && payload == "[DONE]" {
-        return Ok(Some(Frame::Done(ReportedUsage::default())));
+        frames.push(Frame::Done(ReportedUsage::default()));
+        return Ok(());
     }
     let value: Value =
         serde_json::from_str(payload).map_err(|_| "Invalid provider stream frame.")?;
     if value.get("error").is_some_and(|error| !error.is_null()) {
         return Err("Provider reported a generation error.".into());
     }
-    if matches!(format, Format::Ndjson) && value["done"] == true {
-        return Ok(Some(Frame::Done(ReportedUsage {
-            input: value["prompt_eval_count"].as_u64(),
-            output: value["eval_count"].as_u64(),
-        })));
+    let (message, reason) = match format {
+        Format::Sse => (
+            &value["choices"][0]["delta"],
+            &value["choices"][0]["finish_reason"],
+        ),
+        Format::Ndjson => (&value["message"], &value["done_reason"]),
+    };
+    if ["reasoning_content", "reasoning", "thinking"]
+        .iter()
+        .any(|key| message[*key].as_str().is_some_and(|s| !s.is_empty()))
+    {
+        frames.push(Frame::Signal(StreamSignal::Reasoning));
+    }
+    if message["tool_calls"]
+        .as_array()
+        .is_some_and(|calls| !calls.is_empty())
+        || matches!(reason.as_str(), Some("tool_calls" | "function_call"))
+    {
+        frames.push(Frame::Signal(StreamSignal::Tools));
+    }
+    match reason.as_str() {
+        Some("length") => frames.push(Frame::Signal(StreamSignal::Length)),
+        Some("content_filter") => frames.push(Frame::Signal(StreamSignal::Filtered)),
+        _ => (),
+    }
+    if let Some(text) = message["content"].as_str().filter(|text| !text.is_empty()) {
+        frames.push(Frame::Text(text.into()));
     }
     if let Some(usage) = value.get("usage").filter(|v| v.is_object()) {
-        return Ok(Some(Frame::Usage(ReportedUsage {
+        frames.push(Frame::Usage(ReportedUsage {
             input: usage["prompt_tokens"].as_u64(),
             output: usage["completion_tokens"].as_u64(),
-        })));
+        }));
     }
-    let content = match format {
-        Format::Sse => &value["choices"][0]["delta"]["content"],
-        Format::Ndjson => &value["message"]["content"],
-    };
-    Ok(content
-        .as_str()
-        .filter(|text| !text.is_empty())
-        .map(|text| Frame::Text(text.into())))
+    if matches!(format, Format::Ndjson) && value["done"] == true {
+        frames.push(Frame::Done(ReportedUsage {
+            input: value["prompt_eval_count"].as_u64(),
+            output: value["eval_count"].as_u64(),
+        }));
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -550,6 +602,53 @@ mod tests {
         assert!(decoder.push(&data.as_bytes()[..split]).unwrap().is_empty());
         let frames = decoder.push(&data.as_bytes()[split..]).unwrap();
         assert!(matches!(&frames[..], [Frame::Text(s), Frame::Done(_)] if s == "Sí"));
+    }
+
+    #[test]
+    fn emits_content_and_usage_together_and_finishes_without_trailing_newline() {
+        let mut decoder = Decoder {
+            format: Format::Sse,
+            pending: Vec::new(),
+        };
+        let frames = decoder.push(br#"data: {"choices":[{"delta":{"content":"Yes","reasoning_content":"hidden"}}],"usage":{"prompt_tokens":18}}
+data: [DONE]"#).unwrap();
+        assert!(
+            matches!(&frames[..], [Frame::Signal(StreamSignal::Reasoning),Frame::Text(text),Frame::Usage(usage)] if text=="Yes" && usage.input==Some(18))
+        );
+        assert!(matches!(&decoder.finish().unwrap()[..], [Frame::Done(_)]));
+        let mut decoder = Decoder {
+            format: Format::Ndjson,
+            pending: Vec::new(),
+        };
+        assert!(
+            matches!(&decoder.push(b"{\"message\":{\"content\":\"answer\"},\"done\":true}\n").unwrap()[..],
+            [Frame::Text(text),Frame::Done(_)] if text=="answer")
+        );
+    }
+
+    #[test]
+    fn distinguishes_reasoning_tool_calls_and_output_limit_from_visible_text() {
+        let mut decoder = Decoder {
+            format: Format::Sse,
+            pending: Vec::new(),
+        };
+        let frames = decoder
+            .push(
+                br#"data: {"choices":[{"delta":{"reasoning_content":"hidden"}}]}
+data: {"choices":[{"delta":{"tool_calls":[{"index":0}]},"finish_reason":"length"}]}
+data: [DONE]
+"#,
+            )
+            .unwrap();
+        assert!(matches!(
+            &frames[..],
+            [
+                Frame::Signal(StreamSignal::Reasoning),
+                Frame::Signal(StreamSignal::Tools),
+                Frame::Signal(StreamSignal::Length),
+                Frame::Done(_)
+            ]
+        ));
     }
 
     #[test]

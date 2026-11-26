@@ -199,10 +199,10 @@ export default function App() {
       report(reason);
       return started;
     } finally {
-      busy.current = false;
       await refresh().catch(report);
       setActive(null);
       setRevision((value) => value + 1);
+      busy.current = false;
     }
   }
 
@@ -259,7 +259,7 @@ export default function App() {
           </button>)}
         </div>}
       </nav>
-      <div className="sidebar-foot" title="PoshoDEV · 0.3.0 Alpha"><span>PoshoDEV</span><small>0.3.0 Alpha</small></div>
+      <div className="sidebar-foot" title="PoshoDEV · 0.3.1 Alpha"><span>PoshoDEV</span><small>0.3.1 Alpha</small></div>
     </aside>
     <main className="main">
       {isChat && <header className="pagebar">
@@ -429,7 +429,7 @@ function ChatView({ mode, selected, current, revision, active, usage, workspace,
         </button>)}</div>
       </div>) : <div className="messages">
         {messages.filter((message) => message.status !== "streaming" || !visibleStream).map((message) =>
-          <MessageCard key={message.id} role={message.role} text={message.content} status={message.status} model={message.model} />)}
+          <MessageCard key={message.id} role={message.role} text={message.content} status={message.status} model={message.model} diagnostic={message.diagnostic} />)}
         {visibleStream && <MessageCard role="assistant" text={visibleStream.text} status="streaming" model={null} />}
       </div>}
     </div>
@@ -460,12 +460,13 @@ function ChatView({ mode, selected, current, revision, active, usage, workspace,
   </section>;
 }
 
-function MessageCard({ role, text, status, model }: Pick<Message, "role" | "status" | "model"> & { text: string }) {
+function MessageCard({ role, text, status, model, diagnostic }: Pick<Message, "role" | "status" | "model"> & { text: string; diagnostic?: string | null }) {
   if (role === "user") return <div className="message-user"><div>{text}</div></div>;
   return <article className="message-assistant">
     <div className="message-author"><img src={mark} alt="" /><strong>Continuum</strong>{model && <span>{model}</span>}</div>
     {text && <Suspense fallback={<p className="whitespace-pre-wrap break-words text-sm">{text}</p>}><MarkdownBody text={text} /></Suspense>}
     {status === "streaming" && <span className="streaming"><i className="pulse" />{text ? "Generating" : "Waiting for model…"}</span>}
-    {!["complete", "streaming"].includes(status) && <span className="streaming"><CircleHelp size={13} />{status}</span>}
+    {diagnostic && <p className="error-text" role="status">{diagnostic}</p>}
+    {!diagnostic && !["complete", "streaming"].includes(status) && <span className="streaming"><CircleHelp size={13} />{status}</span>}
   </article>;
 }
