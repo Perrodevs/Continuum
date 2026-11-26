@@ -2222,12 +2222,138 @@ mod tests {
                 .unwrap()
                 .contains("unittest")
         );
+        let mut guest_operation = None;
+        if let Some(destination) = std::env::var_os("CONTINUUM_CALCULATOR_FIXTURE_PARENT") {
+            let destination = std::fs::canonicalize(std::path::PathBuf::from(destination)).unwrap();
+            let temporary_root = std::fs::canonicalize(std::env::temp_dir()).unwrap();
+            let system_temporary = std::fs::canonicalize("/tmp").unwrap();
+            assert!(
+                destination.starts_with(&temporary_root)
+                    || destination.starts_with(&system_temporary)
+            );
+            let copy = tempfile::Builder::new()
+                .prefix("calculator-input-")
+                .tempdir_in(destination)
+                .unwrap();
+            let paths = vec!["calculator.py".to_owned(), "test_calculator.py".to_owned()];
+            let reviewed =
+                command_inputs(&f.db, command.id, &command.digest, paths.clone()).unwrap();
+            let captured = {
+                let db = f.db.lock().unwrap();
+                let source = command_input_source(&db, command.id, &command.digest).unwrap();
+                crate::execution::input::capture(
+                    &source.root,
+                    &source.command,
+                    &command.digest,
+                    paths,
+                )
+                .unwrap()
+            };
+            assert_eq!(reviewed.fingerprint, captured.manifest.fingerprint);
+            captured.save_calculator_fixture(copy.path()).unwrap();
+            if let Some(assets) = std::env::var_os("CONTINUUM_VZ_FIXTURE_ASSETS") {
+                let assets = std::fs::canonicalize(std::path::PathBuf::from(assets)).unwrap();
+                assert!(
+                    assets.starts_with(&temporary_root) || assets.starts_with(&system_temporary)
+                );
+                guest_operation = Some(run_guest_calculator_fixture(&f, copy.path(), &assets));
+            } else {
+                eprintln!(
+                    "Approved disposable calculator fixture: {}",
+                    copy.keep().display()
+                );
+            }
+        }
         drop(f.db);
         let reopened = Database::open(&f.path).unwrap();
         let restored = list(&reopened, f.session).unwrap().remove(0);
         assert_eq!(restored.state, "paused");
         assert_eq!(restored.change_sets[0].state, "applied");
         assert!(changes::apply(&reopened, id, &set.digest).is_err());
+        if let Some(op) = guest_operation {
+            let db = reopened.lock().unwrap();
+            let proof: (String, bool, bool) = db.query_row(
+                "SELECT state,effect_verified,checkpoint_id IS NOT NULL FROM operation_journal WHERE id=?1",
+                [op], |r|Ok((r.get(0)?,r.get(1)?,r.get(2)?)),
+            ).unwrap();
+            assert_eq!(proof, ("completed".into(), true, true));
+        }
+    }
+
+    fn run_guest_calculator_fixture(f: &Fixture, reviewed: &Path, assets: &Path) -> String {
+        let tooling = Path::new(env!("CARGO_MANIFEST_DIR")).join("../tools/sandbox");
+        let overlay = reviewed.join("calculator.initramfs.gz");
+        let archived = std::process::Command::new("python3")
+            .arg(tooling.join("add-calculator-fixture.py"))
+            .arg(assets.join("base.initramfs.gz"))
+            .arg(reviewed)
+            .arg(&overlay)
+            .output()
+            .unwrap();
+        assert!(
+            archived.status.success(),
+            "Fixture import failed: {}",
+            String::from_utf8_lossy(&archived.stderr)
+        );
+        let operation = {
+            let db = f.db.lock().unwrap();
+            let id = journal::pending(
+                &db,
+                Some(f.workspace),
+                Some(f.session),
+                "sandbox.developer_fixture",
+                "approved_test_harness",
+            )
+            .unwrap();
+            journal::start(&db, &id).unwrap();
+            id
+        };
+        let result = std::process::Command::new("python3")
+            .arg(tooling.join("verify-vz-fixtures.py"))
+            .args([
+                assets.join("vz"),
+                assets.join("Image"),
+                assets.join("base.initramfs.gz"),
+                overlay,
+            ])
+            .output()
+            .unwrap();
+        assert!(
+            result.status.success(),
+            "Real guest checks failed: {}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        let evidence: Value = serde_json::from_slice(&result.stdout).unwrap();
+        assert_eq!(evidence["suite"]["diagnostic"]["exit_code"], 0);
+        assert_eq!(evidence["suite"]["guest_stopped"], true);
+        assert!(evidence["suite"]["diagnostic"]["stderr"]
+            .as_str()
+            .unwrap()
+            .contains("Ran 1 test"));
+        assert_eq!(evidence["timeout"]["guest_stopped"], true);
+        assert_eq!(evidence["cancelled"]["guest_stopped"], true);
+        eprintln!(
+            "Verified one calculator test in guest: VZ start {:?}s, lifecycle {:?}s",
+            evidence["suite"]["start_seconds"], evidence["suite"]["lifecycle_seconds"]
+        );
+        let mut db = f.db.lock().unwrap();
+        let tx = db.transaction().unwrap();
+        let checkpoint = continuity::checkpoint(
+            &tx,
+            Some(f.session),
+            None,
+            "Developer guest fixture verified",
+            "guest_fixture_verified",
+        )
+        .unwrap();
+        journal::finish(&tx, &operation, "completed", true, Some(checkpoint)).unwrap();
+        tx.execute(
+            "UPDATE operation_journal SET result_code='guest_unittest_1_passed' WHERE id=?1",
+            [&operation],
+        )
+        .unwrap();
+        tx.commit().unwrap();
+        operation
     }
 
     #[tokio::test]

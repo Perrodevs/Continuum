@@ -43,3 +43,12 @@ secrets.json
 conversations/
 private-logs/
 *.backup
+
+# Downloaded and generated sandbox media
+*.iso
+*.apk
+*.qcow2
+*.img
+*.initramfs.gz
+sandbox-artifacts/
+__pycache__/

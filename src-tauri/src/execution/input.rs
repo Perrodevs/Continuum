@@ -37,6 +37,39 @@ pub struct Captured {
 }
 
 impl Captured {
+    #[cfg(test)]
+    pub(crate) fn save_calculator_fixture(&self, directory: &Path) -> Result<()> {
+        use std::io::Write;
+        let expected = ["calculator.py", "test_calculator.py"];
+        if !self.verify()
+            || !self
+                .manifest
+                .files
+                .iter()
+                .map(|file| file.path.as_str())
+                .eq(expected)
+        {
+            return Err("Expected exactly the two calculator fixtures.".into());
+        }
+        for (file, body) in self.manifest.files.iter().zip(&self.content) {
+            std::fs::OpenOptions::new()
+                .create_new(true)
+                .write(true)
+                .open(directory.join(&file.path))
+                .and_then(|mut file| file.write_all(body.as_bytes()))
+                .map_err(|_| "Cannot write the disposable calculator fixture.")?;
+        }
+        let json = serde_json::to_vec(&self.manifest)
+            .map_err(|_| "Cannot serialize the fixture manifest.")?;
+        std::fs::OpenOptions::new()
+            .create_new(true)
+            .write(true)
+            .open(directory.join("manifest.json"))
+            .and_then(|mut file| file.write_all(&json))
+            .map_err(|_| "Cannot write the disposable fixture manifest.")?;
+        Ok(())
+    }
+
     pub fn verify(&self) -> bool {
         self.manifest.files.len() == self.content.len()
             && self
