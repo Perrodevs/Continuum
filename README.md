@@ -1,6 +1,6 @@
 # Continuum
 
-**Persistent Intelligence** · PoshoDEV · **0.3.1 Alpha · Execution Engine**
+**Persistent Intelligence** · PoshoDEV · **0.3.2 Alpha · Execution Preflight**
 
 Continuum is a local-first desktop AI client. It keeps original conversations and project knowledge in SQLite so that a session can continue across app restarts and model changes.
 
@@ -51,3 +51,7 @@ The terminal can display command proposals. Execution requires a verified isolat
 ## Execution Engine Alpha
 
 Review and approve coordinated file changes in Agent Mode. Use task dependencies to keep downstream changes blocked until the required file evidence is verified. Diagnostics shows detected execution candidates and the reason commands stay blocked on this Mac. See [Execution Engine](docs/EXECUTION_ENGINE.md) and [recovery](docs/AGENT_RECOVERY.md).
+
+## Command input review
+
+For a blocked command in Agent → Terminal, enter the exact workspace-relative input paths you want to review. Continuum shows the file sizes and hashes and lets you recheck whether the input fingerprint changed. See [Execution Engine](docs/EXECUTION_ENGINE.md) and [pending user actions](PENDING_USER_ACTIONS.md).

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.2 Alpha · Execution Preflight
+
+- Added local, read-only command input manifests with exact proposal and file hashes, explicit selection and size limits.
+- Recheck transitive task evidence before applying dependent changes or verifying a parent.
+- Recorded the Apple Virtualization host probe and pending interactive checks. Command execution remains blocked.
+
 ## 0.3.1 Alpha · Execution Engine
 
 - Added exact approvals for selected file sets, staged publication, journaled per-file progress and partial-group recovery.

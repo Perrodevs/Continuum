@@ -72,3 +72,9 @@ The 0.3.1 suite has 47 Rust unit and integration fixtures and two frontend tests
 Schema 6 launched on the local primary after two independently checked schema 5 copies. Counts for memory, conversations, agent runs and approvals, checkpoints and journal entries matched before and after. Existing automated restoration tests ran against disposable storage.
 
 The final grouped Qwen retest passed after one attempt generated a test file without the requested unittest implementation. A valid file proposal and a matching hash certify publication only. The Python code was never run.
+
+## 0.3.2 preflight
+
+Fixtures cover deterministic input fingerprints, changes to command or file bytes, scope and size checks, link and ignore exclusions, permission revocation, and stale evidence nested under a parent task. Manual native UI review and guest validation are tracked in [pending user actions](../PENDING_USER_ACTIONS.md).
+
+The 0.3.2 run passed 50 Rust and two frontend tests, strict Clippy, formatting and the offline macOS arm64 bundle. Two separately invoked provider fixtures passed. The compatible Chat endpoint reached its output limit and retained the partial text. The native-read calculator fixture passed in 3.67 seconds. No sandboxed commands ran.

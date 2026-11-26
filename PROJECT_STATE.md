@@ -1,6 +1,6 @@
-# Project state · Continuum 0.3.1 Alpha
+# Project state · Continuum 0.3.2 Alpha
 
-Current codename: Execution Engine. Tagline: Persistent Intelligence. Developer: PoshoDEV.
+Current codename: Execution Preflight. Tagline: Persistent Intelligence. Developer: PoshoDEV.
 
 ## Previous milestone · 0.2.0
 
@@ -116,3 +116,16 @@ The real Qwen calculator plan produced source and test files, an exact approved 
 Verify a disposable guest with network disabled, no host home or credential forwarding, resource limits and process cleanup. Add individually approved command execution and journal-backed evidence there, then complete the calculator workflow in the native UI.
 
 Implementation commit: `e864ae2c64697bc0d6bec4efe478eaae5513eb11`. The final grouped calculator retest passed after one model response omitted unittest. The build is running locally; the command execution milestone remains blocked.
+
+## 0.3.2 Alpha · Execution Preflight
+
+Local development continues on `feature/execution-preflight`, based on the local 0.3.1 branch. The baseline passed 47 Rust and two frontend tests. Command input review, repeatable manifests and transitive task evidence checks are implemented. SQLite stays at schema 6.
+
+Virtualization.framework reports host support. No guest has been started and command execution remains unavailable. The native interface and guest setup are tracked in [PENDING_USER_ACTIONS.md](PENDING_USER_ACTIONS.md). No system changes or runtime installations were performed.
+
+### 0.3.2 verification and handoff
+
+- 50 Rust tests and two frontend tests passed. Rust formatting, strict Clippy, the frontend build and the offline production arm64 bundle passed. The bundle metadata matches 0.3.2 and the local ad hoc signature verified.
+- The multi-provider live Chat fixture passed. The compatible endpoint hit its output limit and retained its streamed text and diagnostic. The separate native-read calculator regression passed in 3.67 seconds without executing generated code.
+- The active database still reports schema 6 and passed a read-only quick check. No migration was introduced. The 0.3.2 graphical launch was deferred.
+- Source commit is `8e452bcae48f58a5fd0c3243422fbfb88660a316`. The branch remains local.

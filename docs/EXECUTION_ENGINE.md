@@ -3,3 +3,7 @@
 Planning produces validated file and command proposals. Plan uses scoped reads. Act requires the current workspace permission and exact approval to apply files. Coordinated files have durable per-member progress, verification and recovery. Task evidence gates dependent changes. A manual revision links to a prior run, uses its bounded proposal-state summary and checks the original iteration ceiling.
 
 Command proposals are persisted for review but execution is closed. The discovery adapter is separate from Agent Core. Verified guest initialization, output streaming, execution lifecycle and command evidence are future adapter work.
+
+## Command input manifests
+
+Agent Terminal can review one to 64 explicitly selected workspace files for a blocked command. The command digest, arguments, working directory and sorted per-file SHA-256 values define the review fingerprint. Files are bounded to 96 KiB each and 512 KiB combined. For a non-root working directory, select at least one file inside it. Rechecking the same selection detects changes. A review stores only the operation outcome in the journal. The input files remain in the workspace.
