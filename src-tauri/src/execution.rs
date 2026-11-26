@@ -1,3 +1,5 @@
+pub mod input;
+
 use crate::{agent_workspace as workspace, db::Result};
 use serde::{Deserialize, Serialize};
 use std::path::Path;

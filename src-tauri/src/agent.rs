@@ -1059,6 +1059,48 @@ fn stored(db: &Connection, id: i64) -> Result<StoredProposal> {
     Ok(row)
 }
 
+pub fn command_inputs(
+    db: &Database,
+    id: i64,
+    checksum: &str,
+    paths: Vec<String>,
+) -> Result<crate::execution::input::Manifest> {
+    let connection = db.lock()?;
+    let (run, kind, _, _, state, _, after, _, _, actual) = stored(&connection, id)?;
+    if kind != "command" || state != "blocked" || actual != checksum {
+        return Err("Review the current blocked command proposal before inspecting inputs.".into());
+    }
+    let (session, workspace, identity, _, _) = run_scope(&connection, run)?;
+    let access = fs::access(&connection, workspace)?;
+    if access.identity != identity {
+        return Err("Workspace identity changed since the command was proposed.".into());
+    }
+    let command: crate::execution::Command =
+        serde_json::from_str(after.as_deref().ok_or("Missing proposal.")?)
+            .map_err(|_| "Invalid stored command proposal.")?;
+    let op = journal::pending(
+        &connection,
+        Some(workspace),
+        Some(session),
+        "agent.command_input_review",
+        "read_granted",
+    )?;
+    journal::start(&connection, &op)?;
+    let result = crate::execution::input::prepare(&access.dir, &command, &actual, paths);
+    journal::finish(
+        &connection,
+        &op,
+        if result.is_ok() {
+            "completed"
+        } else {
+            "failed"
+        },
+        false,
+        None,
+    )?;
+    result
+}
+
 pub fn decide(db: &Database, id: i64, approved_digest: &str, decision: &str) -> Result<()> {
     let mut db = db.lock()?;
     let tx = db.transaction().map_err(sql)?;
@@ -1126,7 +1168,6 @@ pub fn apply(db: &Database, id: i64, approved_digest: &str) -> Result<()> {
     {
         return Err("This exact operation requires current Act mode and approval.".into());
     }
-    crate::agent_tasks::check_proposal(&tx, id)?;
     let decision:Option<(String,String)>=tx.query_row("SELECT proposal_digest,decision FROM agent_approvals WHERE proposal_id=?1 ORDER BY id DESC LIMIT 1",
         [id],|r|Ok((r.get(0)?,r.get(1)?))).optional().map_err(sql)?;
     if decision != Some((hash, "approve".into())) {
@@ -1136,6 +1177,7 @@ pub fn apply(db: &Database, id: i64, approved_digest: &str) -> Result<()> {
     if !access.write || access.identity != identity {
         return Err("Workspace identity or permissions changed.".into());
     }
+    crate::agent_tasks::check_proposal(&tx, &access.dir, id)?;
     // Detect known conflicts before any mutation. Failures after publication begins require review.
     let stale = if kind == "file" {
         match fs::text(&access.dir, &path) {
@@ -1742,10 +1784,37 @@ mod tests {
         apply(&f.db, first.id, &first.digest).unwrap();
         agent_tasks::verify(&f.db, implementation).unwrap();
         agent_tasks::verify(&f.db, parent).unwrap();
+        std::fs::write(f.project.join("math.py"), "answer = 99\n").unwrap();
+        assert!(apply(&f.db, second.id, &second.digest)
+            .unwrap_err()
+            .contains("no longer matches"));
+        assert!(!f.project.join("test_math.py").exists());
+        std::fs::write(f.project.join("math.py"), "answer = 42\n").unwrap();
         apply(&f.db, second.id, &second.digest).unwrap();
         assert_ne!(list(&f.db, f.session).unwrap()[0].state, "completed");
         agent_tasks::verify(&f.db, tests).unwrap();
         assert_eq!(list(&f.db, f.session).unwrap()[0].state, "completed");
+    }
+
+    #[test]
+    fn command_input_review_requires_exact_proposal_and_current_read_permission() {
+        let f = fixture();
+        std::fs::write(f.project.join("calc.py"), "result = 2\n").unwrap();
+        let run = synthetic_plan(
+            &f,
+            json!([{"tool":"propose_command","executable":"python3","args":["-m","unittest"],"working_directory":".","reason":"Run tests"}]),
+        );
+        let proposal = &run.proposals[0];
+        let files = || vec!["calc.py".to_owned()];
+        assert!(command_inputs(&f.db, proposal.id, "wrong", files()).is_err());
+        let preflight = command_inputs(&f.db, proposal.id, &proposal.digest, files()).unwrap();
+        assert_eq!(preflight.total_bytes, 11);
+        assert_eq!(
+            list(&f.db, f.session).unwrap()[0].proposals[0].state,
+            "blocked"
+        );
+        crate::workspace::grant(&f.db, f.workspace, false).unwrap();
+        assert!(command_inputs(&f.db, proposal.id, &proposal.digest, files()).is_err());
     }
 
     #[test]

@@ -67,7 +67,7 @@ pub fn approve(db: &Database, run: i64, mut members: Vec<(i64, String)>) -> Resu
     }
     let mut connection = db.lock()?;
     let tx = connection.transaction().map_err(sql)?;
-    authorized(&tx, run)?;
+    let (_, _, access) = authorized(&tx, run)?;
     let mut paths = HashSet::new();
     for (id, expected) in &members {
         let (owner, kind, path, _, state, _, _, _, _, actual) = stored(&tx, *id)?;
@@ -83,7 +83,7 @@ pub fn approve(db: &Database, run: i64, mut members: Vec<(i64, String)>) -> Resu
         if !paths.insert(normalized) {
             return Err("Selected paths may refer to the same file on this filesystem.".into());
         }
-        agent_tasks::check_proposal(&tx, *id)?;
+        agent_tasks::check_proposal(&tx, &access.dir, *id)?;
     }
     let hash = digest(json!([run, members]).to_string());
     tx.execute(
@@ -111,7 +111,13 @@ struct FileChange {
     after_hash: String,
 }
 
-fn files(db: &Connection, group: i64, run: i64, checksum: &str) -> Result<Vec<FileChange>> {
+fn files(
+    db: &Connection,
+    root: &cap_std::fs::Dir,
+    group: i64,
+    run: i64,
+    checksum: &str,
+) -> Result<Vec<FileChange>> {
     let mut stmt = db.prepare("SELECT proposal_id,digest FROM agent_change_members WHERE set_id=?1 ORDER BY proposal_id").map_err(sql)?;
     let members = stmt
         .query_map([group], |r| {
@@ -131,7 +137,7 @@ fn files(db: &Connection, group: i64, run: i64, checksum: &str) -> Result<Vec<Fi
             if owner != run || kind != "file" || state != "pending" || actual != checksum {
                 return Err("A change set member is no longer pending.".into());
             }
-            agent_tasks::check_proposal(db, id)?;
+            agent_tasks::check_proposal(db, root, id)?;
             Ok(FileChange {
                 id,
                 path,
@@ -157,7 +163,7 @@ pub fn apply(db: &Database, group: i64, expected: &str) -> Result<()> {
         return Err("Change set approval does not match.".into());
     }
     let (session, workspace, access) = authorized(&tx, run)?;
-    let files = files(&tx, group, run, &checksum)?;
+    let files = files(&tx, &access.dir, group, run, &checksum)?;
     let stale: Vec<_> = files
         .iter()
         .filter(|file| {

@@ -169,7 +169,54 @@ pub fn create(db: &Database, run: i64, draft: Draft) -> Result<i64> {
     Ok(id)
 }
 
-pub fn check_proposal(db: &Connection, proposal: i64) -> Result<()> {
+fn check_current_dependencies(db: &Connection, root: &cap_std::fs::Dir, task: i64) -> Result<()> {
+    let mut statement = db
+        .prepare(
+            "WITH RECURSIVE required(id) AS (
+        SELECT id FROM agent_tasks WHERE parent_id=?1
+        UNION SELECT dependency_id FROM agent_task_edges WHERE task_id=?1
+        UNION SELECT t.id FROM agent_tasks t JOIN required r ON t.parent_id=r.id
+        UNION SELECT e.dependency_id FROM agent_task_edges e JOIN required r ON e.task_id=r.id
+    ) SELECT t.id,t.verified_at IS NOT NULL,t.proposal_id IS NOT NULL,p.path,p.observed_hash,
+        j.effect_verified IS 1 AND j.state IS 'completed'
+      FROM required r JOIN agent_tasks t ON r.id=t.id
+      LEFT JOIN agent_proposals p ON t.proposal_id=p.id AND p.state='applied'
+      LEFT JOIN operation_journal j ON t.evidence_journal_id=j.id
+      ORDER BY t.id",
+        )
+        .map_err(sql)?;
+    let rows = statement
+        .query_map([task], |r| {
+            Ok((
+                r.get::<_, i64>(0)?,
+                r.get::<_, bool>(1)?,
+                r.get::<_, bool>(2)?,
+                r.get::<_, Option<String>>(3)?,
+                r.get::<_, Option<String>>(4)?,
+                r.get::<_, bool>(5)?,
+            ))
+        })
+        .map_err(sql)?;
+    for row in rows {
+        let (id, verified, file, path, hash, journal_verified) = row.map_err(sql)?;
+        if !verified || !journal_verified {
+            return Err(format!("Dependency task #{id} has no verified evidence."));
+        }
+        if file {
+            let (Some(path), Some(hash)) = (path, hash) else {
+                return Err(format!("Dependency task #{id} has no verified file."));
+            };
+            if fs::text(root, &path).ok().flatten().map(digest).as_ref() != Some(&hash) {
+                return Err(format!(
+                    "Dependency task #{id} no longer matches its verified file. Review or replan."
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
+pub fn check_proposal(db: &Connection, root: &cap_std::fs::Dir, proposal: i64) -> Result<()> {
     let task: Option<i64> = db
         .query_row(
             "SELECT id FROM agent_tasks WHERE proposal_id=?1",
@@ -178,10 +225,8 @@ pub fn check_proposal(db: &Connection, proposal: i64) -> Result<()> {
         )
         .optional()
         .map_err(sql)?;
-    if let Some(id) = task {
-        if !blockers(db, id)?.is_empty() {
-            return Err("The linked task has incomplete dependencies. Verify them before applying this file.".into());
-        }
+    if let Some(task) = task {
+        check_current_dependencies(db, root, task)?;
     }
     Ok(())
 }
@@ -196,9 +241,6 @@ pub fn verify(db: &Database, id: i64) -> Result<()> {
             |r| Ok((r.get(0)?, r.get(1)?)),
         )
         .map_err(sql)?;
-    if !blockers(&tx, id)?.is_empty() {
-        return Err("Required tasks are incomplete.".into());
-    }
     let (session, workspace, identity, state, _) = agent::run_scope(&tx, run)?;
     if !matches!(state.as_str(), "awaiting_approval" | "paused" | "completed") {
         return Err("Review the run before verifying tasks.".into());
@@ -207,6 +249,7 @@ pub fn verify(db: &Database, id: i64) -> Result<()> {
     if access.identity != identity {
         return Err("Workspace identity changed.".into());
     }
+    check_current_dependencies(&tx, &access.dir, id)?;
     if let Some(proposal) = proposal {
         let (path, observed): (String, String) = tx
             .query_row(

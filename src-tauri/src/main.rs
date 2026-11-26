@@ -829,6 +829,16 @@ fn agent_apply(state: State<'_, AppState>, id: i64, digest: &str) -> Result<()> 
         .when_idle(|| agent::apply(&state.db, id, digest))
 }
 #[tauri::command]
+fn agent_command_inputs(
+    state: State<'_, AppState>,
+    id: i64,
+    digest: &str,
+    paths: Vec<String>,
+) -> Result<execution::input::Manifest> {
+    agent::command_inputs(&state.db, id, digest, paths)
+}
+
+#[tauri::command]
 fn execution_backends() -> execution::Report {
     execution::report()
 }
@@ -969,6 +979,7 @@ fn main() {
             agent_decide,
             agent_apply,
             execution_backends,
+            agent_command_inputs,
             agent_group_approve,
             agent_group_apply,
             agent_group_inspect,

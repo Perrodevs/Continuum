@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { api, type AgentProposal, type AgentRun, type ExecutionBackends, type GroupObservation } from "./api";
+import { api, type AgentProposal, type AgentRun, type CommandInputs, type ExecutionBackends, type GroupObservation } from "./api";
 
 type ActionProps = {run: AgentRun; busy: boolean; perform: (work: () => Promise<unknown>) => Promise<void>};
 
@@ -137,6 +137,53 @@ export function BackendDiagnostics() {
   </details>;
 }
 
+function CommandInputReview({command}: {command: AgentProposal}) {
+  const [selection, setSelection] = useState("");
+  const [manifest, setManifest] = useState<CommandInputs>();
+  const [changed, setChanged] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const paths = selection.split("\n").map((path) => path.trim()).filter(Boolean);
+
+  async function inspect(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const next = await api.agentCommandInputs(command.id, command.digest, paths);
+      setChanged(manifest !== undefined && next.fingerprint !== manifest.fingerprint);
+      setManifest(next);
+    } catch (reason) {
+      setError(String(reason));
+      setManifest(undefined);
+      setChanged(false);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <form className="stack records" onSubmit={(event) => void inspect(event)}>
+    <label>Input files, one workspace-relative path per line
+      <textarea rows={3} value={selection} disabled={busy} maxLength={22_000} onChange={(event) => {
+        setSelection(event.target.value); setManifest(undefined); setChanged(false); setError("");
+      }} />
+    </label>
+    <button className="button self-start" disabled={busy || !paths.length || paths.length > 64}>
+      {manifest ? "Recheck selected files" : "Inspect selected files"}
+    </button>
+    <p className="subtle">Read-only review. The command stays blocked.</p>
+    {error && <p className="error-text" role="alert">{error}</p>}
+    {changed && <p className="error-text" role="status">Inputs changed since the last review.</p>}
+    {manifest && <div className="stack">
+      <p className="subtle">{manifest.files.length} files · {manifest.total_bytes} bytes</p>
+      <pre className="agent-code">SHA-256 {manifest.fingerprint}</pre>
+      <ul>{manifest.files.map((file) => <li key={file.path}>
+        <strong>{file.path}</strong><div className="subtle path">{file.bytes} bytes · {file.sha256}</div>
+      </li>)}</ul>
+    </div>}
+  </form>;
+}
+
 export function TerminalPanel({proposals}: {proposals: AgentProposal[]}) {
   const {result, error} = useBackends();
   const commands = proposals.filter((proposal) => proposal.kind === "command");
@@ -147,6 +194,7 @@ export function TerminalPanel({proposals}: {proposals: AgentProposal[]}) {
       <summary>Command proposal #{command.id} · {command.state}</summary>
       <p>{command.reason}</p>
       <pre className="agent-code">{command.after}</pre>
+      <CommandInputReview command={command} />
     </details>)}
   </details>;
 }

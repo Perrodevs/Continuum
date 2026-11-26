@@ -44,6 +44,7 @@ export type AgentChangeSet = { id: number; digest: string; state: string; member
 export type GroupObservation = { proposal_id: number; path: string; observed: string; can_reverse: boolean; stage_hint: string | null };
 export type AgentTaskDraft = { title: string; criterion: string; priority: number; parent_id: number | null; proposal_id: number | null; dependencies: number[] };
 export type AgentTask = Omit<AgentTaskDraft, "dependencies"> & { id: number; dependencies: number[]; blockers: number[]; state: string; evidence_journal_id: string | null };
+export type CommandInputs = {fingerprint: string; total_bytes: number; files: {path: string; bytes: number; sha256: string}[]};
 export type ExecutionBackends = { can_execute: boolean; host_platform: string; architecture: string; reason: string; candidates: {name: string; availability: string; note: string}[] };
 export type AgentRun = { id:number; session_id:number; workspace_id:number; objective:string; mode:"plan"|"act"; state:string;
   model:string; provider:string; iteration:number; max_iterations:number; plan:{summary:string;steps:{title:string;criteria:string}[]} | null; error:string|null; checkpoint_id:number|null; can_write:boolean; proposals:AgentProposal[]; change_sets:AgentChangeSet[]; tasks:AgentTask[] };
@@ -59,6 +60,7 @@ export const api = {
   agentInspect: (id:number,markVerified:boolean)=>invoke<string>("agent_inspect",{id,markVerified}),
   agentRevert: (id:number)=>invoke<number>("agent_revert",{id}),
   agentSaveEvidence: (id:number)=>invoke("agent_save_evidence",{id,confirmed:true}),
+  agentCommandInputs: (id:number,digest:string,paths:string[])=>invoke<CommandInputs>("agent_command_inputs",{id,digest,paths}),
   executionBackends: () => invoke<ExecutionBackends>("execution_backends"),
   agentGroupApprove: (run: number, members: [number, string][]) => invoke<number>("agent_group_approve", {run, members}),
   agentGroupApply: (id: number, digest: string) => invoke("agent_group_apply", {id, digest}),
