@@ -1,0 +1,25 @@
+# Decisions
+
+## SQLite source of truth
+
+Use SQLite with WAL, synchronous FULL, foreign keys and transactional migrations. A generation has a persisted assistant row even while streaming. Summaries, when introduced, will be derived records with source references.
+
+## Bounded prompt reconstruction
+
+Retain the most recent contiguous history that fits the estimated budget and reserve capacity for output. Select the latest completed response per user turn. Keep prior attempts and omitted turns available in session history.
+
+## Limit Alpha workspace capabilities
+
+Start with explicitly granted, scoped file reads and folder listing. Preserve audit outcomes. Plan sessions can be associated with a workspace and use pins if opted in. They never automatically send file previews to providers.
+
+## Local provider boundary
+
+Run HTTP through Rust to fixed loopback origins and disable redirects and inherited proxy settings. Normalize the provider’s stream before emitting UI events. Authenticated and custom endpoints will require a separate origin and credential model.
+
+## Alpha 0.2 evidence and safety
+
+Compactions are extractive and versioned so a summary can be checked against source messages without another model call. Model switching changes the context budget and records a checkpoint, with no conversion of stored messages. Recovery uses an earlier workspace baseline and current scoped evidence. Database restore stages and validates a copy, creates a safety backup, disables restored read grants and clears previous automatic backup and retrieval opt-ins.
+
+## Alpha 0.2.1 storage recovery
+
+Treat an unavailable primary as an explicit startup mode, with no database-backed app commands. Keep backup manifests and diagnostics outside SQLite. Existing bytes and sidecars are copied, verified and retained before publishing a staged replacement. Optional HF tokenizers count content with padding and truncation disabled, while formatting remains estimated. Only exact bindings are selected automatically from the cache.

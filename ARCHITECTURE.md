@@ -1,0 +1,22 @@
+# Continuum architecture
+
+Continuum is a Tauri 2 desktop application with React, TypeScript, Rust and SQLite. The typed IPC client is in `src/api.ts`. Rendering and transient UI state live in the frontend. The backend owns persistence, provider communication, scoped read checks and recovery.
+
+| Responsibility | Modules |
+| --- | --- |
+| Sessions and generation | `chat.rs`, `provider.rs` |
+| Memory and semantic ranking | `memory.rs`, `semantic.rs` |
+| Context budgeting and versioned summaries | `context.rs`, `compaction.rs` |
+| Durable tasks, checkpoints and recovery | `continuity.rs`, `checkpoints.rs`, `workspace.rs` |
+| SQLite and backup | `db.rs`, `backups.rs`, `integrity.rs` |
+| Commands and window lifecycle | `main.rs`, `App.tsx`, `ContinuityPanels.tsx` |
+
+A generation reserves the single active slot, detects model metadata when available and optionally obtains semantic rankings. A transaction records the user turn, builds the bounded prompt, writes the assistant row and records the context breakdown. Streaming text is periodically persisted. Final status, usage and checkpoint are written together. WAL and synchronous FULL protect committed SQLite state. Backup restoration holds the same generation lock and uses a validated staging database and safety copy.
+
+Migration 003 adds typed memory metadata, related IDs, tasks and tracked files, source-linked compactions, context telemetry, checkpoint checksums, and dismissed recovery markers. Legacy checkpoints remain browseable but cannot be verified for restore.
+
+[Memory](docs/MEMORY_ARCHITECTURE.md) · [Continuity](docs/CONTINUITY_ENGINE.md) · [Recovery](docs/RECOVERY.md)
+
+## 0.2.1 Memory Integrity
+
+The local tokenizer registry is managed by `tokenizer.rs` and used by generation and tentative context previews. `health.rs` examines physical and logical integrity separately. `recovery.rs` is initialized before database-dependent UI, preserves bytes and validates staged replacements. `journal.rs` records redacted scopes, state transitions and verification. Migration 004 adds identity/deduplication metadata, revisions, relation guards and the journal.

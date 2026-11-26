@@ -1,0 +1,46 @@
+# Testing Continuum 0.2.0 Alpha
+
+## Automated checks
+
+```sh
+npm ci
+npm run build
+cargo fmt --manifest-path src-tauri/Cargo.toml -- --check
+cargo test --locked --manifest-path src-tauri/Cargo.toml
+cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+```
+
+The test suite covers migration and future-version rejection, FTS scope and ranking, pins and duplicates, scope-restricted exports, likely credentials in exports, context hard limits, successful extraction and corrupt/failed compactions, preservation of prior versions, regeneration history, automatic backup policy, validated restore and safety copies, interruption after forcibly terminating a separate process with a temporary workspace, three tasks and a verified requirement, changed-file detection, checkpoint integrity, scoped workspace reads, stream decoding, and loopback endpoint validation.
+
+## Live providers
+
+Run with both local servers running and the model IDs set to models installed on the test machine.
+
+```sh
+CONTINUUM_LM_MODEL='qwen/qwen3.5-9b' \
+CONTINUUM_OLLAMA_MODEL='smollm2:135m' \
+CONTINUUM_EMBED_MODEL='text-embedding-nomic-embed-text-v1.5' \
+cargo test --locked --manifest-path src-tauri/Cargo.toml \
+  live_local_providers_stream_cancel_and_reopen -- --ignored --nocapture
+```
+
+This test uses the application’s Rust streaming path, a disposable database, a temporary authorized workspace, a tracked requirements file, tasks and a pinned requirement. It streams with LM Studio, reconciles a persisted interrupted attempt, verifies the workspace and restores the task snapshot, switches to Ollama and then an OpenAI-compatible endpoint, checks counters, tests cancellation and a provider error, and validates the saved history and switch checkpoints. The optional variable also tests a real embedding batch.
+
+An early 0.2 integration attempt ran out of visible response on the reasoning model. The fixture now asks for a short explicit answer and uses the larger output reserve supported by the model. An expanded rerun passed across the two native adapters and the compatible path. The final rerun used Ollama’s loopback /v1 server for the compatible adapter. Estimated and provider-reported usage stay separate.
+
+## Native desktop
+
+The macOS arm64 release bundle built and launched as 0.2.0. A separate pre-migration safety copy passed SQLite integrity. The app database advanced from schema 2 to 3 and still passed SQLite and foreign-key checks. Interactive AX inspection verified the Chat landing view, Agent Plan, the Context Inspector, backup controls in Settings, and the successful Diagnostics result. Backup replacement and interruption exercises used disposable databases rather than the active user database.
+
+## 0.2.1 Memory Integrity
+
+The 0.2 baseline passed 19 Rust tests and schema 3 integrity checks. Run `npm test`, `npm run build`, Rust formatting, `cargo test --locked`, and strict Clippy. The 0.2.1 suite adds real filesystem backup checksum validation, migration rollback, scoped revisions and retired IDs, a corrupted primary plus WAL fixture, redacted diagnostics, journal reconciliation, provider count comparison and long-session stress. The existing live fixture accepts optional `CONTINUUM_QWEN_TOKENIZER` and `CONTINUUM_SMOLLM_TOKENIZER` path variables for real local encoder files. See [Stress testing](STRESS_TESTING.md) for measurements.
+
+### 0.2.1 results
+
+- 28 Rust tests passed. The one live test is opt-in and passed separately with LM Studio, Ollama and Ollama's OpenAI-compatible adapter.
+- Two frontend tests passed. Rust formatting, strict Clippy, TypeScript/Vite and both macOS arm64 bundles passed.
+- Qwen3.5 and SmolLM2 public tokenizer configurations loaded in the real-provider fixture. LM Studio and native Ollama returned 116 and 149 provider input tokens respectively on those synthetic requests. The compatible adapter used fallback counts without reported usage.
+- The optimized app opened as 0.2.1, backed up the primary from schema 3, migrated to schema 4, and passed quick_check, integrity_check, foreign-key, and FTS checks. The pre-migration manifest checksum was checked independently.
+- In a debug instance with only a temporary profile, a damaged primary and WAL triggered the native recovery screen. The verified legacy backup restored a synthetic memory, the replacement reopened at schema 4, and the damaged file and WAL were preserved byte-for-byte.
+- Initial development checks caught a compaction reserve regression and a TypeScript initialization-order error. Both were fixed and passed in final runs. Gemma-specific fixtures and cross-platform builds were not executed.

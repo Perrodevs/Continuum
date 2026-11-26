@@ -1,0 +1,889 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod backups;
+mod chat;
+mod checkpoints;
+mod compaction;
+mod context;
+mod continuity;
+mod db;
+mod health;
+mod integrity;
+mod journal;
+mod memory;
+mod provider;
+mod recovery;
+mod semantic;
+#[cfg(test)]
+mod stress;
+mod tokenizer;
+mod workspace;
+
+use db::{sql, Database, Result};
+use fs2::FileExt;
+use provider::{ModelConfig, ProviderKind, ProviderManager};
+use rusqlite::{params, OptionalExtension};
+use std::{
+    fs::{File, OpenOptions},
+    path::PathBuf,
+};
+use tauri::{ipc::Channel, Manager, State};
+
+struct AppState {
+    db: Database,
+    providers: ProviderManager,
+    generation: chat::Generation,
+    data: PathBuf,
+    _instance: File,
+}
+
+#[tauri::command]
+fn conversations(state: State<'_, AppState>) -> Result<Vec<chat::Conversation>> {
+    chat::conversations(&state.db)
+}
+#[tauri::command]
+fn new_conversation(state: State<'_, AppState>, mode: &str, workspace: Option<i64>) -> Result<i64> {
+    chat::create(&state.db, mode, workspace)
+}
+#[tauri::command]
+fn messages(state: State<'_, AppState>, id: i64) -> Result<Vec<chat::Message>> {
+    chat::messages(&state.db, id)
+}
+#[tauri::command]
+fn edit_conversation(state: State<'_, AppState>, id: i64, title: &str, system: &str) -> Result<()> {
+    chat::edit(&state.db, id, title, system)
+}
+#[tauri::command]
+fn delete_conversation(state: State<'_, AppState>, id: i64, confirmed: bool) -> Result<()> {
+    if !confirmed {
+        return Err("Confirm conversation deletion.".into());
+    }
+    chat::delete(&state.db, id)
+}
+#[tauri::command]
+async fn generate(
+    state: State<'_, AppState>,
+    id: i64,
+    input: Option<String>,
+    config: ModelConfig,
+    events: Channel<chat::Event>,
+) -> Result<String> {
+    chat::generate(
+        &state.db,
+        &state.providers,
+        &state.generation,
+        |event| {
+            events
+                .send(event)
+                .map_err(|_| "The chat window disconnected.".into())
+        },
+        id,
+        input,
+        config,
+    )
+    .await
+}
+#[tauri::command]
+fn stop(state: State<'_, AppState>, id: i64) -> Result<()> {
+    state.generation.stop(id)
+}
+
+#[tauri::command]
+async fn discover_models(
+    state: State<'_, AppState>,
+    provider: ProviderKind,
+    endpoint: Option<String>,
+) -> Result<Vec<String>> {
+    state.providers.models(provider, endpoint.as_deref()).await
+}
+#[tauri::command]
+async fn model_metadata(
+    state: State<'_, AppState>,
+    config: ModelConfig,
+) -> Result<provider::ModelMetadata> {
+    state.providers.metadata(&config).await
+}
+
+#[tauri::command]
+fn model_config(state: State<'_, AppState>) -> Result<ModelConfig> {
+    let value: Option<String> = state
+        .db
+        .lock()?
+        .query_row("SELECT value FROM settings WHERE key='model'", [], |r| {
+            r.get(0)
+        })
+        .optional()
+        .map_err(sql)?;
+    match value {
+        Some(value) => {
+            serde_json::from_str(&value).map_err(|_| "Invalid stored model configuration.".into())
+        }
+        None => Ok(ModelConfig::default()),
+    }
+}
+
+#[tauri::command]
+fn save_config(
+    state: State<'_, AppState>,
+    config: ModelConfig,
+    conversation: Option<i64>,
+) -> Result<()> {
+    provider::validate_config(&config)?;
+    state
+        .generation
+        .when_idle(|| persist_model(&state.db, &config, conversation))
+}
+
+fn persist_model(db: &Database, config: &ModelConfig, conversation: Option<i64>) -> Result<()> {
+    let mut db = db.lock()?;
+    let tx = db.transaction().map_err(sql)?;
+    let encoded = serde_json::to_string(config).map_err(|_| "Invalid model configuration.")?;
+    let before: Option<String> = tx
+        .query_row("SELECT value FROM settings WHERE key='model'", [], |r| {
+            r.get(0)
+        })
+        .optional()
+        .map_err(sql)?;
+    let changed = before
+        .as_deref()
+        .and_then(|raw| serde_json::from_str::<ModelConfig>(raw).ok())
+        .is_some_and(|previous| {
+            previous.provider != config.provider
+                || previous.model != config.model
+                || previous.endpoint != config.endpoint
+        });
+    if changed {
+        let message = tx
+            .query_row(
+                "SELECT max(id) FROM messages WHERE conversation_id=?1",
+                [conversation],
+                |r| r.get(0),
+            )
+            .map_err(sql)?;
+        continuity::checkpoint(&tx, conversation, message, "Model switched", "model_switch")?;
+    }
+    tx.execute("INSERT INTO settings VALUES('model',?1) ON CONFLICT(key) DO UPDATE SET value=excluded.value",[encoded]).map_err(sql)?;
+    tx.commit().map_err(sql)
+}
+#[tauri::command]
+fn set_include_pins(state: State<'_, AppState>, enabled: bool) -> Result<()> {
+    save_setting(
+        &state.db,
+        "include_pins",
+        if enabled { "true" } else { "false" },
+    )
+}
+
+fn save_setting(db: &Database, key: &str, value: &str) -> Result<()> {
+    db.lock()?.execute("INSERT INTO settings(key,value) VALUES(?1,?2) ON CONFLICT(key) DO UPDATE SET value=excluded.value",params![key,value]).map_err(sql)?;
+    Ok(())
+}
+
+#[tauri::command]
+fn workspaces(state: State<'_, AppState>) -> Result<Vec<workspace::Workspace>> {
+    workspace::list(&state.db)
+}
+#[tauri::command]
+fn add_workspace(state: State<'_, AppState>, path: &str) -> Result<i64> {
+    journal::run(
+        &state.db,
+        None,
+        None,
+        "workspace.register",
+        "user_selected",
+        || workspace::register(&state.db, path),
+    )
+}
+#[tauri::command]
+fn set_workspace_read(state: State<'_, AppState>, id: i64, enabled: bool) -> Result<()> {
+    journal::run(
+        &state.db,
+        Some(id),
+        None,
+        "workspace.permission",
+        if enabled { "granted" } else { "revoked" },
+        || workspace::grant(&state.db, id, enabled),
+    )
+}
+#[tauri::command]
+fn workspace_entries(
+    state: State<'_, AppState>,
+    id: i64,
+    path: &str,
+) -> Result<Vec<workspace::Entry>> {
+    workspace::entries(&state.db, id, path)
+}
+#[tauri::command]
+fn workspace_read(state: State<'_, AppState>, id: i64, path: &str) -> Result<String> {
+    workspace::read(&state.db, id, path)
+}
+#[tauri::command]
+fn audit(state: State<'_, AppState>) -> Result<Vec<workspace::Audit>> {
+    workspace::audit(&state.db)
+}
+
+#[tauri::command]
+fn memory_records(
+    state: State<'_, AppState>,
+    scope: Option<i64>,
+    search: &str,
+) -> Result<Vec<memory::Record>> {
+    memory::list(&state.db, scope, search)
+}
+#[tauri::command]
+fn save_memory(
+    state: State<'_, AppState>,
+    scope: Option<i64>,
+    id: Option<i64>,
+    body: &str,
+    pinned: bool,
+    details: Option<memory::Details>,
+) -> Result<()> {
+    journal::run(
+        &state.db,
+        scope,
+        None,
+        "memory.save",
+        "not_applicable",
+        || {
+            let mut db = state.db.lock()?;
+            let tx = db.transaction().map_err(sql)?;
+            memory::upsert(&tx, scope, id, body, pinned, &details.unwrap_or_default())?;
+            tx.commit().map_err(sql)
+        },
+    )
+}
+#[tauri::command]
+fn delete_memory(
+    state: State<'_, AppState>,
+    scope: Option<i64>,
+    id: i64,
+    confirmed: bool,
+) -> Result<()> {
+    if !confirmed {
+        return Err("Confirm memory deletion.".into());
+    }
+    journal::run(&state.db, scope, None, "memory.delete", "confirmed", || {
+        memory::delete(&state.db, scope, id)
+    })
+}
+
+#[tauri::command]
+fn checkpoints(state: State<'_, AppState>) -> Result<Vec<checkpoints::Checkpoint>> {
+    checkpoints::list(&state.db)
+}
+#[tauri::command]
+fn add_checkpoint(
+    state: State<'_, AppState>,
+    conversation: Option<i64>,
+    label: &str,
+) -> Result<()> {
+    journal::run(
+        &state.db,
+        None,
+        conversation,
+        "checkpoint.create",
+        "not_applicable",
+        || checkpoints::create(&state.db, conversation, label),
+    )
+}
+#[tauri::command]
+fn app_status(state: State<'_, AppState>) -> Result<checkpoints::Status> {
+    checkpoints::status(&state.db)
+}
+#[tauri::command]
+fn verify_database(state: State<'_, AppState>) -> Result<String> {
+    let connection = state.db.lock()?;
+    db::verify(&connection)?;
+    Ok("SQLite, foreign keys, and the memory index passed integrity checks.".into())
+}
+
+#[tauri::command]
+async fn backup_database(state: State<'_, AppState>) -> Result<String> {
+    let path = journal::run(
+        &state.db,
+        None,
+        None,
+        "database.backup",
+        "not_applicable",
+        || backups::manual(&state.db, &state.data.join("backups")),
+    )?;
+    Ok(path.to_string_lossy().into_owned())
+}
+
+#[tauri::command]
+fn get_thresholds(state: State<'_, AppState>) -> Result<context::Thresholds> {
+    let db = state.db.lock()?;
+    context::thresholds(&db)
+}
+
+#[tauri::command]
+fn set_thresholds(state: State<'_, AppState>, thresholds: context::Thresholds) -> Result<()> {
+    let thresholds = thresholds.validate()?;
+    save_setting(
+        &state.db,
+        "context_thresholds",
+        &serde_json::to_string(&thresholds).map_err(|_| "Invalid thresholds.")?,
+    )
+}
+
+#[tauri::command]
+fn set_retrieval(state: State<'_, AppState>, enabled: bool) -> Result<()> {
+    save_setting(
+        &state.db,
+        "retrieve_memory",
+        if enabled { "true" } else { "false" },
+    )
+}
+
+#[tauri::command]
+fn embedding_model(state: State<'_, AppState>) -> Result<String> {
+    let db = state.db.lock()?;
+    Ok(db
+        .query_row(
+            "SELECT value FROM settings WHERE key='embedding_model'",
+            [],
+            |r| r.get(0),
+        )
+        .optional()
+        .map_err(sql)?
+        .unwrap_or_default())
+}
+
+#[tauri::command]
+fn set_embedding_model(state: State<'_, AppState>, model: &str) -> Result<()> {
+    let model = model.trim();
+    if model.len() > 250 || model.contains(char::is_whitespace) {
+        return Err("Enter a valid LM Studio embedding model ID.".into());
+    }
+    save_setting(&state.db, "embedding_model", model)
+}
+
+#[tauri::command]
+fn context_runs(state: State<'_, AppState>, session: i64) -> Result<Vec<context::Run>> {
+    let db = state.db.lock()?;
+    context::runs(&db, session)
+}
+
+#[tauri::command]
+fn compaction_history(
+    state: State<'_, AppState>,
+    session: i64,
+) -> Result<Vec<compaction::Version>> {
+    let db = state.db.lock()?;
+    compaction::list(&db, session)
+}
+
+#[tauri::command]
+fn focused_session(state: State<'_, AppState>) -> Result<Option<i64>> {
+    let db = state.db.lock()?;
+    continuity::focused_session(&db)
+}
+
+#[tauri::command]
+fn focus_session(state: State<'_, AppState>, session: Option<i64>) -> Result<()> {
+    save_setting(
+        &state.db,
+        "active_session",
+        &session.map_or_else(String::new, |id| id.to_string()),
+    )
+}
+
+#[tauri::command]
+fn list_tasks(state: State<'_, AppState>, session: i64) -> Result<Vec<continuity::Task>> {
+    let db = state.db.lock()?;
+    continuity::tasks(&db, session)
+}
+
+#[tauri::command]
+fn save_task(
+    state: State<'_, AppState>,
+    session: i64,
+    id: Option<i64>,
+    title: &str,
+    done: bool,
+) -> Result<()> {
+    journal::run(
+        &state.db,
+        None,
+        Some(session),
+        "task.save",
+        "not_applicable",
+        || continuity::set_task(&state.db, session, id, title, done),
+    )
+}
+
+#[tauri::command]
+fn track_files(state: State<'_, AppState>, session: i64, paths: Vec<String>) -> Result<()> {
+    journal::run(
+        &state.db,
+        None,
+        Some(session),
+        "workspace.baseline",
+        "workspace_read_required",
+        || continuity::track(&state.db, session, paths),
+    )
+}
+
+#[tauri::command]
+fn tracked_files(state: State<'_, AppState>, session: i64) -> Result<Vec<String>> {
+    let db = state.db.lock()?;
+    continuity::tracked(&db, session)
+}
+
+#[tauri::command]
+fn recovery_incidents(state: State<'_, AppState>) -> Result<Vec<continuity::Incident>> {
+    continuity::incidents(&state.db)
+}
+
+#[tauri::command]
+fn dismiss_recovery(state: State<'_, AppState>, message: i64) -> Result<()> {
+    continuity::dismiss(&state.db, message)
+}
+
+#[tauri::command]
+fn review_checkpoint(state: State<'_, AppState>, id: i64) -> Result<continuity::Review> {
+    let db = state.db.lock()?;
+    continuity::review(&db, id)
+}
+
+#[tauri::command]
+fn restore_checkpoint(state: State<'_, AppState>, id: i64, confirmed: bool) -> Result<i64> {
+    if !confirmed {
+        return Err("Confirm restoring saved task states.".into());
+    }
+    state.generation.when_idle(|| {
+        journal::run(
+            &state.db,
+            None,
+            None,
+            "checkpoint.restore",
+            "confirmed",
+            || continuity::restore(&state.db, id, true),
+        )
+    })
+}
+
+#[tauri::command]
+fn delete_checkpoint(state: State<'_, AppState>, id: i64, confirmed: bool) -> Result<()> {
+    if !confirmed {
+        return Err("Confirm checkpoint deletion.".into());
+    }
+    journal::run(
+        &state.db,
+        None,
+        None,
+        "checkpoint.delete",
+        "confirmed",
+        || checkpoints::delete(&state.db, id, true),
+    )
+}
+
+#[tauri::command]
+fn backup_history(state: State<'_, AppState>) -> Result<Vec<backups::Backup>> {
+    backups::list(&state.data.join("backups"))
+}
+
+#[tauri::command]
+fn backup_policy(state: State<'_, AppState>) -> Result<backups::Policy> {
+    let db = state.db.lock()?;
+    backups::policy(&db)
+}
+
+#[tauri::command]
+fn set_backup_policy(state: State<'_, AppState>, policy: backups::Policy) -> Result<()> {
+    backups::save_policy(&state.db, policy)
+}
+
+#[tauri::command]
+async fn validate_backup(state: State<'_, AppState>, name: String) -> Result<()> {
+    backups::validate(&state.data.join("backups"), &name)
+}
+
+#[tauri::command]
+async fn restore_backup(
+    state: State<'_, AppState>,
+    name: String,
+    confirmed: bool,
+) -> Result<String> {
+    state
+        .generation
+        .when_idle(|| backups::restore(&state.db, &state.data.join("backups"), &name, confirmed))
+        .map(|path| path.to_string_lossy().into_owned())
+}
+
+#[tauri::command]
+fn export_project(state: State<'_, AppState>, scope: i64, confirmed: bool) -> Result<String> {
+    if !confirmed {
+        return Err("Confirm exporting this project’s memories.".into());
+    }
+    memory::export_project(&state.db, &state.data.join("exports"), scope)
+        .map(|path| path.to_string_lossy().into_owned())
+}
+
+#[tauri::command]
+fn import_project(state: State<'_, AppState>, scope: i64, path: &str) -> Result<usize> {
+    journal::run(
+        &state.db,
+        Some(scope),
+        None,
+        "memory.import",
+        "user_selected",
+        || memory::import_project(&state.db, scope, std::path::Path::new(path)),
+    )
+}
+
+#[tauri::command]
+fn memory_retention(
+    state: State<'_, AppState>,
+    scope: Option<i64>,
+    days: u32,
+    confirmed: bool,
+) -> Result<usize> {
+    memory::retention(&state.db, scope, days, confirmed)
+}
+
+fn periodic_integrity(db: &Database, data: &std::path::Path) -> Result<()> {
+    let connection = db.lock()?;
+    let interval: Option<String> = connection
+        .query_row(
+            "SELECT value FROM settings WHERE key='integrity_hours'",
+            [],
+            |r| r.get(0),
+        )
+        .optional()
+        .map_err(sql)?;
+    let interval = interval
+        .and_then(|hours| hours.parse::<u64>().ok())
+        .unwrap_or(24);
+    if interval == 0 {
+        return Ok(());
+    }
+    let file = data.join("last-integrity.json");
+    let due = std::fs::metadata(&file)
+        .and_then(|meta| meta.modified())
+        .ok()
+        .and_then(|at| at.elapsed().ok())
+        .is_none_or(|age| age.as_secs() >= interval * 3600);
+    if due {
+        match health::inspect(&connection, false) {
+            Ok(report) => backups::atomic_json(&file, &report)?,
+            Err(_) => backups::atomic_json(
+                &file,
+                &serde_json::json!({"check":"quick","sqlite_ok":false,"checked_unix":backups::now(),"error":"integrity_check_failed"}),
+            )?,
+        }
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn recovery_status(state: State<'_, AppState>) -> Result<recovery::State> {
+    recovery::status(&state.db, &state.data)
+}
+
+#[tauri::command]
+async fn recover_primary(
+    state: State<'_, AppState>,
+    name: Option<String>,
+    confirmed: bool,
+) -> Result<()> {
+    state
+        .generation
+        .when_idle(|| recovery::recover(&state.db, &state.data, name.as_deref(), confirmed))
+}
+
+#[tauri::command]
+async fn latest_verified_backup(state: State<'_, AppState>) -> Result<Option<String>> {
+    backups::latest_verified(&state.data.join("backups"))
+}
+
+#[tauri::command]
+async fn health_report(state: State<'_, AppState>, full: bool) -> Result<health::Report> {
+    let connection = state.db.lock()?;
+    let report = health::inspect(&connection, full)?;
+    backups::atomic_json(&state.data.join("last-integrity.json"), &report)?;
+    Ok(report)
+}
+
+#[tauri::command]
+fn last_integrity(state: State<'_, AppState>) -> Result<Option<serde_json::Value>> {
+    let path = state.data.join("last-integrity.json");
+    if !std::fs::symlink_metadata(&path).is_ok_and(|item| item.is_file() && item.len() < 16384) {
+        return Ok(None);
+    }
+    let bytes = std::fs::read(path).map_err(|_| "Cannot read prior integrity report.")?;
+    serde_json::from_slice(&bytes)
+        .map(Some)
+        .map_err(|_| "Invalid prior integrity report.".into())
+}
+
+#[tauri::command]
+fn set_integrity_interval(state: State<'_, AppState>, hours: u32) -> Result<()> {
+    if hours > 720 {
+        return Err("Choose an integrity interval of 0–720 hours.".into());
+    }
+    save_setting(&state.db, "integrity_hours", &hours.to_string())
+}
+
+#[tauri::command]
+fn integrity_interval(state: State<'_, AppState>) -> Result<u32> {
+    let connection = state.db.lock()?;
+    let value: Option<String> = connection
+        .query_row(
+            "SELECT value FROM settings WHERE key='integrity_hours'",
+            [],
+            |r| r.get(0),
+        )
+        .optional()
+        .map_err(sql)?;
+    Ok(value.and_then(|value| value.parse().ok()).unwrap_or(24))
+}
+
+#[tauri::command]
+async fn export_diagnostics(state: State<'_, AppState>) -> Result<String> {
+    recovery::diagnostics(&state.data, &state.db).map(|path| path.to_string_lossy().into_owned())
+}
+
+#[tauri::command]
+fn operation_journal(state: State<'_, AppState>) -> Result<Vec<journal::Entry>> {
+    let connection = state.db.lock()?;
+    journal::list(&connection)
+}
+
+#[tauri::command]
+fn memory_revisions(
+    state: State<'_, AppState>,
+    scope: Option<i64>,
+    id: i64,
+) -> Result<Vec<memory::Revision>> {
+    memory::revisions(&state.db, scope, id)
+}
+
+#[tauri::command]
+async fn tokenizer_status(state: State<'_, AppState>, config: ModelConfig) -> Result<String> {
+    provider::validate_config(&config)?;
+    let vocabulary = if config.model.trim().is_empty() {
+        None
+    } else {
+        state
+            .providers
+            .metadata(&config)
+            .await
+            .ok()
+            .and_then(|m| m.vocabulary_size)
+    };
+    Ok(state
+        .providers
+        .tokenizers
+        .checked(&config, vocabulary)
+        .kind()
+        .into())
+}
+
+#[tauri::command]
+async fn import_tokenizer(
+    state: State<'_, AppState>,
+    config: ModelConfig,
+    path: String,
+) -> Result<()> {
+    let vocabulary = state
+        .providers
+        .metadata(&config)
+        .await
+        .ok()
+        .and_then(|m| m.vocabulary_size);
+    state
+        .providers
+        .tokenizers
+        .import(&config, std::path::Path::new(&path), vocabulary)
+}
+
+#[tauri::command]
+fn clear_tokenizer(state: State<'_, AppState>, config: ModelConfig, confirmed: bool) -> Result<()> {
+    if !confirmed {
+        return Err("Confirm removing the cached tokenizer.".into());
+    }
+    state.providers.tokenizers.clear(&config)
+}
+
+#[tauri::command]
+async fn preview_context(
+    state: State<'_, AppState>,
+    config: ModelConfig,
+    session: i64,
+) -> Result<Option<context::Usage>> {
+    provider::validate_config(&config)?;
+    if config.model.trim().is_empty() {
+        return Ok(None);
+    }
+    let mut selected = config.clone();
+    let metadata = state.providers.metadata(&config).await.ok();
+    if let Some(limit) = metadata
+        .as_ref()
+        .and_then(|m| m.loaded_context.or(m.maximum))
+    {
+        selected.context_limit = selected.context_limit.min(limit);
+    }
+    if selected.context_limit < 1024 {
+        return Ok(None);
+    }
+    let counter = state
+        .providers
+        .tokenizers
+        .checked(&selected, metadata.and_then(|m| m.vocabulary_size));
+    let mut connection = state.db.lock()?;
+    let tx = connection.transaction().map_err(sql)?;
+    let user: Option<i64> = tx
+        .query_row(
+            "SELECT max(id) FROM messages WHERE conversation_id=?1 AND role='user'",
+            [session],
+            |r| r.get(0),
+        )
+        .map_err(sql)?;
+    let preview = user
+        .map(|user| {
+            context::reconstruct_counted(
+                &tx,
+                session,
+                user,
+                selected.context_limit,
+                selected.output_limit,
+                &Default::default(),
+                &counter,
+            )
+            .map(|prompt| prompt.usage)
+        })
+        .transpose();
+    tx.rollback().map_err(sql)?;
+    preview
+}
+
+fn main() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .setup(|app| {
+            let data = app.path().app_data_dir()?;
+            #[cfg(debug_assertions)]
+            let data = std::env::var_os("CONTINUUM_TEST_DATA_DIR")
+                .map(PathBuf::from)
+                .filter(|path| path.is_absolute() && path.is_dir())
+                .unwrap_or(data);
+            std::fs::create_dir_all(&data)?;
+            let instance = OpenOptions::new()
+                .create(true)
+                .truncate(false)
+                .write(true)
+                .open(data.join("instance.lock"))?;
+            FileExt::try_lock_exclusive(&instance)
+                .map_err(|_| "Continuum is already running for this data directory.")?;
+            let db = recovery::open(&data);
+            let mut providers = ProviderManager::new()?;
+            providers.use_local_tokenizers(data.join("tokenizers"));
+            app.manage(AppState {
+                db,
+                providers,
+                generation: Default::default(),
+                data,
+                _instance: instance,
+            });
+            let handle = app.handle().clone();
+            tauri::async_runtime::spawn(async move {
+                loop {
+                    let handle = handle.clone();
+                    let result = tauri::async_runtime::spawn_blocking(move || {
+                        let state = handle.state::<AppState>();
+                        if !state.db.available() {
+                            return Ok(());
+                        }
+                        periodic_integrity(&state.db, &state.data)?;
+                        backups::tick(&state.db, &state.data.join("backups"))
+                    })
+                    .await;
+                    if !matches!(result, Ok(Ok(()))) {
+                        eprintln!("Continuum automatic backup failed.");
+                    }
+                    tokio::time::sleep(std::time::Duration::from_secs(300)).await;
+                }
+            });
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            conversations,
+            new_conversation,
+            messages,
+            edit_conversation,
+            delete_conversation,
+            generate,
+            stop,
+            discover_models,
+            model_config,
+            save_config,
+            set_include_pins,
+            workspaces,
+            add_workspace,
+            set_workspace_read,
+            workspace_entries,
+            workspace_read,
+            audit,
+            memory_records,
+            save_memory,
+            delete_memory,
+            checkpoints,
+            add_checkpoint,
+            app_status,
+            verify_database,
+            backup_database,
+            model_metadata,
+            get_thresholds,
+            embedding_model,
+            set_embedding_model,
+            set_thresholds,
+            set_retrieval,
+            context_runs,
+            compaction_history,
+            focused_session,
+            focus_session,
+            list_tasks,
+            save_task,
+            track_files,
+            tracked_files,
+            recovery_incidents,
+            dismiss_recovery,
+            review_checkpoint,
+            restore_checkpoint,
+            delete_checkpoint,
+            backup_history,
+            backup_policy,
+            set_backup_policy,
+            validate_backup,
+            restore_backup,
+            export_project,
+            import_project,
+            memory_retention,
+            recovery_status,
+            recover_primary,
+            latest_verified_backup,
+            health_report,
+            last_integrity,
+            set_integrity_interval,
+            integrity_interval,
+            export_diagnostics,
+            operation_journal,
+            memory_revisions,
+            tokenizer_status,
+            import_tokenizer,
+            clear_tokenizer,
+            preview_context
+        ])
+        .build(tauri::generate_context!())
+        .expect("Continuum failed to start")
+        .run(|app, event| {
+            if matches!(event, tauri::RunEvent::Exit) {
+                let state = app.state::<AppState>();
+                let _ = state
+                    .generation
+                    .when_idle(|| continuity::shutdown(&state.db));
+            }
+        });
+}

@@ -1,0 +1,112 @@
+import { Channel, invoke } from "@tauri-apps/api/core";
+
+export type Mode = "chat" | "agent";
+export type Provider = "lm_studio" | "ollama" | "compatible";
+export const providers = { lm_studio: "LM Studio", ollama: "Ollama", compatible: "OpenAI-compatible" } as const;
+export type ModelConfig = { provider: Provider; model: string; context_limit: number; endpoint?: string | null; output_limit?: number | null };
+export type Conversation = { id: number; title: string; mode: Mode; workspace_id: number | null; system_prompt: string };
+export type Message = { id: number; role: "user" | "assistant"; content: string; status: string; model: string | null; provider: Provider | null; created_at: string; reply_to: number | null };
+export type Usage = { estimated: number; limit: number; omitted: number; system: number; conversation: number; memories: number; tasks: number; summary: number; reserved: number; pressure: number; semantic_fallback: boolean; count_kind?: "estimated" | "model_specific" | "mixed"; stage: "normal" | "warning" | "prepared" | "compacted" };
+export type Thresholds = { warn: number; prepare: number; compact: number };
+export type ModelMetadata = { maximum: number | null; loaded_context: number | null; tools: boolean | null; family?: string | null; vocabulary_size?: number | null };
+export type ContextRun = { message_id: number; model: string; provider: Provider; created_at: string; usage: Usage; input_tokens: number | null; output_tokens: number | null; estimated_output: number | null; memory_refs: { id: number; checksum: string; pinned: boolean; method?: "pin" | "fts" | "semantic" }[]; compaction_id: number | null };
+export type Compaction = { id: number; version: number; created_at: string; summary: { excerpts: { message_id: number; role: string; section: string; text: string }[]; tasks: Task[] } | null };
+export type Task = { id: number; title: string; done: boolean; updated_at: string };
+export type Fingerprint = { available: boolean; git_head: string | null; git_index: string | null; files: { path: string; sha256: string | null }[] };
+export type CheckpointReview = { snapshot: { workspace: number | null; session: number | null; operation: string; tasks: Task[]; memory_ids: number[]; workspace_state: Fingerprint | null }; current: Fingerprint | null; state: "unverified" | "changed" | "matches" | "no_workspace" };
+export type Incident = { message_id: number; session: number; checkpoint_id: number | null };
+export type Backup = { name: string; kind: string; created_unix: number; bytes: number; schema?: number | null; checksum?: string | null };
+export type BackupPolicy = { interval_hours: number; keep: number };
+export type StreamEvent = { type: "started"; assistant_id: number; usage: Usage } | { type: "text"; assistant_id: number; text: string };
+export type Workspace = { id: number; root: string; name: string; read_enabled: boolean };
+export type Entry = { name: string; directory: boolean };
+export type MemoryDetails = { category: string; importance: number; verification: string; topic: string; source: string; related: number[] };
+export type Memory = MemoryDetails & { id: number; workspace_id: number | null; body: string; pinned: boolean; provenance: string; updated_at: string; created_at: string; conflicts: number[] };
+export type Checkpoint = { id: number; conversation_id: number | null; message_id: number | null; label: string; created_at: string; snapshot: string | null; integrity: boolean };
+export type Audit = { id: number; workspace_id: number | null; operation: string; outcome: string; created_at: string };
+export type Status = { memory_count: number; latest_checkpoint: string | null; include_pins: boolean; retrieve_memory: boolean };
+
+export type IntegrityReport = {
+  check: string; checked_unix: number; sqlite_ok: boolean; fts_ok?: boolean | null; schema?: number; schema_ok?: boolean;
+  foreign_key_errors?: number; memory_records?: number; invalid_memory?: number; cross_scope_links?: number;
+  invalid_references?: number; historical_references?: number; invalid_checkpoints?: number; invalid_compactions?: number;
+  unfinished_operations?: number; interrupted_operations?: number; counted_requests?: number; average_absolute_delta?: number | null;
+};
+export type StorageState = { available: boolean; reason: string | null; backup_count: number };
+export type JournalEntry = { id: string; operation: string; state: string; workspace_id: number | null; session_id: number | null;
+  created_at: string; started_at: string | null; completed_at: string | null; checkpoint_id: number | null;
+  effect_verified: boolean; permission: string; result_code: string | null; error_code: string | null };
+export type MemoryRevision = { id: number; body: string; source: string; provenance: string; verification: string; pinned: boolean; archived_at: string };
+
+export const api = {
+  storageState: () => invoke<StorageState>("recovery_status"),
+  recoverPrimary: (name: string | null) => invoke("recover_primary", { name, confirmed: true }),
+  latestVerifiedBackup: () => invoke<string | null>("latest_verified_backup"),
+  health: (full: boolean) => invoke<IntegrityReport>("health_report", { full }),
+  lastIntegrity: () => invoke<IntegrityReport | null>("last_integrity"),
+  integrityInterval: () => invoke<number>("integrity_interval"),
+  setIntegrityInterval: (hours: number) => invoke("set_integrity_interval", { hours }),
+  exportDiagnostics: () => invoke<string>("export_diagnostics"),
+  journal: () => invoke<JournalEntry[]>("operation_journal"),
+  revisions: (scope: number | null, id: number) => invoke<MemoryRevision[]>("memory_revisions", { scope, id }),
+  tokenizerStatus: (config: ModelConfig) => invoke<string>("tokenizer_status", { config }),
+  importTokenizer: (config: ModelConfig, path: string) => invoke("import_tokenizer", { config, path }),
+  clearTokenizer: (config: ModelConfig) => invoke("clear_tokenizer", { config, confirmed: true }),
+  previewContext: (config: ModelConfig, session: number) => invoke<Usage | null>("preview_context", { config, session }),
+  conversations: () => invoke<Conversation[]>("conversations"),
+  newConversation: (mode: Mode, workspace: number | null) => invoke<number>("new_conversation", { mode, workspace }),
+  messages: (id: number) => invoke<Message[]>("messages", { id }),
+  editConversation: (id: number, title: string, system: string) => invoke("edit_conversation", { id, title, system }),
+  deleteConversation: (id: number) => invoke("delete_conversation", { id, confirmed: true }),
+  modelConfig: () => invoke<ModelConfig>("model_config"),
+  saveConfig: (config: ModelConfig, conversation: number | null) => invoke("save_config", { config, conversation }),
+  metadata: (config: ModelConfig) => invoke<ModelMetadata>("model_metadata", { config }),
+  discoverModels: (provider: Provider, endpoint?: string | null) => invoke<string[]>("discover_models", { provider, endpoint }),
+  generate: (id: number, input: string | null, config: ModelConfig, onEvent: (event: StreamEvent) => void) => {
+    const events = new Channel<StreamEvent>(onEvent);
+    return invoke<string>("generate", { id, input, config, events });
+  },
+  stop: (id: number) => invoke("stop", { id }),
+  workspaces: () => invoke<Workspace[]>("workspaces"),
+  addWorkspace: (path: string) => invoke<number>("add_workspace", { path }),
+  setRead: (id: number, enabled: boolean) => invoke("set_workspace_read", { id, enabled }),
+  entries: (id: number, path: string) => invoke<Entry[]>("workspace_entries", { id, path }),
+  readFile: (id: number, path: string) => invoke<string>("workspace_read", { id, path }),
+  audit: () => invoke<Audit[]>("audit"),
+  memories: (scope: number | null, search: string) => invoke<Memory[]>("memory_records", { scope, search }),
+  saveMemory: (scope: number | null, id: number | null, body: string, pinned: boolean, details: MemoryDetails) =>
+    invoke("save_memory", { scope, id, body, pinned, details }),
+  deleteMemory: (scope: number | null, id: number) => invoke("delete_memory", { scope, id, confirmed: true }),
+  checkpoints: () => invoke<Checkpoint[]>("checkpoints"),
+  addCheckpoint: (conversation: number | null, label: string) => invoke("add_checkpoint", { conversation, label }),
+  status: () => invoke<Status>("app_status"),
+  setPins: (enabled: boolean) => invoke("set_include_pins", { enabled }),
+  verify: () => invoke<string>("verify_database"),
+  backup: () => invoke<string>("backup_database"),
+  backupHistory: () => invoke<Backup[]>("backup_history"),
+  backupPolicy: () => invoke<BackupPolicy>("backup_policy"),
+  saveBackupPolicy: (policy: BackupPolicy) => invoke("set_backup_policy", { policy }),
+  validateBackup: (name: string) => invoke("validate_backup", { name }),
+  restoreBackup: (name: string) => invoke<string>("restore_backup", { name, confirmed: true }),
+  exportProject: (scope: number) => invoke<string>("export_project", { scope, confirmed: true }),
+  importProject: (scope: number, path: string) => invoke<number>("import_project", { scope, path }),
+  retention: (scope: number | null, days: number, confirmed: boolean) => invoke<number>("memory_retention", { scope, days, confirmed }),
+  embeddingModel: () => invoke<string>("embedding_model"),
+  saveEmbeddingModel: (model: string) => invoke("set_embedding_model", { model }),
+  setRetrieval: (enabled: boolean) => invoke("set_retrieval", { enabled }),
+  contextRuns: (session: number) => invoke<ContextRun[]>("context_runs", { session }),
+  compactions: (session: number) => invoke<Compaction[]>("compaction_history", { session }),
+  thresholds: () => invoke<Thresholds>("get_thresholds"),
+  saveThresholds: (thresholds: Thresholds) => invoke("set_thresholds", { thresholds }),
+  focusedSession: () => invoke<number | null>("focused_session"),
+  focusSession: (session: number | null) => invoke("focus_session", { session }),
+  tasks: (session: number) => invoke<Task[]>("list_tasks", { session }),
+  saveTask: (session: number, id: number | null, title: string, done: boolean) => invoke("save_task", { session, id, title, done }),
+  trackedFiles: (session: number) => invoke<string[]>("tracked_files", { session }),
+  track: (session: number, paths: string[]) => invoke("track_files", { session, paths }),
+  incidents: () => invoke<Incident[]>("recovery_incidents"),
+  dismissRecovery: (message: number) => invoke("dismiss_recovery", { message }),
+  reviewCheckpoint: (id: number) => invoke<CheckpointReview>("review_checkpoint", { id }),
+  restoreCheckpoint: (id: number) => invoke<number>("restore_checkpoint", { id, confirmed: true }),
+  deleteCheckpoint: (id: number) => invoke("delete_checkpoint", { id, confirmed: true }),
+};

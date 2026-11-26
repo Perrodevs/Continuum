@@ -1,0 +1,467 @@
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { open } from "@tauri-apps/plugin-dialog";
+import {
+  Activity, ArrowDown, ArrowRight, ArrowUp, AudioLines, Blocks, Brain, ChevronDown, CircleHelp,
+  Clock3, Cpu, Database, Ellipsis, FolderClosed, FolderOpen, GitBranch, History, Layers3, MessageSquare,
+  PanelLeftClose, PanelLeftOpen, Plus, Settings, ShieldCheck, Sparkles, Square, Terminal, Workflow, X,
+} from "lucide-react";
+import { api, providers, type Conversation, type Incident, type Message, type Mode, type ModelConfig, type Status, type Usage, type Workspace } from "./api";
+import { CheckpointsPanel, MemoryPanel, ModelsPanel, PermissionsPanel, SettingsPanel, WorkspacesPanel } from "./Panels";
+import { ContextInspector, RecoveryDialog, TasksPanel } from "./ContinuityPanels";
+import { IntegrityPanel } from "./IntegrityPanels";
+import mark from "./mark.svg";
+
+const MarkdownBody = lazy(() => import("./MarkdownBody"));
+
+const modes = [["Chat", MessageSquare], ["Agent", Terminal]] as const;
+const system = [["Memory Core", Brain], ["Checkpoints", History], ["Models", Layers3], ["MCP Servers", Blocks], ["Permissions", ShieldCheck], ["Diagnostics", Activity], ["Settings", Settings]] as const;
+type Page = "Workspaces" | (typeof modes | typeof system)[number][0];
+type Connection = "unchecked" | "checking" | "online" | "offline";
+const defaultConfig: ModelConfig = { provider: "lm_studio", model: "", context_limit: 8192 };
+
+export default function App() {
+  const [page, setPage] = useState<Page>("Chat");
+  const [collapsed, setCollapsed] = useState(false);
+  const [convos, setConvos] = useState<Conversation[]>([]);
+  const [selected, setSelected] = useState<number | null>(null);
+  const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
+  const [scope, setScope] = useState<number | null>(null);
+  const [openWorkspace, setOpenWorkspace] = useState<number | null>(null);
+  const [status, setStatus] = useState<Status>({ memory_count: 0, latest_checkpoint: null, include_pins: false, retrieve_memory: false });
+  const [config, setConfig] = useState(defaultConfig);
+  const [connection, setConnection] = useState<Connection>("unchecked");
+  const [preview, setPreview] = useState<{ id: number; value: Usage } | null>(null);
+  const [usage, setUsage] = useState<{ id: number; value: Usage } | null>(null);
+  const [active, setActive] = useState<{ id: number; started: boolean; text: string } | null>(null);
+  const [error, setError] = useState("");
+  const [revision, setRevision] = useState(0);
+  const [booted, setBooted] = useState(false);
+  const [inspector, setInspector] = useState(false);
+  const [incidents, setIncidents] = useState<Incident[]>([]);
+  const [reviewingRecovery, setReviewingRecovery] = useState(false);
+  const [checkpointFocus, setCheckpointFocus] = useState<number | null>(null);
+  const [notice, setNotice] = useState("");
+  const busy = useRef(false);
+  const report = useCallback((reason: unknown) => setError(String(reason)), []);
+  const refresh = useCallback(async () => {
+    const [conversations, folders, appStatus] = await Promise.all([api.conversations(), api.workspaces(), api.status()]);
+    setConvos(conversations);
+    setWorkspaces(folders);
+    setStatus(appStatus);
+    return conversations;
+  }, []);
+  const refreshSafe = useCallback(() => { void refresh().catch(report); }, [refresh, report]);
+
+  useEffect(() => {
+    void Promise.all([refresh(), api.modelConfig(), api.incidents(), api.focusedSession()]).then(([history, saved, pending, focus]) => {
+      const previous = history.find((conversation) => conversation.id === focus) ?? history.find((conversation) => conversation.mode === "chat");
+      setSelected(previous?.id ?? null);
+      setPage(previous?.mode === "agent" ? "Agent" : "Chat");
+      setConfig(saved);
+      setIncidents(pending);
+      setBooted(true);
+    }).catch(report);
+  }, [refresh, report]);
+
+  useEffect(() => {
+    if (booted) void api.focusSession(selected).catch(report);
+  }, [booted, selected, report]);
+
+  useEffect(() => {
+    if (!booted) return;
+    let current = true;
+    setConnection("checking");
+    void api.discoverModels(config.provider, config.endpoint).then(
+      () => { if (current) setConnection("online"); },
+      () => { if (current) setConnection("offline"); },
+    );
+    return () => { current = false; };
+  }, [booted, config.provider, config.endpoint]);
+
+  useEffect(() => {
+    if (selected === null || active) return;
+    let current = true;
+    void api.contextRuns(selected).then((runs) => {
+      if (current) setUsage(runs[0] ? { id: selected, value: runs[0].usage } : null);
+    }).catch(report);
+    return () => { current = false; };
+  }, [selected, revision, active, report]);
+
+  const current = convos.find((item) => item.id === selected);
+  const isChat = page === "Chat" || page === "Agent";
+  const mode: Mode = page === "Agent" ? "agent" : "chat";
+  const history = convos.filter((item) => item.mode === mode);
+  const currentUsage = usage?.id === selected ? usage?.value : undefined;
+  const contextualUsage = isChat ? (preview?.id === selected ? preview?.value : currentUsage) : undefined;
+  const PageIcon = page === "Agent" ? Terminal : MessageSquare;
+
+  function switchModel(next: ModelConfig) {
+    setConfig(next); setPreview(null); setUsage(null);
+    if (selected !== null) void api.previewContext(next,selected).then((value) => {
+      if (value) setPreview({ id: selected, value });
+    }).catch(report);
+  }
+
+  function navigate(target: Page) {
+    if (target === "Chat" || target === "Agent") {
+      const wanted = target === "Agent" ? "agent" : "chat";
+      if (current?.mode !== wanted) setSelected(convos.find((item) => item.mode === wanted)?.id ?? null);
+    }
+    setPage(target);
+  }
+
+  function openSession(id: number) {
+    const conversation = convos.find((row) => row.id === id);
+    if (!conversation) { report("The conversation is unavailable."); return; }
+    setSelected(id);
+    setPage(conversation.mode === "agent" ? "Agent" : "Chat");
+    setRevision((value) => value + 1);
+  }
+
+  async function resolveIncident(incident: Incident, resume: boolean, fresh = false) {
+    if (resume) {
+      if (incident.checkpoint_id === null) throw new Error("No verified checkpoint is available.");
+      const evidence = await api.reviewCheckpoint(incident.checkpoint_id);
+      if (!["matches", "no_workspace"].includes(evidence.state)) {
+        throw new Error("Workspace evidence did not match. Review the checkpoint or open the conversation.");
+      }
+    }
+    await api.dismissRecovery(incident.message_id);
+    setIncidents((items) => items.filter((row) => row.message_id !== incident.message_id));
+    setReviewingRecovery(false);
+    if (fresh) { setPage("Chat"); setSelected(null); setRevision((value) => value + 1); }
+    else openSession(incident.session);
+    if (resume) setNotice("Session reopened with saved history and tasks.");
+  }
+
+  async function createPlan() {
+    try {
+      const id = await api.newConversation("agent", scope);
+      await refresh();
+      setSelected(id);
+    } catch (reason) { report(reason); }
+  }
+
+  function restored() {
+    setSelected(null); setOpenWorkspace(null); setScope(null); setUsage(null); setCheckpointFocus(null);
+    setReviewingRecovery(false);
+    void Promise.all([refresh(), api.modelConfig(), api.incidents()]).then(([, config, pending]) => {
+      setConfig(config); setIncidents(pending); setRevision((value) => value + 1);
+    }).catch(report);
+  }
+
+  function newSession() {
+    if (!isChat) setPage("Chat");
+    setSelected(null);
+    setRevision((value) => value + 1);
+  }
+
+  async function addWorkspace() {
+    try {
+      const path = await open({ directory: true, multiple: false, title: "Add a Continuum workspace" });
+      if (typeof path !== "string") return;
+      const id = await api.addWorkspace(path);
+      setOpenWorkspace(id);
+      setPage("Workspaces");
+      await refresh();
+    } catch (reason) { report(reason); }
+  }
+
+  async function send(input: string | null) {
+    if (busy.current || !booted || !config.model) return false;
+    busy.current = true;
+    setError(""); setPreview(null);
+    let id = selected;
+    let started = false;
+    try {
+      if (id === null) {
+        if (input === null) return false;
+        id = await api.newConversation(mode, mode === "agent" ? scope : null);
+        setSelected(id);
+        refreshSafe();
+      }
+      const conversationId = id;
+      setActive({ id, started: false, text: "" });
+      await api.generate(id, input, config, (event) => {
+        if (event.type === "started") {
+          started = true;
+          setActive({ id: conversationId, started: true, text: "" });
+          setUsage({ id: conversationId, value: event.usage });
+          setRevision((value) => value + 1);
+          return;
+        }
+        setActive((previous) => previous?.id === conversationId ? { ...previous, text: previous.text + event.text } : previous);
+      });
+      setConnection("online");
+      return true;
+    } catch (reason) {
+      report(reason);
+      return started;
+    } finally {
+      busy.current = false;
+      await refresh().catch(report);
+      setActive(null);
+      setRevision((value) => value + 1);
+    }
+  }
+
+  return <div className={"app" + (collapsed ? " compact" : "")}>
+    <header className="topbar">
+      <button className="icon sidebar-toggle" title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+        aria-expanded={!collapsed} aria-controls="desktop-sidebar" onClick={() => setCollapsed(!collapsed)}>
+        {collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
+      </button>
+      <div className="brand"><img src={mark} alt="" /><strong>Continuum</strong></div>
+      <div className="top-actions">
+        <button className="model-chip" title="Choose model" onClick={() => navigate("Models")}>
+          <Cpu size={14} /><span>{config.model || "Select model"}</span><ChevronDown size={13} />
+        </button>
+        <span className={"provider-chip " + connection} title={providers[config.provider]}><i className={"connection " + connection} />
+          {connection === "online" ? "Connected" : connection === "offline" ? "Offline" : connection === "checking" ? "Checking" : "Unchecked"}
+        </span>
+      </div>
+    </header>
+    <aside className="sidebar" id="desktop-sidebar">
+      <button className="new-button" title={mode === "agent" ? "New planning session" : "New chat"} onClick={newSession}><Plus size={17} /><span>{mode === "agent" ? "New session" : "New chat"}</span></button>
+      <nav className="sidebar-scroll" aria-label="Continuum navigation">
+        <div className="nav-group">
+          <div className="nav-label">MODES</div>
+          {modes.map(([name, Icon]) => <button key={name} title={name} className={"nav-item " + (page === name ? "chosen" : "")} aria-current={page === name ? "page" : undefined} onClick={() => navigate(name)}>
+            <Icon size={16} /><span>{name}</span>
+          </button>)}
+        </div>
+        <div className="nav-group nav-divider">
+          <div className="nav-label">WORKSPACES</div>
+          <button title="Workspaces" className={"nav-item " + (page === "Workspaces" && openWorkspace === null ? "chosen" : "")}
+            aria-current={page === "Workspaces" && openWorkspace === null ? "page" : undefined}
+            onClick={() => { setOpenWorkspace(null); navigate("Workspaces"); }}><FolderOpen size={16} /><span>All workspaces</span></button>
+          {workspaces.map((project) => <button key={project.id} title={project.name}
+            className={"nav-item workspace-link " + (page === "Workspaces" && openWorkspace === project.id ? "chosen" : "")}
+            aria-current={page === "Workspaces" && openWorkspace === project.id ? "page" : undefined}
+            onClick={() => { setOpenWorkspace(project.id); navigate("Workspaces"); }}>
+            <FolderClosed size={15} /><span>{project.name}</span>
+          </button>)}
+          <button title="Add folder" className="nav-item add-workspace" onClick={() => void addWorkspace()}><Plus size={15} /><span>Add folder</span></button>
+        </div>
+        <div className="nav-group nav-divider">
+          <div className="nav-label">SYSTEM</div>
+          {system.map(([name, Icon]) => <button key={name} title={name} className={"nav-item " + (page === name ? "chosen" : "")} aria-current={page === name ? "page" : undefined} onClick={() => navigate(name)}>
+            <Icon size={16} /><span>{name}</span>
+          </button>)}
+        </div>
+        {history.length > 0 && <div className="sidebar-history nav-divider">
+          <div className="nav-label">RECENT {mode === "agent" ? "SESSIONS" : "CHATS"}</div>
+          {history.slice(0, 20).map((item) => <button key={item.id} title={item.title}
+            className={"nav-item history-item " + (isChat && item.id === selected ? "current" : "")}
+            onClick={() => { setSelected(item.id); setPage(item.mode === "agent" ? "Agent" : "Chat"); }}>
+            <MessageSquare size={13} /><span>{item.title}</span>
+          </button>)}
+        </div>}
+      </nav>
+      <div className="sidebar-foot" title="PoshoDEV · 0.2.1 Alpha"><span>PoshoDEV</span><small>0.2.1 Alpha</small></div>
+    </aside>
+    <main className="main">
+      {isChat && <header className="pagebar">
+        <div className="crumb"><PageIcon size={16} /><strong>{page}</strong>
+          {isChat && current && <><span className="separator">/</span><span className="crumb-title">{current.title}</span></>}</div>
+        <div className="top-actions">
+          {current && isChat && <ConversationMenu key={current.id} current={current} disabled={active?.id === selected}
+            onSave={refreshSafe} onDelete={() => { setSelected(null); refreshSafe(); }} report={report} />}
+        </div>
+      </header>}
+      {error && <div role="alert" className="alert"><span>{error}</span><button className="icon" title="Dismiss error" onClick={() => setError("")}><X size={16} /></button></div>}
+      {notice && <div role="status" className="alert notice"><span>{notice}</span><button className="icon" title="Dismiss status" onClick={() => setNotice("")}><X size={16} /></button></div>}
+      {page === "Agent" && (selected === null
+        ? <div className="plan-create"><button className="button" onClick={() => void createPlan()}>Create planning session</button></div>
+        : <TasksPanel key={`${selected}-${revision}`} session={selected} hasWorkspace={current?.workspace_id != null} refresh={refreshSafe} report={report} />)}
+      {isChat && <ChatView key={page} mode={mode} selected={selected} current={current} revision={revision} active={active}
+        usage={currentUsage} workspace={scope} workspaces={workspaces} setScope={setScope} canSend={booted && !!config.model}
+        send={send} stop={() => active && void api.stop(active.id).catch(report)} models={() => navigate("Models")}
+        report={report} />}
+      {page === "Workspaces" && <WorkspacesPanel workspaces={workspaces} selected={openWorkspace} setSelected={setOpenWorkspace} addWorkspace={addWorkspace} report={report} />}
+      {page === "Memory Core" && <MemoryPanel workspaces={workspaces} refresh={refreshSafe} report={report} context={() => setInspector(true)} checkpoints={() => navigate("Checkpoints")} diagnostics={() => navigate("Diagnostics")} />}
+      {page === "Checkpoints" && <CheckpointsPanel conversations={convos} selected={selected} initial={checkpointFocus} refresh={refreshSafe} report={report}
+        openSession={openSession} />}
+      {page === "Models" && <ModelsPanel config={config} setConfig={switchModel} report={report} setConnection={setConnection} selected={selected} refresh={refreshSafe} />}
+      {page === "MCP Servers" && <section className="panel"><h1>MCP Servers</h1><p className="subtle">Model Context Protocol</p><div className="empty-card"><Blocks size={24} /><strong>MCP server configuration is planned</strong><p>Continuum Alpha has no MCP transport or server connections.</p></div></section>}
+      {page === "Permissions" && <PermissionsPanel workspaces={workspaces} refresh={refreshSafe} report={report} />}
+      {page === "Diagnostics" && <IntegrityPanel config={config} report={report} />}
+      {page === "Settings" && <SettingsPanel status={status} refresh={refreshSafe} report={report} restored={restored} />}
+    </main>
+    {inspector && <ContextInspector session={selected} revision={revision} close={() => setInspector(false)}
+      memory={() => { setInspector(false); navigate("Memory Core"); }} report={report} />}
+    {!reviewingRecovery && incidents.length > 0 && <RecoveryDialog incidents={incidents} action={resolveIncident} review={(id) => {
+      setCheckpointFocus(id); setReviewingRecovery(true); setPage("Checkpoints");
+    }} />}
+    {reviewingRecovery && <button className="button recovery-return" onClick={() => setReviewingRecovery(false)}>Return to recovery</button>}
+    <footer className="statusbar" aria-label="Application status">
+      <div className="status-metrics">
+        <div className="metric">
+          <span><AudioLines size={14} /> Context usage</span>
+          <button title="Open Context Inspector" onClick={() => setInspector(true)}>{contextualUsage ? `≈ ${Math.round(contextualUsage.estimated * 100 / contextualUsage.limit)}%` : "Inspect"}</button>
+          <div className="metric-detail">
+            {contextualUsage && <progress max={contextualUsage.limit} value={contextualUsage.estimated} aria-label="Estimated context usage" />}
+            <span>{contextualUsage ? `${contextualUsage.estimated.toLocaleString()} / ${contextualUsage.limit.toLocaleString()} tokens${preview?.id === selected ? " · Preview" : ""}` : `Limit: ${config.context_limit.toLocaleString()} tokens`}</span>
+          </div>
+        </div>
+        <div className="metric"><span><Database size={14} /> Memory records</span>
+          <button title="Open Memory Core" onClick={() => navigate("Memory Core")}>{booted ? status.memory_count.toLocaleString() : "—"}</button>
+        </div>
+        <div className="metric metric-checkpoint"><span><Clock3 size={14} /> Latest checkpoint</span>
+          <button title={status.latest_checkpoint ?? "Open Checkpoints"} onClick={() => navigate("Checkpoints")}>{status.latest_checkpoint || "None yet"}</button>
+        </div>
+      </div>
+      <div className="status-meta"><span>{providers[config.provider]}</span><span><i className={active ? "pulse" : "idle-dot"} />{active ? "Generating" : page === "Agent" ? "Plan mode" : "Idle"}</span></div>
+    </footer>
+  </div>;
+}
+
+function ConversationMenu({ current, disabled, onSave, onDelete, report }: {
+  current: Conversation; disabled: boolean; onSave: () => void; onDelete: () => void; report: (reason: unknown) => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [title, setTitle] = useState(current.title);
+  const [prompt, setPrompt] = useState(current.system_prompt);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  return <>
+    <button className="icon ellipsis" title="Conversation settings" disabled={disabled} onClick={() => {
+      setTitle(current.title); setPrompt(current.system_prompt); setConfirmDelete(false); dialog.current?.showModal();
+    }}><Ellipsis size={19} /></button>
+    <dialog ref={dialog}><form onSubmit={(event) => {
+      event.preventDefault();
+      void api.editConversation(current.id, title, prompt).then(() => { dialog.current?.close(); onSave(); }).catch(report);
+    }}>
+      <h2>Conversation settings</h2>
+      <label>Title<input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={120} required /></label>
+      <label>System prompt<textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} rows={5} /></label>
+      <div className="toolbar dialog-actions">
+        <button type="button" className="button danger" onClick={() => {
+          if (!confirmDelete) { setConfirmDelete(true); return; }
+          void api.deleteConversation(current.id).then(() => { dialog.current?.close(); onDelete(); }).catch(report);
+        }}>{confirmDelete ? "Confirm delete" : "Delete conversation"}</button>
+        <button type="button" className="button" onClick={() => dialog.current?.close()}>Cancel</button>
+        <button className="button accent">Save</button>
+      </div>
+    </form></dialog>
+  </>;
+}
+
+type ChatProps = {
+  mode: Mode; selected: number | null; current?: Conversation; revision: number;
+  active: { id: number; started: boolean; text: string } | null; usage?: Usage;
+  workspace: number | null; workspaces: Workspace[]; setScope: (id: number | null) => void; canSend: boolean;
+  send: (input: string | null) => Promise<boolean>; stop: () => void; models: () => void; report: (reason: unknown) => void;
+};
+
+function ChatView({ mode, selected, current, revision, active, usage, workspace, workspaces, setScope, canSend, send, stop, models, report }: ChatProps) {
+  const [draft, setDraft] = useState("");
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [loading, setLoading] = useState(false);
+  const scroll = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
+  const follow = useRef(true);
+  const visibleStream = selected !== null && active?.id === selected ? active : null;
+  useEffect(() => {
+    setDraft("");
+    setMessages([]);
+    follow.current = true;
+  }, [selected]);
+  useEffect(() => {
+    if (selected === null) { setLoading(false); return; }
+    let cancelled = false;
+    setLoading(true);
+    void api.messages(selected).then((items) => { if (!cancelled) setMessages(items); }).catch((reason) => {
+      if (!cancelled) report(reason);
+    }).finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [selected, revision, report]);
+  useEffect(() => {
+    if (follow.current && scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight;
+  }, [messages, visibleStream?.text, visibleStream?.started]);
+
+  async function submit(event?: FormEvent) {
+    event?.preventDefault();
+    const submitted = draft;
+    if (!submitted.trim() || active) return;
+    if (!canSend) { models(); return; }
+    setDraft("");
+    follow.current = true;
+    const accepted = await send(submitted);
+    if (!accepted) setDraft((value) => value || submitted);
+  }
+
+  const agent = mode === "agent";
+  const project = workspaces.find((item) => item.id === (selected === null ? workspace : current?.workspace_id));
+  const examples = agent ? [
+    { icon: Workflow, title: "Plan a change", description: "Break down a feature", prompt: "Help me plan a feature. Start by asking me about its requirements and constraints." },
+    { icon: GitBranch, title: "Review a design", description: "Think through trade-offs", prompt: "Help me review an architecture proposal. Ask me for the proposal and the constraints first." },
+  ] : [
+    { icon: Terminal, title: "Explore an idea", description: "Think through a technical question", prompt: "Help me think through a technical idea. Start by asking what I want to build." },
+    { icon: Sparkles, title: "Start writing", description: "Draft or refine something", prompt: "Help me outline a clear first draft. Ask what I’m writing and who it’s for." },
+  ];
+  return <section className="chat">
+    {agent && <div className="agent-toolbar">
+      <span className="plan-label"><Workflow size={14} /> Plan</span><span className="subtle">Act planned</span>
+      {selected === null ? <select aria-label="Planning workspace" value={workspace ?? ""} onChange={(event) => setScope(event.target.value ? Number(event.target.value) : null)}>
+        <option value="">No workspace</option>{workspaces.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+      </select> : <span className="subtle">{workspaces.find((item) => item.id === current?.workspace_id)?.name || "No workspace"}</span>}
+    </div>}
+    <div className="chat-scroll" ref={scroll} onScroll={(event) => {
+      const node = event.currentTarget;
+      follow.current = node.scrollHeight - node.scrollTop - node.clientHeight < 80;
+    }}>
+      {!messages.length && !visibleStream ? (loading ? <span className="loading">Loading conversation…</span> : <div className={"welcome" + (agent ? " agent-welcome" : "")}>
+        {agent ? <div className="agent-intro">
+          <div className="agent-kicker"><img src={mark} alt="" /> CONTINUUM AGENT</div>
+          <h1>What are we building?</h1>
+          <p>{project ? `Plan your next change in ${project.name}.` : "Describe a coding goal to start a planning session."}</p>
+        </div> : <div className="welcome-brand">
+          <img src={mark} alt="" />
+          <h1>Continuum</h1>
+          <p>Persistent Intelligence.</p>
+        </div>}
+        <div className="suggestions">{examples.map(({ icon: Icon, title, description, prompt }) => <button key={title} onClick={() => { setDraft(prompt); input.current?.focus(); }}>
+          <Icon size={17} className="suggest-icon" /><span><strong>{title}</strong><small>{description}</small></span><ArrowRight size={15} className="suggest-arrow" />
+        </button>)}</div>
+      </div>) : <div className="messages">
+        {messages.filter((message) => message.status !== "streaming" || !visibleStream).map((message) =>
+          <MessageCard key={message.id} role={message.role} text={message.content} status={message.status} model={message.model} />)}
+        {visibleStream && <MessageCard role="assistant" text={visibleStream.text} status="streaming" model={null} />}
+      </div>}
+    </div>
+    <div className="composer-wrap">
+      {usage?.stage === "warning" && <p className="context-note">Context is approaching its configured warning threshold.</p>}
+      {usage?.stage === "prepared" && <p className="context-note">A source-linked compaction is ready for later requests.</p>}
+      {usage && usage.omitted > 0 && <p className="context-note">{usage.omitted} older messages are outside this request’s context budget. They remain in history.</p>}
+      <form className="composer" onSubmit={(event) => void submit(event)}>
+        <textarea ref={input} aria-label={agent ? "Describe your task" : "Message Continuum"} rows={2} value={draft}
+          onChange={(event) => setDraft(event.target.value)} placeholder={agent ? "Describe what you want to build…" : "Message Continuum…"}
+          onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void submit(); } }} />
+        <div className="composer-tools">
+          <button type="button" className="soft-button" onClick={models}><Layers3 size={15} /> Model <ChevronDown size={12} /></button>
+          {messages.some((message) => message.role === "user") && <button type="button" className="soft-button" disabled={!!active || !canSend} onClick={() => void send(null)}>
+            <History size={14} /> Regenerate
+          </button>}
+          <div className="spacer" />
+          {visibleStream ? <button className="send" type="button" title="Stop generation" disabled={!visibleStream.started} onClick={stop}><Square size={15} fill="currentColor" /></button>
+            : <button className="send" title={canSend ? "Send message" : "Select a model"} disabled={!!active || !draft.trim()}><ArrowUp size={19} /></button>}
+        </div>
+      </form>
+      <div className="composer-foot">
+        <span>{canSend ? <><kbd>↵</kbd> Send <span className="dot-separator">·</span> <kbd>Shift ↵</kbd> New line</> : "Choose a model to start"}</span>
+        {messages.length > 0 && <button type="button" className="icon" title="Scroll to latest" onClick={() => { follow.current = true; scroll.current?.scrollTo({ top: scroll.current.scrollHeight, behavior: "smooth" }); }}><ArrowDown size={14} /></button>}
+        <span>{agent ? "Agent · Plan" : "Chat"}</span>
+      </div>
+    </div>
+  </section>;
+}
+
+function MessageCard({ role, text, status, model }: Pick<Message, "role" | "status" | "model"> & { text: string }) {
+  if (role === "user") return <div className="message-user"><div>{text}</div></div>;
+  return <article className="message-assistant">
+    <div className="message-author"><img src={mark} alt="" /><strong>Continuum</strong>{model && <span>{model}</span>}</div>
+    {text && <Suspense fallback={<p className="whitespace-pre-wrap break-words text-sm">{text}</p>}><MarkdownBody text={text} /></Suspense>}
+    {status === "streaming" && <span className="streaming"><i className="pulse" />{text ? "Generating" : "Waiting for model…"}</span>}
+    {!["complete", "streaming"].includes(status) && <span className="streaming"><CircleHelp size={13} />{status}</span>}
+  </article>;
+}

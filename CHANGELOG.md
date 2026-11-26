@@ -1,0 +1,25 @@
+# Changelog
+
+## 0.2.1 Alpha · Memory Integrity
+
+- Added model-bound local tokenizers, conservative fallback, context preview and usage reconciliation.
+- Added a Memory Integrity dashboard, redacted exports and a durable operation journal.
+- Added backup manifests and checksums, automatic pre-migration backup and startup recovery for an unavailable primary.
+- Added schema 004 with normalized memory digests, revision history, retired identifiers and relationship guards.
+- Added migration, corruption, journal and 10,000-message stress tests.
+
+## 0.2.0 Alpha · Persistent Intelligence
+
+- Structured memory, scoped retrieval with optional local embeddings, duplicate and topic-conflict checks.
+- A Context Inspector with versioned evidence excerpts, request-level memory IDs and mode-specific token data.
+- Persistent Agent tasks, checkpoint comparison, task snapshot restore, and an interrupted-session dialog.
+- Model-switch checkpoints, provider limit detection and local OpenAI-compatible endpoints.
+- Scheduled backup retention, validated in-app database restore and project memory transfer.
+- Schema migration 003 preserves conversations, notes, and legacy checkpoints.
+
+## 0.1.0 Alpha
+
+- Introduced Continuum’s native desktop shell and original infinity mark. Applied the supplied references to the wordmark, app icon, workspace rail, Agent layout, and live status metrics.
+- Added local provider discovery, streaming chat, cancellation, regeneration, persistent conversation management and planning sessions.
+- Added SQLite migrations, full-text memory search, optional pins, integrity verification and backup.
+- Added scoped workspace browsing, revocable read access, audit history and generation checkpoints.

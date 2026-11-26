@@ -1,0 +1,730 @@
+use crate::{
+    context::{self, Usage},
+    db::{sql, Database, Result},
+    provider::{Frame, ModelConfig, PromptMessage, ProviderManager, ReportedUsage},
+};
+use rusqlite::{params, OptionalExtension};
+use serde::Serialize;
+use std::{sync::Mutex, time::Duration};
+use tokio_util::sync::CancellationToken;
+
+#[derive(Serialize)]
+pub struct Conversation {
+    id: i64,
+    title: String,
+    mode: String,
+    workspace_id: Option<i64>,
+    system_prompt: String,
+}
+
+#[derive(Serialize)]
+pub struct Message {
+    id: i64,
+    role: String,
+    content: String,
+    status: String,
+    model: Option<String>,
+    provider: Option<String>,
+    created_at: String,
+    reply_to: Option<i64>,
+}
+
+pub fn conversations(db: &Database) -> Result<Vec<Conversation>> {
+    let connection = db.lock()?;
+    let mut query = connection
+        .prepare(
+            "SELECT id,title,mode,workspace_id,system_prompt FROM conversations ORDER BY id DESC",
+        )
+        .map_err(sql)?;
+    let rows = query
+        .query_map([], |r| {
+            Ok(Conversation {
+                id: r.get(0)?,
+                title: r.get(1)?,
+                mode: r.get(2)?,
+                workspace_id: r.get(3)?,
+                system_prompt: r.get(4)?,
+            })
+        })
+        .map_err(sql)?;
+    rows.collect::<rusqlite::Result<_>>().map_err(sql)
+}
+
+pub fn create(db: &Database, mode: &str, workspace: Option<i64>) -> Result<i64> {
+    if !matches!(mode, "chat" | "agent") || (mode == "chat" && workspace.is_some()) {
+        return Err("Invalid conversation mode.".into());
+    }
+    let connection = db.lock()?;
+    connection
+        .execute(
+            "INSERT INTO conversations(title,mode,workspace_id) VALUES(?1,?2,?3)",
+            params![
+                if mode == "chat" {
+                    "New conversation"
+                } else {
+                    "New planning session"
+                },
+                mode,
+                workspace
+            ],
+        )
+        .map_err(sql)?;
+    Ok(connection.last_insert_rowid())
+}
+
+pub fn messages(db: &Database, id: i64) -> Result<Vec<Message>> {
+    let connection = db.lock()?;
+    let mut query = connection.prepare("SELECT id,role,content,status,model,provider,created_at,reply_to FROM messages WHERE conversation_id=?1 ORDER BY id").map_err(sql)?;
+    let rows = query
+        .query_map([id], |r| {
+            Ok(Message {
+                id: r.get(0)?,
+                role: r.get(1)?,
+                content: r.get(2)?,
+                status: r.get(3)?,
+                model: r.get(4)?,
+                provider: r.get(5)?,
+                created_at: r.get(6)?,
+                reply_to: r.get(7)?,
+            })
+        })
+        .map_err(sql)?;
+    rows.collect::<rusqlite::Result<_>>().map_err(sql)
+}
+
+pub fn edit(db: &Database, id: i64, title: &str, system: &str) -> Result<()> {
+    let title = title.trim();
+    if title.is_empty() || title.chars().count() > 120 || system.len() > 24_000 {
+        return Err(
+            "Use a title up to 120 characters and a system prompt up to 24,000 bytes.".into(),
+        );
+    }
+    if db
+        .lock()?
+        .execute(
+            "UPDATE conversations SET title=?1,system_prompt=?2 WHERE id=?3",
+            params![title, system, id],
+        )
+        .map_err(sql)?
+        != 1
+    {
+        return Err("Conversation not found.".into());
+    }
+    Ok(())
+}
+
+pub fn delete(db: &Database, id: i64) -> Result<()> {
+    db.lock()?.execute("DELETE FROM conversations WHERE id=?1 AND NOT EXISTS (SELECT 1 FROM messages WHERE conversation_id=?1 AND status='streaming')",[id]).map_err(sql)
+        .and_then(|changed| if changed == 1 { Ok(()) } else { Err("Conversation is missing or active.".into()) })
+}
+
+#[derive(Default)]
+pub struct Generation(Mutex<Option<(i64, CancellationToken)>>);
+
+struct Active<'a>(&'a Generation);
+
+impl Drop for Active<'_> {
+    fn drop(&mut self) {
+        if let Ok(mut current) = self.0 .0.lock() {
+            *current = None;
+        }
+    }
+}
+
+impl Generation {
+    fn start(&self, id: i64) -> Result<(Active<'_>, CancellationToken)> {
+        let mut generation = self.0.lock().map_err(|_| "Generation lock failed.")?;
+        if generation.is_some() {
+            return Err("A generation is already running.".into());
+        }
+        let token = CancellationToken::new();
+        *generation = Some((id, token.clone()));
+        Ok((Active(self), token))
+    }
+
+    pub fn when_idle<T>(&self, operation: impl FnOnce() -> Result<T>) -> Result<T> {
+        let active = self.0.lock().map_err(|_| "Generation lock failed.")?;
+        if active.is_some() {
+            return Err("Stop the active generation first.".into());
+        }
+        operation()
+    }
+
+    pub fn stop(&self, id: i64) -> Result<()> {
+        if let Some((active, token)) = &*self.0.lock().map_err(|_| "Generation lock failed.")? {
+            if *active == id {
+                token.cancel();
+            }
+        }
+        Ok(())
+    }
+}
+
+#[derive(Serialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum Event {
+    Started { assistant_id: i64, usage: Usage },
+    Text { assistant_id: i64, text: String },
+}
+
+struct Prepared {
+    assistant_id: i64,
+    prompt: Vec<PromptMessage>,
+    usage: Usage,
+    operation: String,
+}
+
+#[cfg(test)]
+fn prepare(
+    db: &Database,
+    conversation: i64,
+    input: Option<String>,
+    config: &ModelConfig,
+) -> Result<Prepared> {
+    prepare_with_memory(
+        db,
+        conversation,
+        input,
+        config,
+        &Default::default(),
+        &Default::default(),
+    )
+}
+
+fn prepare_with_memory(
+    db: &Database,
+    conversation: i64,
+    input: Option<String>,
+    config: &ModelConfig,
+    semantic: &crate::semantic::Selection,
+    counter: &crate::tokenizer::Counter,
+) -> Result<Prepared> {
+    crate::provider::validate_config(config)?;
+    if config.model.trim().is_empty() {
+        return Err("Select a model and a valid context limit.".into());
+    }
+    let mut connection = db.lock()?;
+    let transaction = connection.transaction().map_err(sql)?;
+    let user = match input {
+        Some(input) => {
+            let input = input.trim();
+            if input.is_empty() || input.len()>256_000 { return Err("Enter a message up to 256,000 bytes.".into()); }
+            transaction.execute("INSERT INTO messages(conversation_id,role,content,status) VALUES(?1,'user',?2,'complete')",
+                params![conversation,input]).map_err(sql)?;
+            let user = transaction.last_insert_rowid();
+            let title: String = input.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(52).collect();
+            transaction.execute("UPDATE conversations SET title=?1 WHERE id=?2 AND title IN ('New conversation','New planning session') AND
+                 (SELECT count(*) FROM messages WHERE conversation_id=?2)=1",params![title,conversation]).map_err(sql)?;
+            user
+        }
+        None => transaction.query_row("SELECT id FROM messages WHERE conversation_id=?1 AND role='user' ORDER BY id DESC LIMIT 1",
+            [conversation], |r| r.get(0)).optional().map_err(sql)?.ok_or("Send a message before regenerating.")?,
+    };
+    let prompt = context::reconstruct_counted(
+        &transaction,
+        conversation,
+        user,
+        config.context_limit,
+        config.output_limit,
+        semantic,
+        counter,
+    )?;
+    transaction.execute("INSERT INTO messages(conversation_id,role,content,status,model,provider,reply_to) VALUES(?1,'assistant','','streaming',?2,?3,?4)",
+        params![conversation,config.model,config.provider.id(),user]).map_err(sql)?;
+    let assistant_id = transaction.last_insert_rowid();
+    let encoded =
+        serde_json::to_string(&prompt.usage).map_err(|_| "Cannot encode context usage.")?;
+    let refs = serde_json::to_string(&prompt.memory_refs)
+        .map_err(|_| "Cannot encode context memory references.")?;
+    transaction.execute("INSERT INTO context_runs(message_id,usage,memory_refs,compaction_id) VALUES(?1,?2,?3,?4)",
+        params![assistant_id,encoded,refs,prompt.compaction]).map_err(sql)?;
+    if prompt.new_compaction {
+        crate::continuity::checkpoint(
+            &transaction,
+            Some(conversation),
+            Some(assistant_id),
+            "Context compaction saved",
+            "compaction",
+        )?;
+    } else if transaction
+        .query_row(
+            "SELECT workspace_id IS NOT NULL FROM conversations WHERE id=?1",
+            [conversation],
+            |r| r.get::<_, bool>(0),
+        )
+        .map_err(sql)?
+    {
+        crate::continuity::checkpoint(
+            &transaction,
+            Some(conversation),
+            Some(assistant_id),
+            "Generation baseline",
+            "started",
+        )?;
+    }
+    let operation = crate::journal::pending(
+        &transaction,
+        None,
+        Some(conversation),
+        "chat.generate",
+        "not_applicable",
+    )?;
+    crate::journal::start(&transaction, &operation)?;
+    transaction
+        .execute(
+            "UPDATE operation_journal SET message_id=?1 WHERE id=?2",
+            params![assistant_id, operation],
+        )
+        .map_err(sql)?;
+    transaction.commit().map_err(sql)?;
+    Ok(Prepared {
+        assistant_id,
+        prompt: prompt.messages,
+        usage: prompt.usage,
+        operation,
+    })
+}
+
+pub async fn generate(
+    db: &Database,
+    manager: &ProviderManager,
+    generation: &Generation,
+    emit: impl Fn(Event) -> Result<()>,
+    conversation: i64,
+    input: Option<String>,
+    mut config: ModelConfig,
+) -> Result<String> {
+    let (_active, cancellation) = generation.start(conversation)?;
+    let metadata = manager.metadata(&config).await.ok();
+    if let Some(max) = metadata
+        .as_ref()
+        .and_then(|m| m.loaded_context.or(m.maximum))
+    {
+        config.context_limit = config.context_limit.min(max);
+    }
+    let semantic = crate::semantic::rank(db, manager, conversation, input.as_deref()).await;
+    let counter = manager
+        .tokenizers
+        .checked(&config, metadata.and_then(|m| m.vocabulary_size));
+    let Prepared {
+        assistant_id,
+        prompt,
+        usage,
+        operation,
+    } = prepare_with_memory(db, conversation, input, &config, &semantic, &counter)?;
+    let mut output = StreamOutput::default();
+    let result = if emit(Event::Started {
+        assistant_id,
+        usage,
+    })
+    .is_err()
+    {
+        Err("The chat window disconnected.".into())
+    } else {
+        tokio::select! {
+            biased;
+            _ = cancellation.cancelled() => Ok("cancelled"),
+            result = stream(db,manager,&config,&emit,assistant_id,prompt,&mut output) => result,
+        }
+    };
+    let result = if cancellation.is_cancelled() {
+        Ok("cancelled")
+    } else {
+        result
+    };
+    let status = result.as_deref().unwrap_or("failed");
+    let mut connection = db.lock()?;
+    let transaction = connection.transaction().map_err(sql)?;
+    transaction
+        .execute(
+            "UPDATE messages SET status=?1,content=?2 WHERE id=?3",
+            params![status, output.text, assistant_id],
+        )
+        .map_err(sql)?;
+    transaction.execute("UPDATE context_runs SET input_tokens=?1,output_tokens=?2,estimated_output=?3 WHERE message_id=?4",
+        params![output.reported.input,output.reported.output,output.text.len().div_ceil(3),assistant_id]).map_err(sql)?;
+    let checkpoint = crate::continuity::checkpoint(
+        &transaction,
+        Some(conversation),
+        Some(assistant_id),
+        &format!("Generation {status}"),
+        status,
+    )?;
+    crate::journal::finish(
+        &transaction,
+        &operation,
+        if status == "complete" {
+            "completed"
+        } else {
+            status
+        },
+        status == "complete",
+        Some(checkpoint),
+    )?;
+    transaction.commit().map_err(sql)?;
+    result.map(str::to_owned)
+}
+
+#[derive(Default)]
+struct StreamOutput {
+    text: String,
+    reported: ReportedUsage,
+}
+
+async fn stream(
+    db: &Database,
+    manager: &ProviderManager,
+    config: &ModelConfig,
+    emit: &impl Fn(Event) -> Result<()>,
+    id: i64,
+    prompt: Vec<PromptMessage>,
+    output: &mut StreamOutput,
+) -> Result<&'static str> {
+    let (mut response, mut decoder) = manager.stream(config, &prompt).await?;
+    let mut last_saved = std::time::Instant::now();
+    while let Some(chunk) = response
+        .chunk()
+        .await
+        .map_err(|_| "Provider stream disconnected.")?
+    {
+        for frame in decoder.push(&chunk)? {
+            match frame {
+                Frame::Text(delta) => {
+                    if output.text.len() + delta.len() > 2_000_000 {
+                        return Err("Provider response exceeded the application limit.".into());
+                    }
+                    output.text.push_str(&delta);
+                    if last_saved.elapsed() >= Duration::from_millis(250) {
+                        db.lock()?
+                            .execute(
+                                "UPDATE messages SET content=?1 WHERE id=?2",
+                                params![output.text.as_str(), id],
+                            )
+                            .map_err(sql)?;
+                        last_saved = std::time::Instant::now();
+                    }
+                    emit(Event::Text {
+                        assistant_id: id,
+                        text: delta,
+                    })?;
+                }
+                Frame::Usage(usage) => output.reported = usage,
+                Frame::Done(usage) => {
+                    if usage.input.is_some() || usage.output.is_some() {
+                        output.reported = usage;
+                    }
+                    return if output.text.trim().is_empty() {
+                        Err("The provider returned no visible text. Try a different model or context limit.".into())
+                    } else {
+                        Ok("complete")
+                    };
+                }
+            }
+        }
+    }
+    Err("Provider stream ended before its completion marker.".into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn regenerate_keeps_original_responses_and_uses_latest_successful_reply() {
+        let db = Database::open(std::path::Path::new(":memory:")).unwrap();
+        let id = create(&db, "chat", None).unwrap();
+        let config = ModelConfig {
+            model: "test".into(),
+            ..ModelConfig::default()
+        };
+        let first = prepare(&db, id, Some("first".into()), &config).unwrap();
+        db.lock()
+            .unwrap()
+            .execute(
+                "UPDATE messages SET content='original',status='complete' WHERE id=?1",
+                [first.assistant_id],
+            )
+            .unwrap();
+        let second = prepare(&db, id, None, &config).unwrap();
+        assert_eq!(second.prompt.len(), 1);
+        db.lock()
+            .unwrap()
+            .execute(
+                "UPDATE messages SET content='latest',status='complete' WHERE id=?1",
+                [second.assistant_id],
+            )
+            .unwrap();
+        let next = prepare(&db, id, Some("next".into()), &config).unwrap();
+        assert_eq!(
+            next.prompt
+                .iter()
+                .map(|m| m.content.as_str())
+                .collect::<Vec<_>>(),
+            ["first", "latest", "next"]
+        );
+        assert_eq!(messages(&db, id).unwrap().len(), 5);
+    }
+    #[test]
+    fn failed_compaction_rolls_back_pending_turn_and_keeps_prior_version() {
+        let db = Database::open(std::path::Path::new(":memory:")).unwrap();
+        let session = create(&db, "chat", None).unwrap();
+        let config = ModelConfig {
+            model: "test".into(),
+            context_limit: 1024,
+            ..ModelConfig::default()
+        };
+        prepare(&db, session, Some("An objective.".into()), &config).unwrap();
+        {
+            let db = db.lock().unwrap();
+            db.execute("INSERT INTO messages(conversation_id,role,content,status) VALUES(?1,'user',?2,'complete')",
+                params![session,"architecture ".repeat(500)]).unwrap();
+        }
+        prepare(&db, session, Some("Please continue.".into()), &config).unwrap();
+        let count = messages(&db, session).unwrap().len();
+        {
+            let db = db.lock().unwrap();
+            assert!(crate::compaction::list(&db, session).unwrap()[0]
+                .summary
+                .is_some());
+            db.execute_batch(
+                "CREATE TRIGGER trigger_compaction_failure BEFORE INSERT ON compactions
+                BEGIN SELECT RAISE(ABORT, 'test failure'); END;",
+            )
+            .unwrap();
+            // Advance the history boundary so this request must write a new version.
+            db.execute("INSERT INTO messages(conversation_id,role,content,status) VALUES(?1,'user',?2,'complete')",
+                params![session,"long requirements ".repeat(500)]).unwrap();
+        }
+        assert!(prepare(&db, session, Some("Next?".into()), &config).is_err());
+        assert_eq!(messages(&db, session).unwrap().len(), count + 1);
+        assert!(
+            crate::compaction::list(&db.lock().unwrap(), session).unwrap()[0]
+                .summary
+                .is_some()
+        );
+    }
+
+    #[tokio::test]
+    #[ignore = "requires configured real LM Studio and Ollama servers"]
+    async fn live_local_providers_stream_cancel_and_reopen() {
+        use crate::{checkpoints, provider::ProviderKind};
+        use std::cell::RefCell;
+
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("live.sqlite3");
+        let mut db = Database::open(&path).unwrap();
+        let project = directory.path().join("project");
+        std::fs::create_dir(&project).unwrap();
+        std::fs::write(project.join("requirements.txt"), "SQLite is required.").unwrap();
+        let scope = crate::workspace::register(&db, project.to_str().unwrap()).unwrap();
+        crate::workspace::grant(&db, scope, true).unwrap();
+        let session = create(&db, "agent", Some(scope)).unwrap();
+        crate::memory::save(&db, Some(scope), None, "SQLite is required.", true).unwrap();
+        crate::save_setting(&db, "include_pins", "true").unwrap();
+        crate::continuity::set_task(&db, session, None, "Record requirements", true).unwrap();
+        crate::continuity::set_task(&db, session, None, "Implement storage", false).unwrap();
+        crate::continuity::track(&db, session, vec!["requirements.txt".into()]).unwrap();
+        let mut manager = ProviderManager::new().unwrap();
+        manager.use_local_tokenizers(directory.path().join("tokenizers"));
+        let generation = Generation::default();
+
+        if let Ok(embedding) = std::env::var("CONTINUUM_EMBED_MODEL") {
+            let vectors = manager
+                .embeddings(
+                    &embedding,
+                    &["sqlite durability".into(), "persistent storage".into()],
+                )
+                .await
+                .unwrap();
+            assert_eq!(vectors.len(), 2);
+            assert_eq!(vectors[0].len(), vectors[1].len());
+            assert!(!vectors[0].is_empty());
+            eprintln!("Verified real LM Studio embedding batch");
+        }
+        for (provider, variable) in [
+            (ProviderKind::LmStudio, "CONTINUUM_LM_MODEL"),
+            (ProviderKind::Ollama, "CONTINUUM_OLLAMA_MODEL"),
+            (ProviderKind::Compatible, "CONTINUUM_OLLAMA_MODEL"),
+        ] {
+            let model = std::env::var(variable).expect("set both local test model IDs");
+            let endpoint = (provider == ProviderKind::Compatible)
+                .then(|| "http://127.0.0.1:11434/v1".to_string());
+            assert!(manager
+                .models(provider, endpoint.as_deref())
+                .await
+                .unwrap()
+                .contains(&model));
+            let config = ModelConfig {
+                provider,
+                model,
+                context_limit: 8192,
+                endpoint,
+                output_limit: (provider == ProviderKind::LmStudio).then_some(4096),
+            };
+            crate::persist_model(&db, &config, Some(session)).unwrap();
+            let metadata = manager.metadata(&config).await.unwrap();
+            if provider != ProviderKind::Compatible {
+                assert!(metadata.maximum.is_some());
+            }
+            let tokenizer_fixture = match provider {
+                ProviderKind::LmStudio => std::env::var_os("CONTINUUM_QWEN_TOKENIZER"),
+                ProviderKind::Ollama => std::env::var_os("CONTINUUM_SMOLLM_TOKENIZER"),
+                _ => None,
+            };
+            if let Some(path) = &tokenizer_fixture {
+                manager
+                    .tokenizers
+                    .import(
+                        &config,
+                        std::path::Path::new(path),
+                        metadata.vocabulary_size,
+                    )
+                    .unwrap();
+            }
+            let received = RefCell::new(String::new());
+            let status = generate(
+                &db,
+                &manager,
+                &generation,
+                |event| {
+                    if let Event::Text { text, .. } = event {
+                        received.borrow_mut().push_str(&text);
+                    }
+                    Ok(())
+                },
+                session,
+                Some("Answer only OK. /no_think".into()),
+                config.clone(),
+            )
+            .await
+            .unwrap_or_else(|error| panic!("{} generation failed: {error}", provider.id()));
+            assert_eq!(status, "complete");
+            let response = messages(&db, session).unwrap().pop().unwrap();
+            assert_eq!(response.content, received.into_inner());
+            assert!(!response.content.trim().is_empty());
+            {
+                let db = db.lock().unwrap();
+                let (input, output, included):(Option<i64>,Option<i64>,i64)=db.query_row(
+                    "SELECT input_tokens,output_tokens,json_array_length(memory_refs) FROM context_runs WHERE message_id=?1",
+                    [response.id],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).unwrap();
+                if provider != ProviderKind::Compatible {
+                    assert!(input.is_some_and(|n| n > 0));
+                    assert!(output.is_some_and(|n| n > 0));
+                }
+                let method: String = db
+                    .query_row(
+                        "SELECT usage->>'count_kind' FROM context_runs WHERE message_id=?1",
+                        [response.id],
+                        |r| r.get(0),
+                    )
+                    .unwrap();
+                if tokenizer_fixture.is_some() {
+                    assert_eq!(method, "model_specific");
+                }
+                assert_eq!(
+                    db.query_row(
+                        "SELECT state FROM operation_journal WHERE message_id=?1",
+                        [response.id],
+                        |r| r.get::<_, String>(0)
+                    )
+                    .unwrap(),
+                    "completed"
+                );
+                eprintln!(
+                    "Verified {} pre-request count: {method}; provider input: {:?}",
+                    provider.id(),
+                    input
+                );
+                assert_eq!(included, 1);
+            }
+            if provider == ProviderKind::LmStudio {
+                let abandoned = prepare(
+                    &db,
+                    session,
+                    Some("Resume gathering requirements.".into()),
+                    &config,
+                )
+                .unwrap();
+                drop(db);
+                db = Database::open(&path).unwrap();
+                let incident=db.lock().unwrap().query_row("SELECT id FROM checkpoints WHERE message_id=?1 AND label='Interrupted generation'",
+                    [abandoned.assistant_id],|r|r.get::<_,i64>(0)).unwrap();
+                assert_eq!(
+                    crate::continuity::review(&db.lock().unwrap(), incident)
+                        .unwrap()
+                        .state,
+                    "matches"
+                );
+                assert_eq!(
+                    crate::continuity::restore(&db, incident, true).unwrap(),
+                    session
+                );
+            }
+            eprintln!(
+                "Verified live {} discovery and streamed text",
+                provider.id()
+            );
+
+            if provider == ProviderKind::Ollama {
+                let status = generate(
+                    &db,
+                    &manager,
+                    &generation,
+                    |event| {
+                        if matches!(event, Event::Text { .. }) {
+                            generation.stop(session)?;
+                        }
+                        Ok(())
+                    },
+                    session,
+                    Some(
+                        "Write a detailed story about building a garden, at least 600 words."
+                            .into(),
+                    ),
+                    config.clone(),
+                )
+                .await
+                .unwrap();
+                assert_eq!(status, "cancelled");
+                let response = messages(&db, session).unwrap().pop().unwrap();
+                assert!(!response.content.trim().is_empty());
+                assert_eq!(response.status, "cancelled");
+                let missing = ModelConfig {
+                    model: "continuum-nonexistent-smoke-model".into(),
+                    ..config
+                };
+                assert!(generate(
+                    &db,
+                    &manager,
+                    &generation,
+                    |_| Ok(()),
+                    session,
+                    Some("Test failure.".into()),
+                    missing
+                )
+                .await
+                .is_err());
+                assert_eq!(
+                    messages(&db, session).unwrap().pop().unwrap().status,
+                    "failed"
+                );
+            }
+        }
+        drop(db);
+        let reopened = Database::open(&path).unwrap();
+        assert_eq!(messages(&reopened, session).unwrap().len(), 12);
+        assert!(checkpoints::list(&reopened).unwrap().len() >= 14);
+        let db = reopened.lock().unwrap();
+        assert_eq!(
+            db.query_row(
+                "SELECT count(*) FROM checkpoints WHERE label='Model switched'",
+                [],
+                |r| r.get::<_, i64>(0)
+            )
+            .unwrap(),
+            2
+        );
+        assert_eq!(crate::continuity::tasks(&db, session).unwrap().len(), 2);
+        eprintln!("Verified cancellation, provider error, and history/checkpoints after reopen");
+    }
+}

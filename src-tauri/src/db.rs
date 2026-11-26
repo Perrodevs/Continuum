@@ -1,0 +1,322 @@
+use rusqlite::{Connection, OpenFlags, TransactionBehavior};
+use std::{
+    path::Path,
+    sync::{Mutex, MutexGuard},
+    time::Duration,
+};
+
+pub type Result<T> = std::result::Result<T, String>;
+
+pub const SCHEMA: usize = 4;
+pub struct Database(Mutex<Option<Connection>>);
+
+pub struct DatabaseGuard<'a>(MutexGuard<'a, Option<Connection>>);
+impl std::ops::Deref for DatabaseGuard<'_> {
+    type Target = Connection;
+    fn deref(&self) -> &Connection {
+        self.0.as_ref().expect("checked database connection")
+    }
+}
+impl std::ops::DerefMut for DatabaseGuard<'_> {
+    fn deref_mut(&mut self) -> &mut Connection {
+        self.0.as_mut().expect("checked database connection")
+    }
+}
+
+impl Database {
+    pub fn unavailable() -> Self {
+        Self(Mutex::new(None))
+    }
+
+    pub fn available(&self) -> bool {
+        self.lock().is_ok()
+    }
+
+    pub fn install(&self, opened: Self) -> Result<()> {
+        let mut slot = self.0.lock().map_err(|_| "Database lock failed.")?;
+        if slot.is_some() {
+            return Err("The database is already open.".into());
+        }
+        *slot = opened.0.into_inner().map_err(|_| "Database lock failed.")?;
+        Ok(())
+    }
+
+    pub fn open_managed(path: &Path, backup_folder: &Path) -> Result<Self> {
+        if path.exists() {
+            let info = std::fs::symlink_metadata(path).map_err(|_| "Database file unavailable.")?;
+            if !info.is_file() {
+                return Err("Database is not a regular file.".into());
+            }
+            let read =
+                Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(sql)?;
+            crate::health::quick(&read)?;
+            let version = schema_version(&read)?;
+            if !(1..=SCHEMA).contains(&version) {
+                return Err("Unsupported primary database schema.".into());
+            }
+            verify_schema(&read, version)?;
+            if version < SCHEMA {
+                backup_from(&read, backup_folder, "safety")?;
+            }
+        }
+        Self::open(path)
+    }
+
+    pub fn open(path: &Path) -> Result<Self> {
+        let mut connection = Connection::open(path).map_err(sql)?;
+        connection
+            .busy_timeout(Duration::from_secs(4))
+            .map_err(sql)?;
+        connection
+            .execute_batch(
+                "PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;",
+            )
+            .map_err(sql)?;
+        migrate(&mut connection).map_err(sql)?;
+        crate::health::quick(&connection)?;
+        verify_schema(&connection, SCHEMA)?;
+        let recovery = connection.transaction().map_err(sql)?;
+        crate::continuity::reconcile(&recovery)?;
+        crate::journal::reconcile(&recovery)?;
+        recovery.commit().map_err(sql)?;
+        Ok(Self(Mutex::new(Some(connection))))
+    }
+
+    pub fn lock(&self) -> Result<DatabaseGuard<'_>> {
+        let guard = self.0.lock().map_err(|_| "Database lock failed.")?;
+        if guard.is_none() {
+            return Err("The primary database is unavailable. Open Recovery tools.".into());
+        }
+        Ok(DatabaseGuard(guard))
+    }
+}
+
+pub fn verify(connection: &Connection) -> Result<()> {
+    let summary: String = connection
+        .query_row("PRAGMA integrity_check", [], |row| row.get(0))
+        .map_err(sql)?;
+    if summary != "ok" {
+        return Err("SQLite integrity check reported a problem.".into());
+    }
+    let mut foreign_keys = connection
+        .prepare("PRAGMA foreign_key_check")
+        .map_err(sql)?;
+    if foreign_keys
+        .query([])
+        .map_err(sql)?
+        .next()
+        .map_err(sql)?
+        .is_some()
+    {
+        return Err("Foreign key check reported a problem.".into());
+    }
+    connection
+        .execute(
+            "INSERT INTO memory_search(memory_search, rank) VALUES('integrity-check', 1)",
+            [],
+        )
+        .map_err(sql)?;
+    Ok(())
+}
+
+#[cfg(test)]
+pub fn backup(db: &Database, folder: &Path) -> Result<std::path::PathBuf> {
+    let source = db.lock()?;
+    backup_from(&source, folder, "continuum")
+}
+
+pub fn copy(source: &Connection, destination: &mut Connection) -> Result<()> {
+    let copy = rusqlite::backup::Backup::new(source, destination).map_err(sql)?;
+    copy.run_to_completion(128, Duration::from_millis(5), None)
+        .map_err(sql)
+}
+
+pub fn backup_from(source: &Connection, folder: &Path, prefix: &str) -> Result<std::path::PathBuf> {
+    std::fs::create_dir_all(folder).map_err(|_| "Cannot create backup directory.")?;
+    let temporary =
+        tempfile::NamedTempFile::new_in(folder).map_err(|_| "Cannot prepare backup.")?;
+    let mut output = Connection::open(temporary.path()).map_err(sql)?;
+    copy(source, &mut output)?;
+    output
+        .pragma_update(None, "journal_mode", "DELETE")
+        .map_err(sql)?;
+    verify(&output)?;
+    output.close().map_err(|(_, error)| sql(error))?;
+    temporary
+        .as_file()
+        .sync_all()
+        .map_err(|_| "Cannot flush backup.")?;
+    let path = folder.join(format!("{prefix}-{}.sqlite3", uuid::Uuid::new_v4()));
+    temporary
+        .persist_noclobber(&path)
+        .map_err(|_| "Cannot save backup file.")?;
+    crate::backups::write_manifest(&path, schema_version(source)?)?;
+    Ok(path)
+}
+
+pub fn schema_version(connection: &Connection) -> Result<usize> {
+    connection
+        .pragma_query_value(None, "user_version", |r| r.get(0))
+        .map_err(sql)
+}
+
+pub fn verify_schema(connection: &Connection, version: usize) -> Result<()> {
+    let mut canonical = Connection::open_in_memory().map_err(sql)?;
+    migrate_until(&mut canonical, version).map_err(sql)?;
+    fn ddl(db: &Connection) -> Result<Vec<(String, String)>> {
+        let mut query = db
+            .prepare("SELECT name,sql FROM sqlite_schema WHERE sql IS NOT NULL ORDER BY name")
+            .map_err(sql)?;
+        let rows = query
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+            .map_err(sql)?;
+        rows.collect::<rusqlite::Result<_>>().map_err(sql)
+    }
+    if ddl(&canonical)? != ddl(connection)? {
+        return Err("Database schema differs from Continuum’s migrations.".into());
+    }
+    Ok(())
+}
+
+pub fn migrate(connection: &mut Connection) -> rusqlite::Result<()> {
+    migrate_until(connection, SCHEMA)
+}
+
+fn migrate_until(connection: &mut Connection, target: usize) -> rusqlite::Result<()> {
+    let migrations = [
+        include_str!("../migrations/001_initial.sql"),
+        include_str!("../migrations/002_checkpoints.sql"),
+        include_str!("../migrations/003_continuity.sql"),
+        include_str!("../migrations/004_memory_integrity.sql"),
+    ];
+    let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    let version: usize = transaction.pragma_query_value(None, "user_version", |row| row.get(0))?;
+    if target > migrations.len() || version > target {
+        return Err(rusqlite::Error::InvalidQuery);
+    }
+    for (index, migration) in migrations.iter().enumerate().take(target).skip(version) {
+        transaction.execute_batch(migration)?;
+        if index + 1 == 4 {
+            let mut query = transaction.prepare("SELECT id,body FROM memory")?;
+            let mut rows = query.query([])?;
+            let mut update =
+                transaction.prepare("UPDATE memory SET normalized_digest=?1 WHERE id=?2")?;
+            while let Some(row) = rows.next()? {
+                let id: i64 = row.get(0)?;
+                let body: String = row.get(1)?;
+                update.execute(rusqlite::params![
+                    crate::memory::normalized_digest(&body),
+                    id
+                ])?;
+            }
+        }
+        transaction.pragma_update(None, "user_version", index + 1)?;
+    }
+    transaction.commit()
+}
+
+pub fn sql(error: rusqlite::Error) -> String {
+    eprintln!(
+        "Continuum database error category: {:?}",
+        std::mem::discriminant(&error)
+    );
+    "Database operation failed.".into()
+}
+
+pub fn enabled(db: &Connection, key: &str) -> Result<bool> {
+    db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM settings WHERE key=?1 AND value='true')",
+        [key],
+        |r| r.get(0),
+    )
+    .map_err(sql)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn migrates_existing_database_and_preserves_history_on_recovery() {
+        let file = tempfile::NamedTempFile::new().unwrap();
+        {
+            let connection = Connection::open(file.path()).unwrap();
+            connection
+                .execute_batch(include_str!("../migrations/001_initial.sql"))
+                .unwrap();
+            connection.execute_batch("PRAGMA user_version=1;
+                INSERT INTO conversations(title,mode) VALUES('Example','chat');
+                INSERT INTO messages(conversation_id,role,content,status) VALUES(1,'assistant','Partial','streaming');").unwrap();
+        }
+        for _ in 0..2 {
+            let db = Database::open(file.path()).unwrap();
+            let connection = db.lock().unwrap();
+            assert_eq!(
+                connection
+                    .pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0))
+                    .unwrap(),
+                4
+            );
+            assert_eq!(
+                connection
+                    .query_row("SELECT content || ':' || status FROM messages", [], |r| {
+                        r.get::<_, String>(0)
+                    })
+                    .unwrap(),
+                "Partial:interrupted"
+            );
+            assert_eq!(
+                connection
+                    .query_row("SELECT count(*) FROM checkpoints", [], |r| r
+                        .get::<_, i64>(0))
+                    .unwrap(),
+                1
+            );
+        }
+    }
+
+    #[test]
+    fn migration_failure_keeps_previous_version_and_rolls_back() {
+        let mut db = Connection::open_in_memory().unwrap();
+        migrate_until(&mut db, 3).unwrap();
+        db.execute("CREATE TABLE operation_journal(fixture)", [])
+            .unwrap();
+        assert!(migrate(&mut db).is_err());
+        assert_eq!(schema_version(&db).unwrap(), 3);
+        assert_eq!(
+            db.query_row(
+                "SELECT count(*) FROM pragma_table_info('memory') WHERE name='normalized_digest'",
+                [],
+                |r| r.get::<_, i64>(0)
+            )
+            .unwrap(),
+            0
+        );
+    }
+
+    #[test]
+    fn refuses_newer_schema() {
+        let file = tempfile::NamedTempFile::new().unwrap();
+        Connection::open(file.path())
+            .unwrap()
+            .pragma_update(None, "user_version", 99)
+            .unwrap();
+        assert!(Database::open(file.path()).is_err());
+    }
+    #[test]
+    fn backup_is_a_readable_independent_copy_of_wal_data() {
+        let directory = tempfile::tempdir().unwrap();
+        let database = Database::open(&directory.path().join("live.sqlite3")).unwrap();
+        crate::memory::save(&database, None, None, "Continuum original", true).unwrap();
+        let copy = backup(&database, &directory.path().join("backups")).unwrap();
+        crate::memory::delete(&database, None, 1).unwrap();
+        let restored = Database::open(&copy).unwrap();
+        assert_eq!(
+            crate::memory::list(&restored, None, "original")
+                .unwrap()
+                .len(),
+            1
+        );
+        verify(&restored.lock().unwrap()).unwrap();
+    }
+}

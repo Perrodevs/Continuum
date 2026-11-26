@@ -1,0 +1,28 @@
+[package]
+name = "continuum"
+version = "0.2.1"
+edition = "2021"
+authors = ["PoshoDEV"]
+description = "Local-first AI client with persistent project context"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.37", features = ["bundled", "backup"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "stream"] }
+tokio = { version = "1", features = ["macros", "time", "sync"] }
+tokio-util = "0.7"
+cap-std = "4"
+uuid = { version = "1", features = ["v4"] }
+fs2 = "0.4"
+
+tempfile = "3"
+sha2 = "0.11"
+url = "2"
+tokenizers = { version = "0.22.2", default-features = false, features = ["fancy-regex"] }
+unicode-normalization = "0.1"

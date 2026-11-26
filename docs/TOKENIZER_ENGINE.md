@@ -1,0 +1,9 @@
+# Tokenizer Engine
+
+**Models → Import tokenizer.json** binds a local Hugging Face tokenizer to the selected provider, model ID and compatible endpoint. The file is checked and cached under application data, outside SQLite and the source tree. Import accepts regular files up to 32 MiB. The engine does not fetch tokenizer files or infer equivalence from a model family name. Use the tokenizer supplied for the weights in the server. Where Ollama reports vocabulary size, the engine rejects a size mismatch on import and falls back to estimation if a bound tokenizer later fails the metadata check. Matching vocabulary size is a compatibility signal, not a proof that the vocabulary and chat template match.
+
+The engine disables truncation, padding and per-fragment special tokens. HF BPE, Unigram and related configurations are supported when the local file can be loaded. The request budget includes role and wrapper reserves, system text, messages, memory excerpts, task state, compaction excerpts and reserved output. Up to 16,384 text counts per active tokenizer are stored in memory by digest. The estimator weighs code punctuation and non-ASCII input conservatively. A fallback remains an estimate.
+
+The Context Inspector distinguishes heuristic estimates, model-tokenized content with estimated wrappers, and provider-reported usage. Tokenizer selection is local and manual. Exact provider template rendering, direct provider tokenization and automatic download are outside this release. The backend clamps to known provider context limits independently of the tokenizer.
+
+[Hugging Face Tokenizers](https://huggingface.co/docs/tokenizers/) · [Qwen3.5-9B tokenizer](https://huggingface.co/Qwen/Qwen3.5-9B/blob/main/tokenizer.json) · [SmolLM2 tokenizer](https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct/blob/main/tokenizer.json)

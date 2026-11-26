@@ -1,0 +1,7 @@
+# Database Integrity Engine
+
+Managed startup quickly checks and compares the primary schema against its numbered migrations before opening it for writes. A verified standalone backup with a manifest is created before migrating an older database. SQLite migrations use an immediate transaction and advance the schema version only on success.
+
+**Diagnostics → Memory Integrity** displays storage checks, foreign key violations, memory scope and reference anomalies, checkpoint validity, interrupted journal entries, backup readiness and tokenizer reconciliation. A quick pass covers SQLite quick_check, schema, foreign keys, checkpoint checksums and logical references. A full pass also scans SQLite integrity, FTS, memory digests and compaction source validation. Periodic quick checks are configurable from 0 to 720 hours, defaulting to 24. Full scans are manual. The UI reports physical/schema failures separately from logical anomalies. Historical references to intentionally removed or revised records are accounted for separately.
+
+Schema 004 adds normalized memory digests, revisions, retired memory IDs, scope and immutability triggers, and the operation journal. It preserves prior memory contents and original messages. Reporting is read-only except for SQLite's FTS integrity command and atomic publication of the sanitized diagnostic summary. No records are automatically corrected or removed by diagnostics.
