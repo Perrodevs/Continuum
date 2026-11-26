@@ -86,13 +86,16 @@ pub fn grant(db: &Database, id: i64, enabled: bool) -> Result<()> {
     let transaction = connection.transaction().map_err(sql)?;
     if transaction
         .execute(
-            "UPDATE permissions SET read_enabled=?1 WHERE workspace_id=?2",
+            "UPDATE permissions SET read_enabled=?1, agent_write=CASE WHEN ?1=0 THEN 0 ELSE agent_write END WHERE workspace_id=?2",
             params![enabled, id],
         )
         .map_err(sql)?
         != 1
     {
         return Err("Workspace not found.".into());
+    }
+    if !enabled {
+        crate::agent::invalidate_approvals(&transaction, id)?;
     }
     transaction.execute("INSERT INTO audit(workspace_id,operation,outcome) VALUES(?1,'workspace.read.permission',?2)",
         params![id, if enabled { "granted" } else { "revoked" }]).map_err(sql)?;

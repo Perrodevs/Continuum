@@ -301,11 +301,12 @@ pub fn prepare_restore(folder: &Path, name: &str) -> Result<Connection> {
         .pragma_update(None, "foreign_keys", true)
         .map_err(sql)?;
     let tx = staged.transaction().map_err(sql)?;
-    tx.execute("UPDATE permissions SET read_enabled=0", [])
+    tx.execute("UPDATE permissions SET read_enabled=0,agent_write=0", [])
         .map_err(sql)?;
     tx.execute("DELETE FROM settings WHERE key IN ('backup_policy','include_pins','retrieve_memory','embedding_model')",[]).map_err(sql)?;
     crate::continuity::reconcile(&tx)?;
     crate::journal::reconcile(&tx)?;
+    crate::agent::reconcile(&tx)?;
     tx.commit().map_err(sql)?;
     db::verify(&staged)?;
     Ok(staged)

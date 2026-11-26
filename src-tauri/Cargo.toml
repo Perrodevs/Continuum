@@ -1,6 +1,6 @@
 [package]
 name = "continuum"
-version = "0.2.1"
+version = "0.3.0"
 edition = "2021"
 authors = ["PoshoDEV"]
 description = "Local-first AI client with persistent project context"
@@ -26,3 +26,9 @@ sha2 = "0.11"
 url = "2"
 tokenizers = { version = "0.22.2", default-features = false, features = ["fancy-regex"] }
 unicode-normalization = "0.1"
+ignore = "0.4"
+similar = "2"
+sha1 = "0.10"
+flate2 = "1"
+libc = "0.2"
+diffy = "0.5.2"

@@ -121,7 +121,7 @@ pub fn delete(db: &Database, id: i64) -> Result<()> {
 #[derive(Default)]
 pub struct Generation(Mutex<Option<(i64, CancellationToken)>>);
 
-struct Active<'a>(&'a Generation);
+pub(crate) struct Active<'a>(&'a Generation);
 
 impl Drop for Active<'_> {
     fn drop(&mut self) {
@@ -132,7 +132,7 @@ impl Drop for Active<'_> {
 }
 
 impl Generation {
-    fn start(&self, id: i64) -> Result<(Active<'_>, CancellationToken)> {
+    pub(crate) fn start(&self, id: i64) -> Result<(Active<'_>, CancellationToken)> {
         let mut generation = self.0.lock().map_err(|_| "Generation lock failed.")?;
         if generation.is_some() {
             return Err("A generation is already running.".into());

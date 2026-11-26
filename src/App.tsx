@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { api, providers, type Conversation, type Incident, type Message, type Mode, type ModelConfig, type Status, type Usage, type Workspace } from "./api";
 import { CheckpointsPanel, MemoryPanel, ModelsPanel, PermissionsPanel, SettingsPanel, WorkspacesPanel } from "./Panels";
+import AgentCore from "./AgentCore";
 import { ContextInspector, RecoveryDialog, TasksPanel } from "./ContinuityPanels";
 import { IntegrityPanel } from "./IntegrityPanels";
 import mark from "./mark.svg";
@@ -258,7 +259,7 @@ export default function App() {
           </button>)}
         </div>}
       </nav>
-      <div className="sidebar-foot" title="PoshoDEV · 0.2.1 Alpha"><span>PoshoDEV</span><small>0.2.1 Alpha</small></div>
+      <div className="sidebar-foot" title="PoshoDEV · 0.3.0 Alpha"><span>PoshoDEV</span><small>0.3.0 Alpha</small></div>
     </aside>
     <main className="main">
       {isChat && <header className="pagebar">
@@ -274,6 +275,9 @@ export default function App() {
       {page === "Agent" && (selected === null
         ? <div className="plan-create"><button className="button" onClick={() => void createPlan()}>Create planning session</button></div>
         : <TasksPanel key={`${selected}-${revision}`} session={selected} hasWorkspace={current?.workspace_id != null} refresh={refreshSafe} report={report} />)}
+      {page === "Agent" && selected !== null && (current?.workspace_id != null
+        ? <AgentCore key={selected} session={selected} workspace={current.workspace_id} config={config} changed={refreshSafe} />
+        : current && <p className="subtle plan-create">Choose a workspace when starting a new session to use Agent Core.</p>)}
       {isChat && <ChatView key={page} mode={mode} selected={selected} current={current} revision={revision} active={active}
         usage={currentUsage} workspace={scope} workspaces={workspaces} setScope={setScope} canSend={booted && !!config.model}
         send={send} stop={() => active && void api.stop(active.id).catch(report)} models={() => navigate("Models")}
@@ -401,7 +405,7 @@ function ChatView({ mode, selected, current, revision, active, usage, workspace,
   ];
   return <section className="chat">
     {agent && <div className="agent-toolbar">
-      <span className="plan-label"><Workflow size={14} /> Plan</span><span className="subtle">Act planned</span>
+      <span className="plan-label"><Workflow size={14} /> Plan</span><span className="subtle">Conversation</span>
       {selected === null ? <select aria-label="Planning workspace" value={workspace ?? ""} onChange={(event) => setScope(event.target.value ? Number(event.target.value) : null)}>
         <option value="">No workspace</option>{workspaces.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
       </select> : <span className="subtle">{workspaces.find((item) => item.id === current?.workspace_id)?.name || "No workspace"}</span>}

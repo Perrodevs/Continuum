@@ -1,5 +1,10 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod agent;
+mod agent_diff;
+mod agent_git;
+mod agent_tool_stream;
+mod agent_workspace;
 mod backups;
 mod chat;
 mod checkpoints;
@@ -759,6 +764,88 @@ async fn preview_context(
     preview
 }
 
+#[tauri::command]
+async fn agent_plan(
+    state: State<'_, AppState>,
+    session: i64,
+    objective: agent::Objective,
+    config: ModelConfig,
+) -> Result<i64> {
+    agent::plan(
+        &state.db,
+        &state.providers,
+        &state.generation,
+        session,
+        objective,
+        config,
+    )
+    .await
+}
+#[tauri::command]
+fn agent_runs(state: State<'_, AppState>, session: i64) -> Result<Vec<agent::Run>> {
+    agent::list(&state.db, session)
+}
+#[tauri::command]
+fn agent_mode(state: State<'_, AppState>, run: i64, mode: &str) -> Result<()> {
+    agent::set_mode(&state.db, run, mode)
+}
+#[tauri::command]
+fn agent_control(state: State<'_, AppState>, run: i64, action: &str) -> Result<()> {
+    let session = agent::control(&state.db, run, action)?;
+    if matches!(action, "pause" | "cancel") {
+        state.generation.stop(session)?;
+    }
+    Ok(())
+}
+#[tauri::command]
+fn agent_write_grant(
+    state: State<'_, AppState>,
+    workspace: i64,
+    enabled: bool,
+    confirmed: bool,
+) -> Result<()> {
+    agent::grant(&state.db, workspace, enabled, confirmed)
+}
+#[tauri::command]
+fn agent_decide(state: State<'_, AppState>, id: i64, digest: &str, decision: &str) -> Result<()> {
+    agent::decide(&state.db, id, digest, decision)
+}
+#[tauri::command]
+fn agent_apply(state: State<'_, AppState>, id: i64, digest: &str) -> Result<()> {
+    state
+        .generation
+        .when_idle(|| agent::apply(&state.db, id, digest))
+}
+#[tauri::command]
+fn agent_preview(state: State<'_, AppState>, id: i64) -> Result<agent::Proposal> {
+    agent::preview(&state.db, id)
+}
+#[tauri::command]
+fn agent_inspect(state: State<'_, AppState>, id: i64, mark_verified: bool) -> Result<String> {
+    agent::inspect_interrupted(&state.db, id, mark_verified)
+}
+#[tauri::command]
+fn agent_revert(state: State<'_, AppState>, id: i64) -> Result<i64> {
+    agent::propose_revert(&state.db, id)
+}
+#[tauri::command]
+fn agent_save_evidence(state: State<'_, AppState>, id: i64, confirmed: bool) -> Result<()> {
+    agent::save_evidence(&state.db, id, confirmed)
+}
+#[tauri::command]
+fn agent_registry() -> serde_json::Value {
+    agent::registry()
+}
+#[tauri::command]
+async fn agent_read_tool(
+    state: State<'_, AppState>,
+    session: i64,
+    name: String,
+    args: serde_json::Value,
+) -> Result<serde_json::Value> {
+    agent::read_tool(&state.db, session, &name, args)
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -809,6 +896,19 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            agent_plan,
+            agent_runs,
+            agent_mode,
+            agent_control,
+            agent_write_grant,
+            agent_decide,
+            agent_apply,
+            agent_preview,
+            agent_inspect,
+            agent_revert,
+            agent_save_evidence,
+            agent_registry,
+            agent_read_tool,
             conversations,
             new_conversation,
             messages,

@@ -248,3 +248,12 @@ details .field-grid { padding-top: 6px; }
 .integrity-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 14px; }
 .integrity-metrics > div { display: grid; gap: 3px; min-width: 0; }
 .integrity-metrics strong { overflow-wrap: anywhere; }
+
+.agent-core[open] { flex: 0 1 auto; max-height: 65%; resize: vertical; overflow: auto; }
+.agent-core .drawer-content { max-width: 960px; }
+.agent-core .agent-operation { justify-content: space-between; align-items: flex-start; }
+.agent-core .agent-operation > div { min-width: 0; overflow-wrap: anywhere; }
+.agent-code { max-height: 250px; overflow: auto; white-space: pre; padding: 9px; font-family: ui-monospace, SFMono-Regular, monospace; font-size: 12px; }
+.agent-code .added { color: #a1e7b8; }
+.agent-code .removed { color: #efa2a2; }
+.agent-split { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px; }

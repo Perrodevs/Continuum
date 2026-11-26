@@ -246,6 +246,88 @@ impl ProviderManager {
         config: &ModelConfig,
         messages: &[PromptMessage],
     ) -> Result<(Response, Decoder)> {
+        self.open_stream(config, json!(messages), None).await
+    }
+
+    pub async fn structured(
+        &self,
+        config: &ModelConfig,
+        messages: Value,
+        schema: Value,
+    ) -> Result<String> {
+        let (mut response, mut decoder) = self.open_stream(config, messages, Some(schema)).await?;
+        let mut output = String::new();
+        while let Some(chunk) = response
+            .chunk()
+            .await
+            .map_err(|_| "Provider stream disconnected.")?
+        {
+            for frame in decoder.push(&chunk)? {
+                match frame {
+                    Frame::Text(text) => {
+                        if output.len() + text.len() > 192 * 1024 {
+                            return Err("Structured proposal exceeded response size.".into());
+                        }
+                        output.push_str(&text);
+                    }
+                    Frame::Done(_) => {
+                        return if output.trim().is_empty() {
+                            Err("The model returned no structured proposal.".into())
+                        } else {
+                            Ok(output)
+                        }
+                    }
+                    Frame::Usage(_) => (),
+                }
+            }
+        }
+        Err("Provider ended before completing the structured proposal.".into())
+    }
+
+    pub async fn native_reads(
+        &self,
+        config: &ModelConfig,
+        messages: Value,
+        tools: Value,
+    ) -> Result<Vec<crate::agent_tool_stream::Call>> {
+        let adapter = Adapter::for_kind(config.provider, config.endpoint.as_deref())?;
+        let ollama = matches!(adapter.format, Format::Ndjson);
+        let mut body =
+            json!({"model":config.model,"messages":messages,"tools":tools,"stream":true});
+        if ollama {
+            body["options"] = json!({"num_ctx":config.context_limit,"num_predict":384});
+        } else {
+            body["max_tokens"] = json!(384);
+            if config.provider == ProviderKind::LmStudio {
+                body["reasoning_effort"] = json!("none");
+            }
+        }
+        let mut response = checked(
+            self.client
+                .post(adapter.url(adapter.chat))
+                .json(&body)
+                .send()
+                .await,
+        )?;
+        let mut decoder = crate::agent_tool_stream::ToolStream::default();
+        while let Some(chunk) = response
+            .chunk()
+            .await
+            .map_err(|_| "Native tool stream disconnected.")?
+        {
+            if decoder.push(&chunk, ollama)? {
+                break;
+            }
+        }
+        decoder.finish(ollama)
+    }
+
+    async fn open_stream(
+        &self,
+        config: &ModelConfig,
+        messages: Value,
+        schema: Option<Value>,
+    ) -> Result<(Response, Decoder)> {
         let adapter = Adapter::for_kind(config.provider, config.endpoint.as_deref())?;
         let mut body = json!({"model":config.model,"messages":messages,"stream":true});
         match adapter.format {
@@ -258,6 +340,15 @@ impl ProviderManager {
         }
         if config.provider == ProviderKind::LmStudio {
             body["stream_options"] = json!({"include_usage":true});
+        }
+        if let Some(schema) = schema {
+            match config.provider {
+                ProviderKind::LmStudio => {
+                    body["reasoning_effort"] = json!("none");
+                }
+                ProviderKind::Ollama => body["format"] = schema,
+                _ => (),
+            }
         }
         let response = checked(
             self.client

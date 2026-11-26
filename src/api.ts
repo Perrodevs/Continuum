@@ -38,7 +38,24 @@ export type JournalEntry = { id: string; operation: string; state: string; works
   effect_verified: boolean; permission: string; result_code: string | null; error_code: string | null };
 export type MemoryRevision = { id: number; body: string; source: string; provenance: string; verification: string; pinned: boolean; archived_at: string };
 
+export type AgentProposal = { id: number; kind: "file" | "directory" | "command"; path: string; reason: string; digest: string; state: string;
+  before_hash: string | null; after_hash: string | null; observed_hash: string | null; diff: string | null; before: string | null; after: string | null; checkpoint_id: number | null };
+export type AgentRun = { id:number; session_id:number; workspace_id:number; objective:string; mode:"plan"|"act"; state:string;
+  model:string; provider:string; plan:{summary:string;steps:{title:string;criteria:string}[]} | null; error:string|null; checkpoint_id:number|null; can_write:boolean; proposals:AgentProposal[] };
 export const api = {
+  agentPlan: (session:number, objective:{text:string;max_operations:number;timeout_seconds:number;native_reads:boolean},config:ModelConfig) => invoke<number>("agent_plan",{session,objective,config}),
+  agentRuns: (session:number)=>invoke<AgentRun[]>("agent_runs",{session}),
+  agentMode: (run:number,mode:"plan"|"act")=>invoke("agent_mode",{run,mode}),
+  agentControl: (run:number,action:"pause"|"resume"|"cancel")=>invoke("agent_control",{run,action}),
+  agentGrant: (workspace:number,enabled:boolean,confirmed:boolean)=>invoke("agent_write_grant",{workspace,enabled,confirmed}),
+  agentDecide: (id:number,digest:string,decision:"approve"|"reject"|"request_changes")=>invoke("agent_decide",{id,digest,decision}),
+  agentApply: (id:number,digest:string)=>invoke("agent_apply",{id,digest}),
+  agentPreview: (id:number)=>invoke<AgentProposal>("agent_preview",{id}),
+  agentInspect: (id:number,markVerified:boolean)=>invoke<string>("agent_inspect",{id,markVerified}),
+  agentRevert: (id:number)=>invoke<number>("agent_revert",{id}),
+  agentSaveEvidence: (id:number)=>invoke("agent_save_evidence",{id,confirmed:true}),
+  agentRegistry: ()=>invoke<unknown>("agent_registry"),
+  agentRead: (session:number,name:string,args:Record<string,string>)=>invoke<unknown>("agent_read_tool",{session,name,args}),
   storageState: () => invoke<StorageState>("recovery_status"),
   recoverPrimary: (name: string | null) => invoke("recover_primary", { name, confirmed: true }),
   latestVerifiedBackup: () => invoke<string | null>("latest_verified_backup"),
