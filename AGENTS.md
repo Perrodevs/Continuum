@@ -25,3 +25,7 @@ Before changing migrations, verify the current schema and validate a standalone 
 ## Runtime Integration
 
 Keep command proposals scoped to the fixed guest profile and approved input snapshots. Durable execution evidence belongs in the journal. Review [Runtime Integration](docs/RUNTIME_INTEGRATION.md) and [command approvals](docs/COMMAND_APPROVALS.md) before modifying the runtime.
+
+## Runtime Expansion
+
+Bind the exact runtime profile, input snapshot and verification policy to every command approval. Publish reports only through an explicitly approved creation diff and preserve uncertain cleanup for review. [Profiles](docs/RUNTIME_PROFILES.md)

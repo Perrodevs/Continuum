@@ -1,0 +1,7 @@
+# Runtime Expansion · 0.3.2 Alpha
+
+The application-managed Apple Virtualization runner supports bounded offline development profiles. Rust validates every executable operation and selected file, includes the profile and required test count in the single-use approval, and journals the result. Swift starts the signed offline guest. Its trusted supervisor separates the console from project code and runs the selected operation as UID/GID 65534 with no new privileges. React displays real state and provides report preview and approval.
+
+Schema 008 adds profile identity, expected and observed test counts, and records for reviewed report publication. Historical test results remain visible. New task verification requires current input hashes and matching recorded counts. Counts are observations from unittest or Node TAP. A successful exit without a sufficient complete summary fails verification. Output from untrusted tests can imitate a report, so independently authored acceptance tests remain necessary for release decisions. The user can save compact journal-backed evidence into the matching project memory.
+
+Built-in report review supports JSON, Markdown and TXT after a completed command with verified cleanup. It creates a new file at an operation-specific path. Arbitrary files from guest storage, package hooks and Cargo workflows remain disabled. Native interactive acceptance is pending. [Profiles](RUNTIME_PROFILES.md) · [Report review](ARTIFACT_REVIEW.md) · [Project detection](PROJECT_DETECTION.md)

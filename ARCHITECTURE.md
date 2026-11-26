@@ -46,3 +46,7 @@ Task admission now walks prerequisite and child edges transitively, checks their
 ## Runtime Integration
 
 Rust owns approval consumption, VM ownership and persistence. The bundled signed Swift adapter owns Virtualization.framework. The guest supervisor checks isolation and drops privileges before starting tests. React renders persisted backend state. Migration 007 adds execution evidence. [Runtime architecture](docs/RUNTIME_INTEGRATION.md) · [Protocol](docs/RUNTIME_PROTOCOL.md)
+
+## Runtime Expansion
+
+Execution profiles define validated command shapes and pinned boot inputs. Schema 008 persists profile, expected and reported counts and artifact records. Project detection uses the existing scoped inventory. [Runtime Expansion](docs/RUNTIME_EXPANSION.md)

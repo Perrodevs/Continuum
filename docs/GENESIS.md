@@ -9,3 +9,7 @@ After Sandbox Completion, real Alpine developer tests pass. Genesis remains bloc
 ## Runtime Integration readiness
 
 Genesis remains blocked pending native workflow review and controlled artifact review. The coordinator has real application-level evidence for individual approval, guest isolation, output, cancellation, timeout, cleanup, calculator acceptance and no replay. The experiment has not begun.
+
+## Runtime Expansion
+
+The next readiness gate is direct native workflow review. Start with a pure TypeScript test in a disposable clone once the gate passes. [Readiness](GENESIS_READINESS.md)

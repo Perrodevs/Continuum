@@ -1,15 +1,8 @@
 # Acciones pendientes · Continuum 0.3.2 Alpha
 
-| Acción que requiere intervención | Propósito | Requisito |
-| --- | --- | --- |
-| Desbloquear la sesión gráfica de la Mac | Completar la revisión nativa de workspace, cambios, aprobaciones, tareas, resize y recuperación | Desbloquea macOS por el flujo normal y avisa cuando se pueda revisar la interfaz. La sesión estaba bloqueada al finalizar la verificación. |
-
-La adquisición de artefactos Alpine y la prueba de virtualización ya se autorizaron. Se firmó el helper local y corrieron las pruebas sin solicitar privilegios de administrador. La integración del coordinador y del helper se verificó con pruebas reales de backend. [Configuración](docs/SANDBOX_SETUP.md) · [Verificación](docs/SANDBOX_VERIFICATION.md)
-
-## Runtime Integration
-
 | Acción | Propósito | Requisito |
 | --- | --- | --- |
-| Desbloquear macOS por el flujo normal cuando estés disponible | Validar la interfaz nativa del runtime | Revisar el flujo desde Agent, incluyendo Plan/Act, workspace, aprobación exacta, consola en vivo, cancelación y timeout, recuperación, tamaño de ventana y barra lateral. Usar un workspace desechable. |
+| Revisar la app desde la sesión gráfica | Validar de punta a punta la ventana nativa | Cuando estés disponible, desbloquea macOS por el flujo normal si hace falta. Usar un workspace desechable para revisar Sandbox Manager, la selección del snapshot, aprobación individual, salida en vivo, cancelación, recuperación, vista previa y publicación del reporte. Comprobar el tamaño de ventana y la barra lateral. |
+| Autorizar la publicación de Runtime Expansion cuando corresponda | Sincronizar los nuevos commits locales | Los commits de Runtime Integration ya están en la rama remota privada. Publicar los commits nuevos requiere otra autorización. |
 
-El coordinador ya arrancó el guest offline y ejecutó los tests mediante la integración Rust. La revisión de artefactos es trabajo pendiente de código. Para publicar estos cambios locales hará falta autorización nueva.
+Los perfiles y los reportes se verificaron con pruebas de integración por el coordinador. La validación interactiva de la ventana queda pendiente. Genesis espera esa revisión.

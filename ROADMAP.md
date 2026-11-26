@@ -52,3 +52,7 @@ The Sandbox Engine milestone remains partial. The standalone Alpine fixture veri
 ## 0.3.2 Alpha · Runtime Integration
 
 The real offline Python runtime passed coordinator-level integration. The native interactive pass and controlled artifact export remain open. The existing 0.4.0 through 1.0.0 sequence and Continuum Presence plans stay scheduled. [Runtime Integration](docs/RUNTIME_INTEGRATION.md)
+
+## Runtime Expansion
+
+Runtime Expansion extends 0.3.2. Genesis follows native workflow verification. Rust toolchain evaluation and broader toolchains remain planned. [Genesis readiness](docs/GENESIS_READINESS.md)

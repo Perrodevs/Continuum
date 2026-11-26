@@ -88,3 +88,7 @@ The Sandbox Completion run passed 52 Rust and two frontend tests, formatting, st
 ## Runtime Integration
 
 Run the normal regression suite, followed by the ignored real-guest fixtures with CONTINUUM_RUNTIME_DATA pointing to the directory containing sandbox-artifacts. The integrated_runtime_ filter exercises calculator acceptance, lifecycle and coordinator crash recovery. Run live_qwen_integrated_calculator separately with CONTINUUM_LM_MODEL=qwen/qwen3.5-9b. The three-provider live Chat suite ran independently. Native WebView controls need manual review.
+
+## Runtime Expansion
+
+With pinned supplements available, run the ignored `integrated_runtime_` fixtures serially. They cover the original calculator, multi-profile fixtures and reports, cancellation, timeout, output limits and abrupt coordinator restart. Record runner counts separately from Rust harness tests.

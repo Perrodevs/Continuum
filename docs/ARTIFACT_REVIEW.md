@@ -1,5 +1,7 @@
 # Artifact review
 
-Guest artifact export is disabled in this milestone. The VM has no shared directory or writable host mount. Imported workspace files are read-only in the guest. The runtime captures bounded stdout and stderr as untrusted text and supports copying that text from Terminal.
+Terminal can create a standalone execution report as JSON, Markdown or plain text. The report comes from the durable execution record and contains the profile, operation and journal IDs, timestamp, state, exit code, reported tests and bounded output excerpts. The guest has no host mount. Direct extraction of arbitrary guest files remains disabled.
 
-A later reviewed export path must enforce explicit file selection, bounded text formats, path and hash validation, link rejection and provenance for the operation and snapshot. Writing a reviewed artifact to the workspace must use Continuum's existing diff and conflict checks and a fresh approval. Genesis remains gated on that path and native verification.
+Choose a format to request a preview. Continuum displays an exact creation diff, a generated root-level report filename and the SHA-256 digest. The backend validates the current workspace identity and write permission, formats untrusted output as escaped data, and binds the decision to the execution, destination and bytes. Approving creation uses the existing exclusive staging and hash verification. It fails if a file or link occupies the destination. Publication is recorded in the Operation Journal. Interrupted publication requires review and is never replayed.
+
+Markdown reports put the text in an indented code block to avoid rendering guest content as Markdown directives or raw HTML. Reports are bounded to 20 KiB. Credential-pattern redaction and rejection remain best-effort. Review the diff before publishing.

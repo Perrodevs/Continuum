@@ -21,3 +21,22 @@ On Mac17,9 with 24 GiB RAM and one guest vCPU/1024 MiB allocated, the measured f
 ## Integrated runtime measurements
 
 Single-run observations on Mac17,9, macOS 27.0, 24 GiB host RAM, locally signed offline Alpine 3.24.4 ARM64, 1 vCPU and 1 GiB assigned guest RAM. Qwen plan 7.62 s, coordinator guest calculator 2.59 s, initial eight-test fixture 2.37 s. Cancellation request to verified teardown 80 ms for a running synthetic test. The 5 s timeout run took 5.58 s end to end. Reopen to verified scratch cleanup took 392 ms. These are spot measurements with boot, staging and cleanup included in coordinator duration. Guest resident memory, per-stage overhead and output latency were not separately instrumented. Pinned inputs total 52,008,320 bytes before the overlay and helper.
+
+## Runtime Expansion measurements
+
+Spot measurements from the application coordinator on the 24 GiB Apple Silicon host. The guests used 1 vCPU, 1 GiB assigned RAM, and 8 MiB writable scratch. Values include asset verification, staging, VM boot, execution and teardown unless indicated otherwise.
+
+| Phase | Observed |
+| --- | --- |
+| Workspace input review and snapshot preparation | About 0.6–1.2 ms on small fixtures |
+| Python task-store suite, five tests | 2.52 s total |
+| JavaScript utility suite, four tests | 3.02 s total |
+| TypeScript suite, three tests | 3.22 s total |
+| Strict TypeScript check | 4.62 s total |
+| Cancellation through verified cleanup | About 55–176 ms |
+| 5 s timeout through cleanup | About 5.58–6.44 s |
+| Restart through verified scratch cleanup | About 2.83–2.97 s |
+| New retained pinned layers | 32,715,551 bytes, shared by profiles |
+| Total pinned kernel and runtime layers | 84,723,871 bytes |
+
+The 18 authenticated Alpine APKs transferred 27,338,050 bytes. The pinned npm TypeScript tarball transferred 4,377,468 bytes. The temporary preparation tree measured 119 MiB. Distinct guest startup, first-output latency, report review overhead and host resident memory were not instrumented. The assigned memory is a VM allocation.

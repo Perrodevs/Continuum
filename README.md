@@ -63,3 +63,7 @@ Diagnostics shows sandbox setup and input-copy status. Terminal can prepare one 
 ## Runtime Integration
 
 The local macOS arm64 build can run an individually approved Python unittest command in a disposable offline Alpine guest. The Rust integration suite verified the guest workflow. Native WebView interaction and artifact export are outstanding. See [Runtime Integration](docs/RUNTIME_INTEGRATION.md).
+
+## Runtime Expansion
+
+The offline guest now supports Python tests and syntax checks, JavaScript syntax and Node tests, and targeted TypeScript checking and tests. Terminal can review and create a new text report. [Runtime Expansion](docs/RUNTIME_EXPANSION.md)

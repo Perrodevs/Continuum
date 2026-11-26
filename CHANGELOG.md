@@ -50,3 +50,7 @@
 ## 0.3.2 Alpha · Runtime Integration
 
 Added offline Python unittest execution on Apple Silicon using the embedded locally signed Swift helper, reviewed snapshots, single-use approvals, live terminal output, SQLite migration 007, verification checkpoints and crash receipts. The calculator passed nine actual guest tests. Artifact export and native interaction verification remain open.
+
+## Runtime Expansion
+
+Added offline Node.js and TypeScript profiles, Python syntax validation, minimum test-count verification, scoped project detection, report review and publication, and one bounded correction for recognized planning failures. SQLite migration 008 preserves existing history.

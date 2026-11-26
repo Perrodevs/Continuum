@@ -11,3 +11,7 @@ The developer helper also has a diagnostic mode with a single guest-to-host seri
 ## Runtime boundary
 
 The boot overlay contains only explicitly selected input files and bundled supervisor code. The guest root is read-only. The privileged supervisor owns the output-only console and launches the command under UID/GID 65534. Guest tests get a bounded 8 MiB temporary filesystem. The tests validate the configured boundary. Hypervisor vulnerabilities and malicious local host changes under the same account are outside this evidence. Host artifact export remains disabled.
+
+## Runtime Expansion
+
+Node and TypeScript are verified layers, with no package manager execution. A fixed command descriptor cannot authorize host actions. Report review handles only bounded escaped text from the journal and creates a new workspace file through the existing write gate.
