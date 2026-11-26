@@ -23,3 +23,7 @@ Compactions are extractive and versioned so a summary can be checked against sou
 ## Alpha 0.2.1 storage recovery
 
 Treat an unavailable primary as an explicit startup mode, with no database-backed app commands. Keep backup manifests and diagnostics outside SQLite. Existing bytes and sidecars are copied, verified and retained before publishing a staged replacement. Optional HF tokenizers count content with padding and truncation disabled, while formatting remains estimated. Only exact bindings are selected automatically from the cache.
+
+## Agent Core write boundary
+
+Separate the model plan, workspace grant, exact-operation approval and Apply action. Persist the operation before filesystem publication and verify observed state afterwards. A diagnostic uncertainty survives restart. Keep command execution disabled on systems without a verified isolation backend.

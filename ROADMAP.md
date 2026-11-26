@@ -21,3 +21,7 @@ Tokenizer import and conservative prompt budgets, journal, checked backup manife
 - Source indexing and scoped attachments.
 - MCP transport, tool authorization and cancellation.
 - Test Windows and Linux packaging, distribution signing and notarization.
+
+## 0.3.0 Alpha · Agent Core
+
+Workspace-bound planning, per-operation approvals, verified file publication, checkpoints and explicit interruption recovery. Remaining Agent Core work includes isolated commands, additional live model coverage, cross-file atomic writes and dependency-aware task verification.

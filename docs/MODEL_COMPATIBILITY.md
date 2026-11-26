@@ -1,0 +1,9 @@
+# Model compatibility
+
+LM Studio and generic loopback OpenAI-compatible endpoints receive schema instructions in the prompt. LM Studio planning requests disable reasoning output so the plan can be validated from visible response text. Ollama receives the JSON schema through its native chat format. Rust validates response structure, arguments, budget and operation limits.
+
+Enable native read tools for a supported model. LM Studio and Ollama must advertise the capability in their provider metadata. One bounded round accepts up to four calls, validates them against the read-only registry and injects the results as untrusted tool-role messages. If native capability is unavailable or unknown, use the structured planning option. Write and terminal operations are never exposed as native calls.
+
+Qwen3.5 9B on LM Studio has a live calculator fixture in both structured-only and native-read configurations. Ollama and compatible endpoints have live chat regression coverage. Ollama's Agent Plan and native tool behavior are covered by request/parser logic and fixtures, and still need a live Agent run on a suitable model. The generic compatible adapter does not advertise tool capability.
+
+Provider protocol references: [LM Studio tool use](https://lmstudio.ai/docs/developer/openai-compat/tools) and [Ollama tool calling](https://docs.ollama.com/capabilities/tool-calling).

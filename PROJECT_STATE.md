@@ -1,6 +1,6 @@
-# Project state · Continuum 0.2.1 Alpha
+# Project state · Continuum 0.3.0 Alpha
 
-Codename and tagline: Persistent Intelligence. Developer: PoshoDEV.
+Current codename: Agent Core. Tagline: Persistent Intelligence. Developer: PoshoDEV.
 
 ## Previous milestone · 0.2.0
 
@@ -64,3 +64,31 @@ Codename: Memory Integrity. App and bundle version: 0.2.1. Optimized arm64 build
 - Frontend changes: `src/{App,ContinuityPanels,Panels,main}.tsx`, `src/api.ts`, `src/style.css`.
 - Build and version: `.gitignore`, `package.json`, `package-lock.json`, `src-tauri/{Cargo.toml,Cargo.lock,tauri.conf.json}`.
 - Documentation: README, AGENTS, PROJECT_STATE, ARCHITECTURE, ROADMAP, CHANGELOG and the 13 files in docs.
+
+## 0.3.0 Agent Core development
+
+Baseline on private origin/main matched a9f2292. 28 Rust tests, 2 frontend tests and the opt-in live integration passed before changes. Schema 4 passed SQLite and foreign key checks; a safety copy was independently validated. The feature/agent-core branch is local. Work begins with read-only analysis and individually approved, hash-bound operations.
+
+### Agent Core implementation checkpoint
+
+Schema 005, scoped Agent Plan and Act, strict structured plans, exact single-file unified patches, native read-only tool streaming, permission revocation, exact-operation approvals, hash-verified writes and recoverable checkpoints are implemented. Agent UI is integrated into the existing desktop shell and Chat retains its existing flow.
+
+### 0.3.0 Alpha verification
+
+- The optimized 0.3.0 arm64 application bundle built successfully and runs as a native macOS process. It was signed ad hoc locally and passed strict signature verification. The interactive check is deferred at the user’s request after the Mac lock prevented visual inspection.
+- The first native launch migrated the local primary from schema 4 to schema 5. SQLite quick, integrity and foreign-key checks passed. The independently validated pre-migration safety copy is retained at schema 4.
+- All 36 offline Rust tests and 2 frontend tests passed. Rust formatting, strict Clippy and the production TypeScript/Vite build passed.
+- LM Studio Qwen3.5 9B verified the calculator workflow with and without native read calls, including the exact approval, applied contents, stored evidence and no replay after reopening SQLite. An interruption fixture verifies observed file state and explicit review without replay. The calculator source was not executed.
+- The live Chat regression passed once on this branch with LM Studio, Ollama and the compatible endpoint. Two subsequent runs failed at LM Studio when Qwen produced no visible text. Chat protocol behavior was preserved, and this model variability remains open.
+- Agent source commit: `153036a35b53a0a5d441c493e99e5c6c3a16f362`. Work remains on local `feature/agent-core`. Authenticated GitHub reads confirmed private visibility and the original stable tag. See [GitHub workflow](docs/GITHUB_WORKFLOW.md).
+
+### Known limitations and recovery
+
+- Command proposals are visible. Terminal execution remains disabled until filesystem, network and credential isolation can be verified together.
+- Native read tool calls were verified live with LM Studio. Agent Plan on Ollama and a generic compatible endpoint needs a dedicated live run. Generic endpoints expose structured planning without native capability discovery.
+- Completion describes verified operations. Dependency-aware subtasks, priorities, autonomous follow-up, full Git index and packed-object support, and cross-file atomic changes remain pending.
+- After an interruption, check the latest checkpoint and operation journal. Inspect the current file before confirming its observed result or replanning. For physical SQLite failure use the existing validated restore flow. Preserve the original database files and backup manifests during recovery.
+
+### Next milestone
+
+Build a verifiable command execution environment, then rerun the calculator from the native interface with sandboxed tests, cancellation and timeout coverage.

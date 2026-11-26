@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 Alpha · Agent Core
+
+- Added workspace-aware Agent Plan and Act with bounded structured proposals, workspace write policy and per-proposal approval.
+- Added regular-file creation, targeted edits, exact single-file unified patches, directory creation, before/after previews, content verification and reverse edit proposals.
+- Added schema 005 for runs, proposals and approvals, with journal and checkpoint integration and explicit restart review.
+- Added a scoped read tool registry, opt-in native read calls and bounded, process-free Git inspection.
+- Command proposals show their exact arguments. Command execution is disabled pending a verified isolation backend.
+
 ## 0.2.1 Alpha · Memory Integrity
 
 - Added model-bound local tokenizers, conservative fallback, context preview and usage reconciliation.

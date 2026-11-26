@@ -1,6 +1,6 @@
 # Continuum
 
-**Persistent Intelligence** · PoshoDEV · **0.2.1 Alpha**
+**Persistent Intelligence** · PoshoDEV · **0.3.0 Alpha · Agent Core**
 
 Continuum is a local-first desktop AI client. It keeps original conversations and project knowledge in SQLite so that a session can continue across app restarts and model changes.
 
@@ -27,7 +27,7 @@ This bundle is intended for local use. Distribution signing and notarization are
 ## What’s in the Alpha
 
 - Persistent chat with LM Studio, Ollama and local unauthenticated OpenAI-compatible endpoints. Model discovery, streaming, cancellation, regeneration and per-session system prompts.
-- Agent Plan with durable checklists and read-only workspace permissions. Tracked file and supported Git fingerprints are available for checkpoint review.
+- Agent Plan and Act with durable checklists and individually approved file changes. Tracked file and supported Git fingerprints are available for checkpoint review.
 - Structured personal and project memory, FTS5, optional local embeddings and user-approved pins. The Context Inspector shows memory inclusions and estimated/provider-reported token usage.
 - Versioned extractive compactions retain original evidence. Startup identifies interrupted sessions and offers review or verified reopen.
 - Manual and automatic SQLite backup, validated restoration with a safety backup, and workspace memory import/export.
@@ -41,3 +41,9 @@ On macOS, the database and its backups live under `~/Library/Application Support
 ## Memory Integrity
 
 Open **Diagnostics** for the latest database check, model-tokenizer status, backup verification and the operation journal. Models can import a matching `tokenizer.json`. When the primary database is unavailable, the native app opens a recovery screen with a verified backup selector and explicit replacement controls. [Tokenizer Engine](docs/TOKENIZER_ENGINE.md) · [Database Integrity](docs/DATABASE_INTEGRITY.md)
+
+## Agent Core
+
+Register a project folder, grant read access and open a workspace-bound Agent session. Choose a local model and enter an objective. Plan reads a bounded project snapshot and produces a structured plan and individual proposals. To apply one, enable file changes for the workspace, switch the run to Act, review the diff, and approve and apply that exact proposal.
+
+The terminal can display command proposals. Execution requires a verified isolation backend, which this milestone leaves disabled. See [Agent Core](docs/AGENT_CORE.md) and [model compatibility](docs/MODEL_COMPATIBILITY.md).

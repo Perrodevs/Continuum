@@ -20,3 +20,9 @@ Migration 003 adds typed memory metadata, related IDs, tasks and tracked files, 
 ## 0.2.1 Memory Integrity
 
 The local tokenizer registry is managed by `tokenizer.rs` and used by generation and tentative context previews. `health.rs` examines physical and logical integrity separately. `recovery.rs` is initialized before database-dependent UI, preserves bytes and validates staged replacements. `journal.rs` records redacted scopes, state transitions and verification. Migration 004 adds identity/deduplication metadata, revisions, relation guards and the journal.
+
+## Agent Core
+
+React renders the session, workspace explorer, approvals, previews and recovery state over the typed IPC in `src/api.ts`. Rust owns the run state machine and approval transactions in `agent.rs`, exact unified patch validation in `agent_diff.rs`, scoped filesystem access in `agent_workspace.rs`, read-only index inspection in `agent_git.rs`, and provider and native tool stream handling in `provider.rs` and `agent_tool_stream.rs`.
+
+Agent runs attach to a workspace and conversation. A bounded context assembly uses the provider context budget, optional verified tokenizer, workspace inventory, selected text and scoped project memory. A validated plan creates a checkpoint and proposals. Act applies one approved proposal at a time. The journal and checkpoints bracket filesystem publication. On restart the database marks unfinished activity and any uncertain write is inspected before it can be resolved.

@@ -1,4 +1,4 @@
-# Testing Continuum 0.2.0 Alpha
+# Testing Continuum
 
 ## Automated checks
 
@@ -44,3 +44,21 @@ The 0.2 baseline passed 19 Rust tests and schema 3 integrity checks. Run `npm te
 - The optimized app opened as 0.2.1, backed up the primary from schema 3, migrated to schema 4, and passed quick_check, integrity_check, foreign-key, and FTS checks. The pre-migration manifest checksum was checked independently.
 - In a debug instance with only a temporary profile, a damaged primary and WAL triggered the native recovery screen. The verified legacy backup restored a synthetic memory, the replacement reopened at schema 4, and the damaged file and WAL were preserved byte-for-byte.
 - Initial development checks caught a compaction reserve regression and a TypeScript initialization-order error. Both were fixed and passed in final runs. Gemma-specific fixtures and cross-platform builds were not executed.
+
+## Agent Core tests
+
+The Agent tests use disposable databases and workspaces. They cover Plan restrictions, scoped and revoked access, approval integrity, malformed arguments, conflicts, blocked command proposals, interrupted writes, evidence persistence, and reverse edits. The Git fixture tests a loose object and untracked files without invoking Git.
+
+```sh
+CONTINUUM_LM_MODEL=qwen/qwen3.5-9b cargo test --locked --manifest-path src-tauri/Cargo.toml live_calculator_agent -- --ignored --nocapture
+CONTINUUM_LM_MODEL=qwen/qwen3.5-9b CONTINUUM_LIVE_NATIVE_TOOLS=1 cargo test --locked --manifest-path src-tauri/Cargo.toml live_calculator_agent -- --ignored --nocapture
+```
+
+The calculator test plans with a real local model and asserts approval, contents, saved evidence and no replay after reopening SQLite. The native run also requires a completed `read_file` journal record. The generated code is never executed by this fixture. Isolated command execution, cancellation and exit status are outside the executable test surface.
+
+### 0.3.0 results
+
+- Passed 36 offline Rust tests, 2 frontend tests, Rust formatting, strict Clippy, TypeScript/Vite and the optimized arm64 macOS build.
+- The calculator fixture passed both real LM Studio configurations on the final source. The native-read run took 5.26 seconds, and the structured-only run took 3.27 seconds. Recovery and permission checks also passed with disposable workspaces.
+- The live Chat fixture passed on this branch in 39.48 seconds across LM Studio, Ollama and a local compatible endpoint. In two later runs Qwen returned no visible text during Chat generation, so this result was intermittent. Native Agent Plan used the same model successfully with planning-specific reasoning settings.
+- Schema 005 migrated on native startup. The live primary and independently opened schema 4 backup passed SQLite integrity and foreign-key checks. The signed local arm64 process was verified. Interactive window inspection was deferred.
