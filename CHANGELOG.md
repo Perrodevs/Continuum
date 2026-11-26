@@ -5,7 +5,7 @@
 - Added local, read-only command input manifests with exact proposal and file hashes, explicit selection and size limits.
 - Recheck transitive task evidence before applying dependent changes or verifying a parent.
 - Added Sandbox Manager, persisted resource settings and one permission-bound, disposable in-memory workspace copy.
-- Added a standalone Apple Virtualization host and boot diagnostic. Guest isolation and terminal execution remain blocked.
+- Added a standalone Apple Virtualization host and boot diagnostic. A signed developer helper now boots an offline Alpine guest and verifies fixed workloads. Production terminal execution remains blocked.
 
 ## 0.3.1 Alpha · Execution Engine
 

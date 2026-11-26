@@ -144,3 +144,13 @@ Implemented a Sandbox Manager view, conservative persistent limits, an explicitl
 - SQLite remains at schema 6. Read-only integrity and foreign-key checks passed. No migration or reset occurred.
 - Live Chat, native-read calculator and grouped calculator planning passed. No test ran generated code. The snapshot lifecycle tests verify local revocation, invalidation, discard and no replay without a VM.
 - Sandbox implementation commit is `eaf9d5bcf31919fed897fba410d84eca0196df0a`. `feature/sandbox-engine` remains local. Genesis stays gated on the real guest tests.
+
+### Sandbox Engine guest validation continuation
+
+The authorized offline Alpine 3.24.4 ARM64 guest booted using a raw Image extracted from the signed Alpine Virtual ISO. The locally signed Swift developer helper reported a successful stop. The offline guest ran Python 3.14.10 and six diagnostic tests, followed by one real Qwen-generated calculator unittest. The opt-in Rust fixture bound its two reviewed files to the command fingerprint, imported them into the guest and verified the developer operation and checkpoint survived reopen without replay.
+
+In the developer helper, SIGINT stopped a running guest workload, a five-second deadline stopped another workload, the output ceiling was enforced, and a nonzero test returned actual exit 7 and separate output streams. No runtime process was left running after the tests. No production guest-command IPC was enabled. Journal-backed command approval, live native terminal streaming, artifact export review and an application crash while running a guest remain incomplete.
+
+52 Rust and two frontend tests, strict Clippy, formatting, Swift diagnostic compilation, offline production build and native process launch passed. One real Qwen retry returned an invalid plan and was discarded before writes. The locked macOS session prevented further direct UI work. SQLite remains at schema 6, with integrity and foreign-key checks clean. Genesis remains blocked.
+
+Implementation commit: `71edee1d9a6a16e7ae69ba134aeb90d2912dc0cc`. Temporary guest/build inputs were removed after verification. Verified offline inputs, the signed developer helper and the redacted fixture report were retained outside Git for reuse, totaling 149,698,769 bytes.

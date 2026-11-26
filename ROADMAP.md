@@ -46,3 +46,5 @@ Coordinated edits, task dependencies, bounded manual replanning, backend diagnos
 | 1.0.0 | Stable Release |
 
 [Continuum Presence](docs/CONTINUUM_PRESENCE.md) and [Continuum — Genesis](docs/GENESIS.md) are future milestones. Genesis depends on the sandbox acceptance tests.
+
+The Sandbox Engine milestone remains partial. The standalone Alpine fixture verifies real guest results. A production runner must attach command approvals, terminal events and interrupted-operation recovery before Genesis.

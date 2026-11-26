@@ -11,3 +11,5 @@ The collapsible panel lists persisted command proposals for the current run and 
 Command input review is read-only. The inspector shows the fingerprint of the selected files and the exact proposal. It creates no staged copy and cannot run the command.
 
 The Terminal panel now prepares a disposable in-memory copy of reviewed inputs. Diagnostics shows its status, supports discarding it, and stores sandbox limits. It displays no fabricated guest output, exit code or active operation.
+
+The standalone developer fixture captures bounded stdout and stderr separately and verifies guest exit. It has native VZ stop on interrupt and deadline. It does not expose these actions through the production Terminal panel, which continues to show blocked command proposals.

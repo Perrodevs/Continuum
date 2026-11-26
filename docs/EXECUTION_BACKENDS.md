@@ -32,3 +32,5 @@ Direct Apple Virtualization is selected for the prototype because hardware and f
 | sandbox-exec | Detected. No verified VM or guest isolation through this path. | Bundled host tooling, excluded as a production boundary |
 
 No guest was launched, so runtime startup, memory, credential isolation and cleanup cannot yet be compared. [Apple entitlement](https://developer.apple.com/documentation/virtualization/adding-the-virtualization-entitlement-to-your-project) · [Apple container license](https://github.com/apple/container/blob/main/LICENSE)
+
+Apple Virtualization moved from host-only detection to verified offline developer fixtures using signed Alpine ARM64 artifacts. The compressed Alpine EFI wrapper fails direct boot on this host, while the extracted raw Image works. No other backend was installed or used.
