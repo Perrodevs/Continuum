@@ -89,11 +89,12 @@ input[type="checkbox"] { accent-color: var(--accent); }
 .status-meta { display: grid; align-content: center; gap: 6px; color: var(--muted); font-size: 11px; white-space: nowrap; }
 .status-meta span { display: flex; align-items: center; gap: 5px; }
 .alert { display: flex; align-items: center; justify-content: space-between; padding: 4px 13px; border-bottom: 1px solid #583247; background: #2c1b27; color: #f3b6cf; font-size: 12px; flex-shrink: 0; }
-.chat { display: flex; flex-direction: column; flex: 1; min-height: 0; position: relative; }
-.agent-toolbar { display: flex; align-items: center; gap: 13px; padding: 9px 22px; border-bottom: 1px solid var(--line); font-size: 12px; }
+.chat { display: flex; flex-direction: column; flex: 1; min-height: 170px; position: relative; overflow: hidden; }
+.chat:has(.agent-toolbar) { min-height: 215px; }
+.agent-toolbar { flex: 0 0 auto; display: flex; align-items: center; gap: 13px; padding: 9px 22px; border-bottom: 1px solid var(--line); font-size: 12px; }
 .agent-toolbar select, .agent-toolbar > :last-child { margin-left: auto; }
 .plan-label { display: inline-flex; gap: 6px; align-items: center; color: #e0d3ff; background: #29223d; border: 1px solid #473964; border-radius: 6px; padding: 4px 9px; }
-.chat-scroll { flex: 1; overflow: auto; min-height: 0; display: grid; }
+.chat-scroll { flex: 1 1 0; overflow: auto; min-height: 0; display: grid; }
 .welcome { min-height: min-content; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 15px 24px; text-align: center; }
 .welcome-brand { flex-shrink: 0; }
 .welcome-brand img { display: block; width: clamp(67px,9vw,112px); height: auto; margin: 0 auto 15px; }
@@ -113,10 +114,10 @@ input[type="checkbox"] { accent-color: var(--accent); }
 .suggestions small { font-size: 10px; color: var(--muted); }
 .suggest-icon { color: var(--accent); }
 .suggest-arrow { margin-left: auto; color: var(--dim); }
-.composer-wrap { width: min(740px, calc(100% - 44px)); margin: 0 auto; padding: 9px 0 10px; }
+.composer-wrap { flex: 0 0 auto; width: min(740px, calc(100% - 44px)); margin: 0 auto; padding: 9px 0 10px; }
 .composer { display: grid; gap: 3px; padding: 11px; border: 1px solid #353645; border-radius: 13px; background: #1d2028; box-shadow: 0 12px 34px #090a0d36; }
 .composer:focus-within { border-color: #5c4a7c; }
-.composer textarea { resize: vertical; width: 100%; min-height: 50px; max-height: 170px; border: 0; background: transparent; color: #eeedf4; outline: none; padding: 3px 3px 0; font-size: 13px; }
+.composer textarea { resize: none; width: 100%; min-height: 50px; max-height: 170px; border: 0; background: transparent; color: #eeedf4; outline: none; padding: 3px 3px 0; font-size: 13px; }
 .composer textarea:focus-visible { outline: none; }
 .composer textarea::placeholder { color: #9a9cac; }
 .composer-tools, .composer-foot { display: flex; align-items: center; gap: 6px; }
@@ -228,7 +229,7 @@ details .field-grid { padding-top: 6px; }
 .error-text { color: #f0a1aa; font-size: 12px; }
 .plan-create, .task-drawer { padding: 5px 24px; border-bottom: 1px solid var(--line); }
 .task-drawer[open] { flex: 0 1 auto; max-height: 37%; overflow: auto; }
-.task-drawer summary { position: sticky; top: 0; z-index: 1; background: var(--bg); }
+.task-drawer > summary { position: sticky; top: 0; z-index: 1; background: var(--bg); }
 .task-check { white-space: normal; align-items: flex-start; }
 .drawer-content { padding: 5px 0; max-width: 740px; }
 .inspector-dialog { width: min(670px, calc(100vw - 45px)); max-height: min(78vh, 720px); overflow: auto; }
@@ -249,7 +250,7 @@ details .field-grid { padding-top: 6px; }
 .integrity-metrics > div { display: grid; gap: 3px; min-width: 0; }
 .integrity-metrics strong { overflow-wrap: anywhere; }
 
-.agent-core[open] { flex: 0 1 auto; max-height: 65%; resize: vertical; overflow: auto; }
+.agent-core[open] { flex: 0 1 auto; max-height: min(50%, max(80px, calc(100% - 290px))); resize: vertical; overflow: auto; }
 .agent-core .drawer-content { max-width: 960px; }
 .agent-core .agent-operation { justify-content: space-between; align-items: flex-start; }
 .agent-core .agent-operation > div { min-width: 0; overflow-wrap: anywhere; }

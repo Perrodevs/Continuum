@@ -315,7 +315,7 @@ export default function App() {
           <button title={status.latest_checkpoint ?? "Open Checkpoints"} onClick={() => navigate("Checkpoints")}>{status.latest_checkpoint || "None yet"}</button>
         </div>
       </div>
-      <div className="status-meta"><span>{providers[config.provider]}</span><span><i className={active ? "pulse" : "idle-dot"} />{active ? "Generating" : page === "Agent" ? "Plan mode" : "Idle"}</span></div>
+      <div className="status-meta"><span>{providers[config.provider]}</span><span><i className={active ? "pulse" : "idle-dot"} />{active ? "Generating" : page === "Agent" ? "Agent workspace" : "Idle"}</span></div>
     </footer>
   </div>;
 }
@@ -454,7 +454,7 @@ function ChatView({ mode, selected, current, revision, active, usage, workspace,
       <div className="composer-foot">
         <span>{canSend ? <><kbd>↵</kbd> Send <span className="dot-separator">·</span> <kbd>Shift ↵</kbd> New line</> : "Choose a model to start"}</span>
         {messages.length > 0 && <button type="button" className="icon" title="Scroll to latest" onClick={() => { follow.current = true; scroll.current?.scrollTo({ top: scroll.current.scrollHeight, behavior: "smooth" }); }}><ArrowDown size={14} /></button>}
-        <span>{agent ? "Agent · Plan" : "Chat"}</span>
+        <span>{agent ? "Agent · Conversation" : "Chat"}</span>
       </div>
     </div>
   </section>;

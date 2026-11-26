@@ -585,11 +585,17 @@ mod tests {
         let id = create(&db, "chat", None).unwrap();
         for attempt in 1..=5 {
             let start = std::time::Instant::now();
+            let first = std::cell::Cell::new(None);
             let status = generate(
                 &db,
                 &manager,
                 &generation,
-                |_| Ok(()),
+                |event| {
+                    if matches!(event, Event::Text { .. }) && first.get().is_none() {
+                        first.set(Some(start.elapsed()));
+                    }
+                    Ok(())
+                },
                 id,
                 Some(format!("Answer only OK. Request {attempt}.")),
                 config.clone(),
@@ -601,7 +607,8 @@ mod tests {
             assert!(!last.content.trim().is_empty());
             assert!(last.diagnostic.is_none());
             eprintln!(
-                "Qwen Chat request {attempt} finished in {:?}",
+                "Qwen Chat request {attempt}: first text {:?}, total {:?}",
+                first.get().expect("successful response must stream text"),
                 start.elapsed()
             );
         }

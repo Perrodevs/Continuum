@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { canCancelCommand, mayApproveCommand, mayReviewReport, profileLabel, terminalLabel } from "./runtimeView";
 import { api, type AgentProposal, type AgentRun, type CommandInputs, type ExecutionBackends, type GroupObservation, type SandboxLimits, type SandboxStatus, type RuntimeStatus, type RuntimePreview, type RuntimeRecord, type SandboxSnapshot } from "./api";
 
 type ActionProps = {run: AgentRun; busy: boolean; perform: (work: () => Promise<unknown>) => Promise<void>};
@@ -175,7 +176,7 @@ export function BackendDiagnostics() {
         {runtime.active && <p className="subtle">Active operation {runtime.active}</p>}
         <details><summary>Runtime Profiles</summary>
           {runtime.profiles.map((profile) => <details key={profile.id}>
-            <summary>{profile.language} {profile.version} · {!profile.enabled ? "Disabled" : profile.available ? "Integrity verified" : "Unavailable"}</summary>
+            <summary>{profile.language} {profile.version} · {profileLabel(profile.enabled, profile.available)}</summary>
             <p className="subtle">{profile.dependency} · {profile.min_memory_mib} MiB minimum
               {profile.available && ` · ${(profile.storage_bytes / 1024 ** 2).toFixed(1)} MiB including shared inputs`}</p>
             <div className="inline-actions wrap-actions">
@@ -304,7 +305,7 @@ function CommandInputReview({command, act, onChange}: {command: AgentProposal; a
         }} />
       </label>
       <div className="inline-actions wrap-actions">
-        <button type="button" className="button" disabled={!act || busy || running || !!approval}
+        <button type="button" className="button" disabled={!mayApproveCommand(act,busy,running) || !!approval}
           onClick={() => void decision(async () => setPreview(await api.runtimePreview(snapshot.id,minimum ? Number(minimum) : null)))}>Review command approval</button>
         <button type="button" className="button" disabled={busy || running} onClick={() => void decision(async () => {
           if (approval) await api.runtimeCancel(approval);
@@ -321,12 +322,12 @@ function CommandInputReview({command, act, onChange}: {command: AgentProposal; a
         <p className="path subtle">Snapshot {preview.snapshot} · SHA-256 {preview.fingerprint}</p>
         {approval ? <>
           <p role="status">Approved for one run, valid for up to two minutes.</p>
-          <div className="inline-actions"><button type="button" className="button accent" disabled={busy || !act || running}
+          <div className="inline-actions"><button type="button" className="button accent" disabled={!mayApproveCommand(act,busy,running)}
             onClick={() => void execute(approval)}>Start approved command</button>
           <button type="button" className="button" disabled={busy} onClick={() => void decision(async () => {
             await api.runtimeCancel(approval); setApproval(undefined); setPreview(undefined);
           })}>Cancel approval</button></div>
-        </> : <button type="button" className="button accent self-start" disabled={!act || busy || running}
+        </> : <button type="button" className="button accent self-start" disabled={!mayApproveCommand(act,busy,running)}
           onClick={() => void decision(async () => setApproval(await api.runtimeApprove(preview.snapshot,preview.binding,preview.expected_tests)))}>Approve this command once</button>}
       </div>}
     </div>}
@@ -362,8 +363,6 @@ function ArtifactReview({id}: {id:string}) {
   </details>;
 }
 
-const activeRuntimeStates = ["preparing", "starting", "running", "stopping"];
-
 export function TerminalPanel({proposals, session, act, workspace}: {proposals: AgentProposal[]; session:number; act:boolean; workspace?:number}) {
   const [status, setStatus] = useState<RuntimeStatus>();
   const [records, setRecords] = useState<RuntimeRecord[]>([]);
@@ -372,25 +371,30 @@ export function TerminalPanel({proposals, session, act, workspace}: {proposals: 
   const [error, setError] = useState("");
   const commands = proposals.filter((proposal) => proposal.kind === "command");
 
-  async function refresh() {
-    try { setRecords(await api.runtimeHistory(session)); }
-    catch (reason) { setError(String(reason)); }
-  }
+  const [statusFailed, setStatusFailed] = useState(false);
+  const requestId = useRef(0);
+  const refresh = useCallback(async () => {
+    const request = ++requestId.current;
+    try {
+      const latest = await api.runtimeHistory(session);
+      if (request === requestId.current) setRecords(latest);
+    } catch (reason) {
+      if (request === requestId.current) setError(String(reason));
+    }
+  }, [session]);
 
   useEffect(() => {
     let current = true;
-    const poll = async () => {
-      try {
-        const records = await api.runtimeHistory(session);
-        if (current) setRecords(records);
-      } catch (reason) { if (current) setError(String(reason)); }
-    };
+    let timer: number | undefined;
+    async function poll() {
+      await refresh();
+      if (current) timer = window.setTimeout(poll, 400);
+    }
     void api.runtimeStatus().then((next) => {if (current) setStatus(next);})
-      .catch((reason) => {if (current) setError(String(reason));});
+      .catch((reason) => {if (current) {setStatusFailed(true); setError(String(reason));}});
     void poll();
-    const timer = window.setInterval(poll, 400);
-    return () => { current = false; window.clearInterval(timer); };
-  }, [session]);
+    return () => { current = false; ++requestId.current; window.clearTimeout(timer); };
+  }, [refresh]);
 
   useEffect(() => {
     let current=true;
@@ -401,7 +405,7 @@ export function TerminalPanel({proposals, session, act, workspace}: {proposals: 
     return () => {current=false;};
   },[workspace]);
 
-  return <details className="card stack"><summary>Terminal · {records.find((record) => activeRuntimeStates.includes(record.state))?.state ?? (status?.available ? "Alpine offline" : "Setup required")}</summary>
+  return <details className="card stack"><summary>Terminal · {terminalLabel(records.map((record) => record.state), status?.available, statusFailed)}</summary>
     {error && <p className="error-text" role="alert">{error}</p>}
     {status && <p className="subtle">{status.guest} · {status.detail}</p>}
     {recommendations.map((item) => <p className="subtle" key={item.project}>
@@ -419,13 +423,13 @@ export function TerminalPanel({proposals, session, act, workspace}: {proposals: 
       <p className="subtle">Snapshot {record.snapshot} · Cleanup {record.cleanup}
         {record.verified && " · Execution evidence verified"}{record.truncated && " · Output truncated"}</p>
       {record.expected_tests !== null && <p className="subtle">Reported tests {record.observed_tests ?? "unknown"} · Expected at least {record.expected_tests}</p>}
-      {record.cleanup === "verified" && ["completed","failed"].includes(record.state) && <ArtifactReview id={record.id} />}
+      {mayReviewReport(record.state, record.cleanup) && <ArtifactReview id={record.id} />}
       {record.verified && <button className="button" disabled={saved.includes(record.id)} onClick={() => {
         void api.runtimeSaveEvidence(record.id).then(() => setSaved((current) => [...current,record.id])).catch((reason) => setError(String(reason)));
       }}>{saved.includes(record.id) ? "Evidence saved" : "Save result to project memory"}</button>}
       {record.diagnostic && <p className="error-text">{record.diagnostic}</p>}
       {record.state === "interrupted" && <p>Review the preserved evidence. A new snapshot and approval are required to run again.</p>}
-      {activeRuntimeStates.includes(record.state) && <button className="button" onClick={() => {
+      {canCancelCommand(record.state) && <button className="button" onClick={() => {
         void api.runtimeCancel(record.id).then(refresh).catch((reason) => setError(String(reason)));
       }}>Cancel command</button>}
       {record.stdout && <><strong>stdout</strong><pre className="agent-code">{record.stdout}</pre></>}

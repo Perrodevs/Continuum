@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ChangeSets, TaskGraph, TerminalPanel } from "./ExecutionPanels";
 import { api, type AgentProposal, type AgentRun, type ModelConfig } from "./api";
 
@@ -16,6 +16,7 @@ export default function AgentCore({ session, workspace, config, changed }: {
   const [error, setError] = useState("");
   const [evidence, setEvidence] = useState("");
   const [preview, setPreview] = useState<AgentProposal | null>(null);
+  const previewHeading = useRef<HTMLDivElement>(null);
   const [split, setSplit] = useState(false);
   const [grantConfirm, setGrantConfirm] = useState(false);
   const [savedConfirm, setSavedConfirm] = useState<number | null>(null);
@@ -44,6 +45,12 @@ export default function AgentCore({ session, workspace, config, changed }: {
     const timer = window.setInterval(poll, planning ? 350 : 1800);
     return () => { disposed = true; window.clearInterval(timer); };
   }, [session, planning]);
+
+  useEffect(() => {
+    if (!preview) return;
+    previewHeading.current?.scrollIntoView({ block: "nearest" });
+    previewHeading.current?.focus({ preventScroll: true });
+  }, [preview?.id]);
 
   async function perform(work: () => Promise<unknown>) {
     setBusy(true);
@@ -103,9 +110,9 @@ export default function AgentCore({ session, workspace, config, changed }: {
         {run.checkpoint_id && <p className="subtle">Plan checkpoint #{run.checkpoint_id}</p>}
         {run.error && <p className="error-text">{run.error}</p>}
         <div className="inline-actions wrap-actions">
-          <button className={"button " + (run.mode === "plan" ? "accent" : "")} disabled={busy || !canChangeMode}
+          <button className={"button " + (run.mode === "plan" ? "accent" : "")} disabled={busy || !canChangeMode} aria-pressed={run.mode === "plan"}
             onClick={() => void perform(() => api.agentMode(run.id, "plan"))}>Plan</button>
-          <button className={"button " + (run.mode === "act" ? "accent" : "")} disabled={busy || !canChangeMode}
+          <button className={"button " + (run.mode === "act" ? "accent" : "")} disabled={busy || !canChangeMode} aria-pressed={run.mode === "act"}
             onClick={() => void perform(() => api.agentMode(run.id, "act"))}>Act</button>
           {run.can_write ? <button className="button" disabled={busy} onClick={() => void perform(() => api.agentGrant(workspace,false,false))}>Revoke workspace writes</button>
             : <button className="button" disabled={busy} onClick={() => {
@@ -126,16 +133,16 @@ export default function AgentCore({ session, workspace, config, changed }: {
           <ol>{run.plan.steps.map((step,index) => <li key={index}><strong>{index+1}. {step.title}</strong><p className="subtle">{step.criteria}</p></li>)}</ol>
         </details>}
         {run.proposals.map((item) => <article key={item.id} className="row agent-operation">
-          <div><strong>#{item.id} · {item.kind} · {item.path}</strong><p className="subtle">{item.state.replaceAll("_", " ")} · {item.kind === "command" ? "Execution unavailable" : "Workspace change"}</p></div>
+          <div><strong>#{item.id} · {item.kind} · {item.path}</strong><p className="subtle">{item.kind === "command" ? "Review inputs and command approval in Terminal" : `${item.state.replaceAll("_", " ")} · Workspace change`}</p></div>
           <button className="button" disabled={busy} onClick={() => void perform(async () => { setPreview(await api.agentPreview(item.id)); setEvidence(""); })}>Review operation</button>
         </article>)}
       </div>}
-      {run && <ChangeSets key={run.id} run={run} busy={busy} canApprove={!!canApprove} perform={perform} />}
-      {run && <TaskGraph key={run.id} run={run} busy={busy} perform={perform} />}
+      {run && <ChangeSets key={`changes-${run.id}`} run={run} busy={busy} canApprove={!!canApprove} perform={perform} />}
+      {run && <TaskGraph key={`tasks-${run.id}`} run={run} busy={busy} perform={perform} />}
       {preview && draft && <div className="card stack">
-        <div className="toolbar"><strong>Operation #{preview.id} · {preview.path}</strong><button className="button" onClick={() => setPreview(null)}>Close preview</button></div>
+        <div className="toolbar" ref={previewHeading} tabIndex={-1}><strong>Operation #{preview.id} · {preview.path}</strong><button className="button" onClick={() => setPreview(null)}>Close preview</button></div>
         <p>{preview.reason}</p>
-        <p className="subtle">{preview.kind === "command" ? "Risk · Process execution · blocked" : "Risk · Workspace modification · individual approval"}</p>
+        <p className="subtle">{preview.kind === "command" ? "Risk · Isolated process execution · individual approval" : "Risk · Workspace modification · individual approval"}</p>
         {preview.kind === "command" && <><pre className="agent-code">{preview.after}</pre><p className="subtle">Review an exact input snapshot and approval in Terminal.</p></>}
         {preview.kind === "directory" && <p className="subtle">Creates one new directory at the displayed workspace-relative path.</p>}
         {preview.diff && <>

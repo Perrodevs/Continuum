@@ -54,3 +54,4 @@ sandbox-artifacts/
 __pycache__/
 continuum-guest-*/
 sandbox-toolchains/
+screenshots/

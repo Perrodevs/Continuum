@@ -2418,16 +2418,26 @@ mod tests {
                 std::fs::read_to_string(f.project.join(&report.path)).unwrap(),
                 "unrelated user file"
             );
-            let md = runtime::artifacts::review(&f.db, &id, "md").unwrap();
-            assert_eq!(
-                runtime::artifacts::publish(&f.db, &id, "md", &md.binding).unwrap(),
-                md.path
-            );
-            assert_eq!(
-                digest(std::fs::read(f.project.join(&md.path)).unwrap()),
-                md.hash
-            );
-            assert!(runtime::artifacts::publish(&f.db, &id, "md", &md.binding).is_err());
+            for format in ["md", "txt"] {
+                let began = Instant::now();
+                let review = runtime::artifacts::review(&f.db, &id, format).unwrap();
+                assert!(
+                    !f.project.join(&review.path).exists(),
+                    "A review can be abandoned without publishing"
+                );
+                let fresh = runtime::artifacts::review(&f.db, &id, format).unwrap();
+                assert_eq!(review.binding, fresh.binding);
+                eprintln!("{format} report preview {:?}", began.elapsed());
+                assert_eq!(
+                    runtime::artifacts::publish(&f.db, &id, format, &fresh.binding).unwrap(),
+                    fresh.path
+                );
+                assert_eq!(
+                    digest(std::fs::read(f.project.join(&fresh.path)).unwrap()),
+                    fresh.hash
+                );
+                assert!(runtime::artifacts::publish(&f.db, &id, format, &fresh.binding).is_err());
+            }
             sandbox.discard(&f.db, &snapshot.id).unwrap();
             let snapshot = stage(syntax, vec![source.0.into()]);
             let preview = runtime::preview(&f.db, &sandbox, &snapshot.id, None).unwrap();
@@ -2438,12 +2448,28 @@ mod tests {
             eprintln!("{executable} syntax: {}", record["duration_ms"]);
             assert_eq!(record["state"], "completed", "{record}");
             assert_eq!(record["expected_tests"], Value::Null);
+            let json = runtime::artifacts::review(&f.db, &id, "json").unwrap();
+            runtime::artifacts::publish(&f.db, &id, "json", &json.binding).unwrap();
+            let parsed: Value =
+                serde_json::from_slice(&std::fs::read(f.project.join(&json.path)).unwrap())
+                    .unwrap();
+            assert_eq!(parsed["execution"], id);
             drop(f.db);
             let reopened = Database::open(&f.path).unwrap();
             let disk =
                 serde_json::to_value(runtime::history(&reopened, f.session).unwrap()).unwrap();
             assert_eq!(disk[0], record);
             assert_eq!(disk[1]["observed_tests"], expected);
+            let published: i64 = reopened
+                .lock()
+                .unwrap()
+                .query_row(
+                    "SELECT count(*) FROM runtime_artifacts WHERE status='published'",
+                    [],
+                    |r| r.get(0),
+                )
+                .unwrap();
+            assert_eq!(published, 3);
         }
     }
 
@@ -2651,6 +2677,7 @@ class Guest(unittest.TestCase):
         assert_eq!(history()["state"], "cancelled");
 
         let id = prepare(body);
+        let execution_began = Instant::now();
         let (latency, observed) = thread::scope(|workers| {
             let worker = workers.spawn(|| manager.start(&f.db, &sandbox, &data, &id).unwrap());
             let deadline = Instant::now() + Duration::from_secs(20);
@@ -2664,6 +2691,10 @@ class Guest(unittest.TestCase):
                     row["stderr"].as_str().unwrap()
                 };
                 if stdout.contains("guest stdout") && diagnostic.contains("guest stderr") {
+                    eprintln!(
+                        "{profile} first visible fixture output {:?}",
+                        execution_began.elapsed()
+                    );
                     observed = true;
                     break;
                 }
@@ -2717,6 +2748,16 @@ class Guest(unittest.TestCase):
         std::fs::write(f.project.join(test_file), "changed").unwrap();
         assert!(manager.start(&f.db, &sandbox, &data, &id).is_err());
         assert_eq!(history()["state"], "revoked");
+        let id = prepare(body);
+        f.db.lock()
+            .unwrap()
+            .execute(
+                "UPDATE runtime_commands SET expires_at=0 WHERE id=?1",
+                [&id],
+            )
+            .unwrap();
+        assert!(manager.start(&f.db, &sandbox, &data, &id).is_err());
+        assert_eq!(history()["journal_id"], Value::Null);
         let id = prepare(body);
         crate::workspace::grant(&f.db, f.workspace, false).unwrap();
         assert!(manager.start(&f.db, &sandbox, &data, &id).is_err());
