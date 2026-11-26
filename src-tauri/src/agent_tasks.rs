@@ -39,7 +39,10 @@ fn blockers(db: &Connection, id: i64) -> Result<Vec<i64>> {
 }
 
 pub fn list(db: &Connection, run: i64) -> Result<Vec<Task>> {
-    let mut stmt = db.prepare("SELECT t.id,t.title,t.criterion,t.priority,t.parent_id,t.proposal_id,t.verified_at IS NOT NULL,p.state,t.evidence_journal_id
+    let mut stmt = db.prepare("SELECT t.id,t.title,t.criterion,t.priority,t.parent_id,t.proposal_id,t.verified_at IS NOT NULL,CASE WHEN p.kind='command' THEN
+          coalesce((SELECT CASE WHEN c.verified=1 THEN 'applied' ELSE c.state END
+          FROM runtime_commands c WHERE c.proposal_id=p.id ORDER BY c.rowid DESC LIMIT 1),'pending')
+          ELSE p.state END,t.evidence_journal_id
         FROM agent_tasks t LEFT JOIN agent_proposals p ON p.id=t.proposal_id WHERE t.run_id=?1 ORDER BY t.priority DESC,t.id").map_err(sql)?;
     let rows = stmt
         .query_map([run], |r| {
@@ -78,7 +81,9 @@ pub fn list(db: &Connection, run: i64) -> Result<Vec<Task>> {
         } else {
             match proposal.as_deref() {
                 Some("pending") => "pending_approval",
-                Some("approved" | "applying") => "pending_execution",
+                Some(
+                    "approved" | "applying" | "preparing" | "starting" | "running" | "stopping",
+                ) => "pending_execution",
                 Some("rejected" | "cancelled" | "stale") => "failed",
                 Some("changes_requested" | "blocked") => "blocked",
                 _ => "pending_verification",
@@ -133,9 +138,9 @@ pub fn create(db: &Database, run: i64, draft: Draft) -> Result<i64> {
         }
     }
     if let Some(proposal) = draft.proposal_id {
-        let valid:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM agent_proposals WHERE id=?1 AND run_id=?2 AND kind='file' AND state IN ('pending','applied'))", params![proposal,run], |r|r.get(0)).map_err(sql)?;
+        let valid:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM agent_proposals WHERE id=?1 AND run_id=?2 AND ((kind='file' AND state IN ('pending','applied')) OR (kind='command' AND state='blocked')))", params![proposal,run], |r|r.get(0)).map_err(sql)?;
         if !valid || agent::changes::reserved(&tx, proposal)? {
-            return Err("Choose an available file proposal in this run.".into());
+            return Err("Choose an available file or command proposal in this run.".into());
         }
     }
     tx.execute("INSERT INTO agent_tasks(run_id,parent_id,title,criterion,priority,proposal_id) VALUES(?1,?2,?3,?4,?5,?6)", params![run,draft.parent_id,title,criterion,draft.priority,draft.proposal_id]).map_err(sql)?;
@@ -177,10 +182,10 @@ fn check_current_dependencies(db: &Connection, root: &cap_std::fs::Dir, task: i6
         UNION SELECT dependency_id FROM agent_task_edges WHERE task_id=?1
         UNION SELECT t.id FROM agent_tasks t JOIN required r ON t.parent_id=r.id
         UNION SELECT e.dependency_id FROM agent_task_edges e JOIN required r ON e.task_id=r.id
-    ) SELECT t.id,t.verified_at IS NOT NULL,t.proposal_id IS NOT NULL,p.path,p.observed_hash,
-        j.effect_verified IS 1 AND j.state IS 'completed'
+    ) SELECT t.id,t.verified_at IS NOT NULL,t.proposal_id,p.path,p.observed_hash,
+        j.effect_verified IS 1 AND j.state IS 'completed',p.kind
       FROM required r JOIN agent_tasks t ON r.id=t.id
-      LEFT JOIN agent_proposals p ON t.proposal_id=p.id AND p.state='applied'
+      LEFT JOIN agent_proposals p ON t.proposal_id=p.id
       LEFT JOIN operation_journal j ON t.evidence_journal_id=j.id
       ORDER BY t.id",
         )
@@ -190,19 +195,24 @@ fn check_current_dependencies(db: &Connection, root: &cap_std::fs::Dir, task: i6
             Ok((
                 r.get::<_, i64>(0)?,
                 r.get::<_, bool>(1)?,
-                r.get::<_, bool>(2)?,
+                r.get::<_, Option<i64>>(2)?,
                 r.get::<_, Option<String>>(3)?,
                 r.get::<_, Option<String>>(4)?,
                 r.get::<_, bool>(5)?,
+                r.get::<_, Option<String>>(6)?,
             ))
         })
         .map_err(sql)?;
     for row in rows {
-        let (id, verified, file, path, hash, journal_verified) = row.map_err(sql)?;
+        let (id, verified, proposal, path, hash, journal_verified, kind) = row.map_err(sql)?;
         if !verified || !journal_verified {
             return Err(format!("Dependency task #{id} has no verified evidence."));
         }
-        if file {
+        if let Some(proposal) = proposal {
+            if kind.as_deref() == Some("command") {
+                crate::execution::runtime::verify_task_inputs(db, root, proposal)?;
+                continue;
+            }
             let (Some(path), Some(hash)) = (path, hash) else {
                 return Err(format!("Dependency task #{id} has no verified file."));
             };
@@ -251,20 +261,33 @@ pub fn verify(db: &Database, id: i64) -> Result<()> {
     }
     check_current_dependencies(&tx, &access.dir, id)?;
     if let Some(proposal) = proposal {
-        let (path, observed): (String, String) = tx
+        let kind: String = tx
+            .query_row(
+                "SELECT kind FROM agent_proposals WHERE id=?1",
+                [proposal],
+                |r| r.get(0),
+            )
+            .map_err(sql)?;
+        if kind == "command" {
+            crate::execution::runtime::verify_task_inputs(&tx, &access.dir, proposal)?;
+        } else {
+            let (path, observed): (String, String) = tx
             .query_row(
                 "SELECT path,observed_hash FROM agent_proposals WHERE id=?1 AND state='applied'",
                 [proposal],
                 |r| Ok((r.get(0)?, r.get(1)?)),
             )
             .map_err(|_| "The linked file change is not verified.")?;
-        if fs::text(&access.dir, &path)?.map(digest).as_deref() != Some(&observed) {
-            return Err("The linked file no longer matches its verified hash.".into());
+            if fs::text(&access.dir, &path)?.map(digest).as_deref() != Some(&observed) {
+                return Err("The linked file no longer matches its verified hash.".into());
+            }
         }
     } else {
         let has_evidence:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM agent_tasks WHERE parent_id=?1 AND verified_at IS NOT NULL)",[id],|r|r.get(0)).map_err(sql)?;
         if !has_evidence {
-            return Err("Link a verified file proposal or add verified subtasks first.".into());
+            return Err(
+                "Link verified file or execution evidence, or add verified subtasks first.".into(),
+            );
         }
     }
     let checkpoint = crate::continuity::checkpoint(

@@ -41,6 +41,7 @@ struct AppState {
     providers: ProviderManager,
     generation: chat::Generation,
     sandbox: execution::sandbox::Manager,
+    runtime: execution::runtime::Manager,
     data: PathBuf,
     _instance: File,
 }
@@ -519,11 +520,13 @@ async fn restore_backup(
     name: String,
     confirmed: bool,
 ) -> Result<String> {
-    let path = state
-        .generation
-        .when_idle(|| backups::restore(&state.db, &state.data.join("backups"), &name, confirmed))?;
-    state.sandbox.revoke(None)?;
-    Ok(path.to_string_lossy().into_owned())
+    state.runtime.when_idle(|| {
+        let path = state.generation.when_idle(|| {
+            backups::restore(&state.db, &state.data.join("backups"), &name, confirmed)
+        })?;
+        state.sandbox.revoke(None)?;
+        Ok(path.to_string_lossy().into_owned())
+    })
 }
 
 #[tauri::command]
@@ -850,6 +853,63 @@ fn agent_command_inputs(
 }
 
 #[tauri::command]
+async fn runtime_status(app: tauri::AppHandle) -> Result<execution::runtime::Status> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        state.runtime.status(&state.db, &state.data)
+    })
+    .await
+    .map_err(|_| "Runtime status worker stopped.")?
+}
+
+#[tauri::command]
+fn runtime_preview(
+    state: State<'_, AppState>,
+    snapshot: &str,
+) -> Result<execution::runtime::Preview> {
+    execution::runtime::preview(&state.db, &state.sandbox, snapshot)
+}
+
+#[tauri::command]
+async fn runtime_approve(
+    app: tauri::AppHandle,
+    snapshot: String,
+    binding: String,
+) -> Result<String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        execution::runtime::approve(&state.db, &state.sandbox, &state.data, &snapshot, &binding)
+    })
+    .await
+    .map_err(|_| "Runtime approval worker stopped.")?
+}
+
+#[tauri::command]
+async fn runtime_start(app: tauri::AppHandle, id: String) -> Result<()> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        state
+            .runtime
+            .start(&state.db, &state.sandbox, &state.data, &id)
+    })
+    .await
+    .map_err(|_| "Runtime execution worker stopped.")?
+}
+
+#[tauri::command]
+fn runtime_cancel(state: State<'_, AppState>, id: &str) -> Result<()> {
+    state.runtime.cancel(&state.db, id)
+}
+
+#[tauri::command]
+fn runtime_history(
+    state: State<'_, AppState>,
+    session: i64,
+) -> Result<Vec<execution::runtime::Record>> {
+    execution::runtime::history(&state.db, session)
+}
+
+#[tauri::command]
 fn sandbox_status(state: State<'_, AppState>) -> Result<execution::sandbox::Status> {
     state.sandbox.status(&state.db)
 }
@@ -978,8 +1038,14 @@ fn main() {
                 providers,
                 generation: Default::default(),
                 sandbox: Default::default(),
+                runtime: Default::default(),
                 data,
                 _instance: instance,
+            });
+            let startup = app.handle().clone();
+            tauri::async_runtime::spawn_blocking(move || {
+                let state = startup.state::<AppState>();
+                let _ = state.runtime.recover(&state.db, &state.data);
             });
             let handle = app.handle().clone();
             tauri::async_runtime::spawn(async move {
@@ -1015,6 +1081,12 @@ fn main() {
             sandbox_limits,
             sandbox_prepare,
             sandbox_discard,
+            runtime_status,
+            runtime_preview,
+            runtime_approve,
+            runtime_start,
+            runtime_cancel,
+            runtime_history,
             agent_command_inputs,
             agent_group_approve,
             agent_group_apply,

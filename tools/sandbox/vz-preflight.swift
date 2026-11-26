@@ -294,8 +294,170 @@ func inspect(_ args: [String]) throws -> [String: Any] {
     return evidence
 }
 
+// The app supplies only this versioned profile and private, hashed boot files.
+func runRuntime(_ args: [String]) throws -> Never {
+    guard args.count == 10, UUID(uuidString: args[1]) != nil,
+          let cpus = Int(args[6]), (1...4).contains(cpus),
+          let mib = UInt64(args[7]), (512...4096).contains(mib),
+          let seconds = Int(args[8]), (5...180).contains(seconds),
+          let outputLimit = Int(args[9]), (4096...262144).contains(outputLimit) else {
+        throw PreflightError(message: "Invalid runtime request.")
+    }
+    let kernel = try localRegularFile(args[2])
+    let ramdisk = try localRegularFile(args[3])
+    guard try fingerprint(kernel) == args[4], try fingerprint(ramdisk) == args[5] else {
+        throw PreflightError(message: "Runtime boot integrity check failed.")
+    }
+    signal(SIGPIPE, SIG_IGN)
+    let events = RuntimeEvents(id: args[1], limit: outputLimit)
+    let stopReceipt = kernel.deletingLastPathComponent().appendingPathComponent("guest-stopped")
+    func attestStop() {
+        // The guest has no host mount. On parent death, keep going even if stdout is gone.
+        try? Data(args[1].utf8).write(to: stopReceipt, options: .withoutOverwriting)
+        events.emit("stopped")
+    }
+    let console = Pipe()
+    let serial = VZVirtioConsoleDeviceSerialPortConfiguration()
+    serial.attachment = VZFileHandleSerialPortAttachment(
+        fileHandleForReading: nil, fileHandleForWriting: console.fileHandleForWriting)
+    let loader = VZLinuxBootLoader(kernelURL: kernel)
+    loader.initialRamdiskURL = ramdisk
+    loader.commandLine = "console=hvc0 rdinit=/init panic=1 loglevel=3"
+    let config = VZVirtualMachineConfiguration()
+    config.bootLoader = loader
+    config.cpuCount = cpus
+    config.memorySize = mib * 1024 * 1024
+    config.networkDevices = []
+    config.directorySharingDevices = []
+    config.socketDevices = []
+    config.storageDevices = []
+    config.serialPorts = [serial]
+    try config.validate()
+    let vm = VZVirtualMachine(configuration: config)
+    let began = ProcessInfo.processInfo.systemUptime
+    let reader = DispatchGroup()
+    let timer = DispatchSource.makeTimerSource(queue: .main)
+    let cancelled = DispatchSource.makeUserDataAddSource(queue: .main)
+    var stopReason: String?
+    var stopAt: Double?
+    var booted = false
+    func requestStop(_ reason: String) {
+        guard stopReason == nil else { return }
+        stopReason = reason
+        stopAt = ProcessInfo.processInfo.systemUptime
+        events.emit(reason)
+    }
+    cancelled.setEventHandler { requestStop("cancelled") }
+    cancelled.resume()
+    DispatchQueue.global().async {
+        // This pipe belongs to the coordinator, not the guest. EOF also covers parent death.
+        _ = try? FileHandle.standardInput.read(upToCount: 1)
+        cancelled.add(data: 1)
+    }
+    timer.schedule(deadline: .now(), repeating: .milliseconds(25))
+    timer.setEventHandler {
+        let now = ProcessInfo.processInfo.systemUptime
+        if booted && vm.state == .stopped {
+            try? console.fileHandleForWriting.close()
+            guard reader.wait(timeout: .now() + .seconds(1)) == .success else { _exit(1) }
+            attestStop()
+            exit(0)
+        }
+        if now - began >= Double(seconds) { requestStop("timed_out") }
+        if stopReason != nil, vm.canStop { vm.stop { _ in } }
+        if let stopAt, now - stopAt >= 4 { _exit(1) }
+    }
+    timer.resume()
+    events.emit("initializing")
+    vm.start { result in
+        if case .failure = result {
+            events.emit("start_failed")
+            if vm.state == .stopped { attestStop(); exit(0) }
+            exit(1)
+        }
+        booted = true
+        events.emit("started")
+        reader.enter()
+        DispatchQueue.global().async {
+            defer { reader.leave() }
+            var line = Data()
+            var oversized = false
+            while true {
+                let chunk = console.fileHandleForReading.availableData
+                if chunk.isEmpty { break }
+                for byte in chunk {
+                    if byte == 10 {
+                        if !oversized { events.relay(String(decoding: line, as: UTF8.self)) }
+                        line.removeAll(keepingCapacity: true)
+                        oversized = false
+                    } else if line.count < 1200 {
+                        line.append(byte)
+                    } else {
+                        oversized = true
+                    }
+                }
+            }
+        }
+    }
+    RunLoop.main.run()
+    exit(1)
+}
+
+final class RuntimeEvents: @unchecked Sendable {
+    private let id: String
+    private let lock = NSLock()
+    private var remaining: Int
+    private var truncated = false
+
+    init(id: String, limit: Int) {
+        self.id = id
+        self.remaining = limit
+    }
+
+    func emit(_ kind: String, _ data: String? = nil) {
+        lock.lock()
+        defer { lock.unlock() }
+        write(kind, data)
+    }
+
+    private func write(_ kind: String, _ data: String?) {
+        var event = ["id": id, "kind": kind]
+        if let data { event["data"] = data }
+        if let json = try? JSONEncoder().encode(event) {
+            try? FileHandle.standardOutput.write(contentsOf: json + Data([10]))
+        }
+    }
+
+    func relay(_ line: String) {
+        guard line.hasPrefix("CONTINUUM_RUNTIME ") else { return }
+        let parts = line.trimmingCharacters(in: .newlines).split(separator: " ", maxSplits: 2)
+        guard parts.count >= 2 else { return }
+        let kind = String(parts[1])
+        let data = parts.count == 3 ? String(parts[2]) : ""
+        switch kind {
+        case "isolated", "isolation_failed", "running":
+            if data.isEmpty { emit(kind) }
+        case "exit":
+            if let code = Int(data), (-255...255).contains(code) { emit(kind, data) }
+        case "stdout", "stderr":
+            guard !data.isEmpty, data.utf8.count <= 1024, data.utf8.count % 2 == 0,
+                  data.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }) else { return }
+            lock.lock()
+            defer { lock.unlock() }
+            let bytes = data.utf8.count / 2
+            let allowed = min(remaining, bytes)
+            if allowed > 0 { write(kind, String(data.prefix(2 * allowed))) }
+            remaining -= allowed
+            if allowed < bytes && !truncated { truncated = true; write("truncated", nil) }
+        default: break
+        }
+    }
+}
+
 do {
-    try report(inspect(Array(CommandLine.arguments.dropFirst())))
+    let args = Array(CommandLine.arguments.dropFirst())
+    if args.first == "runtime" { try runRuntime(args) }
+    try report(inspect(args))
 } catch let error as PreflightError {
     FileHandle.standardError.write(Data((error.message + "\n").utf8))
     exit(1)

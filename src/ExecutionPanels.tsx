@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { api, type AgentProposal, type AgentRun, type CommandInputs, type ExecutionBackends, type GroupObservation, type SandboxLimits, type SandboxStatus } from "./api";
+import { api, type AgentProposal, type AgentRun, type CommandInputs, type ExecutionBackends, type GroupObservation, type SandboxLimits, type SandboxStatus, type RuntimeStatus, type RuntimePreview, type RuntimeRecord, type SandboxSnapshot } from "./api";
 
 type ActionProps = {run: AgentRun; busy: boolean; perform: (work: () => Promise<unknown>) => Promise<void>};
 
@@ -97,10 +97,10 @@ export function TaskGraph({run, busy, perform}: ActionProps) {
         <label>Parent task<select value={parent} onChange={(event) => setParent(event.target.value)}>
           <option value="">None</option>{run.tasks.filter((task) => task.state !== "completed").map((task) => <option key={task.id} value={task.id}>{task.title}</option>)}
         </select></label>
-        <label>File evidence<select value={proposal} onChange={(event) => setProposal(event.target.value)}>
+        <label>Proposal evidence<select value={proposal} onChange={(event) => setProposal(event.target.value)}>
           <option value="">Use subtask evidence</option>
-          {run.proposals.filter((item) => item.kind === "file" && ["pending", "applied"].includes(item.state) && !run.tasks.some((task) => task.proposal_id === item.id))
-            .map((item) => <option key={item.id} value={item.id}>{item.path}</option>)}
+          {run.proposals.filter((item) => ((item.kind === "file" && ["pending", "applied"].includes(item.state)) || item.kind === "command") && !run.tasks.some((task) => task.proposal_id === item.id))
+            .map((item) => <option key={item.id} value={item.id}>{item.kind === "command" ? item.reason : item.path}</option>)}
         </select></label>
       </div>
       {!!run.tasks.length && <fieldset><legend>Required tasks</legend>{run.tasks.map((task) => <label className="inline-actions" key={task.id}>
@@ -137,6 +137,7 @@ const sandboxFields = [
 export function BackendDiagnostics() {
   const {result, error} = useBackends();
   const [status, setStatus] = useState<SandboxStatus>();
+  const [runtime, setRuntime] = useState<RuntimeStatus>();
   const [limits, setLimits] = useState<SandboxLimits>();
   const [notice, setNotice] = useState("");
   const [failure, setFailure] = useState("");
@@ -144,8 +145,8 @@ export function BackendDiagnostics() {
 
   useEffect(() => {
     let active = true;
-    void api.sandboxStatus().then((next) => {
-      if (active) {setStatus(next); setLimits(next.limits);}
+    void Promise.all([api.sandboxStatus(), api.runtimeStatus()]).then(([next, runtime]) => {
+      if (active) {setStatus(next); setLimits(next.limits); setRuntime(runtime);}
     }).catch((reason) => {if (active) setFailure(String(reason));});
     return () => {active = false;};
   }, []);
@@ -154,8 +155,8 @@ export function BackendDiagnostics() {
     setBusy(true); setFailure(""); setNotice("");
     try {
       await action?.();
-      const next = await api.sandboxStatus();
-      setStatus(next); setLimits(next.limits); setNotice(message);
+      const [next, runtime] = await Promise.all([api.sandboxStatus(), api.runtimeStatus()]);
+      setStatus(next); setLimits(next.limits); setRuntime(runtime); setNotice(message);
     } catch (reason) {
       setFailure(String(reason));
     } finally {
@@ -167,9 +168,12 @@ export function BackendDiagnostics() {
     {(error || failure) && <p className="error-text" role="alert">{error || failure}</p>}
     {notice && <p role="status">{notice}</p>}
     {status && <div className="stack">
-      <strong>{status.backend ?? "No selected backend"} · {status.lifecycle.replaceAll("_"," ")}</strong>
-      <p className="subtle">Guest isolation unverified · Network must stay disabled · {status.concurrency_limit} snapshot at a time</p>
-      <p className="subtle">No running guest. Resource values are limits for future guest execution.</p>
+      <strong>{status.backend ?? "No selected backend"} · {runtime?.active ? "Operation active" : runtime?.available ? "Boot image verified" : status.lifecycle.replaceAll("_"," ")}</strong>
+      {runtime && <>
+        <p>{runtime.guest} · {runtime.available ? "Pinned artifacts verified" : "Setup required"} · Network {runtime.network}</p>
+        <p className="subtle">{runtime.detail} One guest at a time. Guest scratch limit 8 MiB.</p>
+        {runtime.active && <p className="subtle">Active operation {runtime.active}</p>}
+      </>}
       {status.snapshot ? <div className="inline-actions wrap-actions">
         <p>Prepared input copy · proposal #{status.snapshot.command_proposal} · {status.snapshot.file_count} files · {status.snapshot.total_bytes} bytes</p>
         <button className="button" disabled={busy} onClick={() => {
@@ -199,7 +203,11 @@ export function BackendDiagnostics() {
   </details>;
 }
 
-function CommandInputReview({command}: {command: AgentProposal}) {
+function CommandInputReview({command, act, onChange}: {command: AgentProposal; act:boolean; onChange: () => Promise<void>}) {
+  const [snapshot, setSnapshot] = useState<SandboxSnapshot>();
+  const [preview, setPreview] = useState<RuntimePreview>();
+  const [approval, setApproval] = useState<string>();
+  const [running, setRunning] = useState(false);
   const [selection, setSelection] = useState("");
   const [manifest, setManifest] = useState<CommandInputs>();
   const [changed, setChanged] = useState(false);
@@ -230,12 +238,27 @@ function CommandInputReview({command}: {command: AgentProposal}) {
     try {
       const prepared = await api.sandboxPrepare({proposal:command.id, proposal_digest:command.digest,
         reviewed_fingerprint:reviewed.fingerprint, paths});
-      setSnapshotNotice(`Prepared ${prepared.file_count} files in memory. Manage the copy in Diagnostics.`);
+      setSnapshot(prepared); setPreview(undefined); setApproval(undefined);
+      setSnapshotNotice(`Prepared ${prepared.file_count} files in memory.`);
     } catch (reason) {
       setError(String(reason));
     } finally {
       setBusy(false);
     }
+  }
+
+  async function decision(work: () => Promise<void>) {
+    setBusy(true); setError("");
+    try { await work(); await onChange(); }
+    catch (reason) { setError(String(reason)); }
+    finally { setBusy(false); }
+  }
+
+  async function execute(id:string) {
+    setRunning(true); setError(""); setApproval(undefined);
+    try { await api.runtimeStart(id); }
+    catch (reason) { setError(String(reason)); }
+    finally { setRunning(false); await onChange(); }
   }
 
   return <form className="stack records" onSubmit={(event) => void inspect(event)}>
@@ -247,32 +270,100 @@ function CommandInputReview({command}: {command: AgentProposal}) {
     <button className="button self-start" disabled={busy || !paths.length || paths.length > 64}>
       {manifest ? "Recheck selected files" : "Inspect selected files"}
     </button>
-    <p className="subtle">Read-only review. The command stays blocked.</p>
+    <p className="subtle">Command execution requires Act mode, a reviewed copy and an individual approval.</p>
     {error && <p className="error-text" role="alert">{error}</p>}
     {changed && <p className="error-text" role="status">Inputs changed since the last review.</p>}
     {snapshotNotice && <p role="status">{snapshotNotice}</p>}
     {manifest && <div className="stack">
       <p className="subtle">{manifest.files.length} files · {manifest.total_bytes} bytes</p>
       <pre className="agent-code">SHA-256 {manifest.fingerprint}</pre>
-      <button type="button" className="button self-start" disabled={busy} onClick={() => void prepareSnapshot(manifest)}>Prepare disposable input copy</button>
+      <button type="button" className="button self-start" disabled={busy || !!snapshot || running} onClick={() => void prepareSnapshot(manifest)}>Prepare disposable input copy</button>
       <ul>{manifest.files.map((file) => <li key={file.path}>
         <strong>{file.path}</strong><div className="subtle path">{file.bytes} bytes · {file.sha256}</div>
       </li>)}</ul>
     </div>}
+    {snapshot && <div className="stack">
+      <div className="inline-actions wrap-actions">
+        <button type="button" className="button" disabled={!act || busy || running || !!approval}
+          onClick={() => void decision(async () => setPreview(await api.runtimePreview(snapshot.id)))}>Review command approval</button>
+        <button type="button" className="button" disabled={busy || running} onClick={() => void decision(async () => {
+          if (approval) await api.runtimeCancel(approval);
+          await api.sandboxDiscard(snapshot.id);
+          setSnapshot(undefined); setPreview(undefined); setApproval(undefined); setSnapshotNotice("");
+        })}>Discard input copy</button>
+      </div>
+      {preview && <div className="stack records">
+        <strong>{preview.purpose}</strong>
+        <pre className="agent-code">{JSON.stringify([preview.command.executable, ...preview.command.args])}</pre>
+        <p>Directory /workspace · Network {preview.network} · {preview.backend}</p>
+        <p className="subtle">{preview.limits.cpus} vCPU · {preview.limits.memory_mib} MiB RAM · {preview.limits.timeout_seconds}s timeout · {preview.limits.output_kib} KiB output · 8 MiB guest scratch</p>
+        <p className="path subtle">Snapshot {preview.snapshot} · SHA-256 {preview.fingerprint}</p>
+        {approval ? <>
+          <p role="status">Approved for one run, valid for up to two minutes.</p>
+          <div className="inline-actions"><button type="button" className="button accent" disabled={busy || !act || running}
+            onClick={() => void execute(approval)}>Start approved command</button>
+          <button type="button" className="button" disabled={busy} onClick={() => void decision(async () => {
+            await api.runtimeCancel(approval); setApproval(undefined); setPreview(undefined);
+          })}>Cancel approval</button></div>
+        </> : <button type="button" className="button accent self-start" disabled={!act || busy || running}
+          onClick={() => void decision(async () => setApproval(await api.runtimeApprove(preview.snapshot,preview.binding)))}>Approve this command once</button>}
+      </div>}
+    </div>}
   </form>;
 }
 
-export function TerminalPanel({proposals}: {proposals: AgentProposal[]}) {
-  const {result, error} = useBackends();
+const activeRuntimeStates = ["preparing", "starting", "running", "stopping"];
+
+export function TerminalPanel({proposals, session, act}: {proposals: AgentProposal[]; session:number; act:boolean}) {
+  const [status, setStatus] = useState<RuntimeStatus>();
+  const [records, setRecords] = useState<RuntimeRecord[]>([]);
+  const [error, setError] = useState("");
   const commands = proposals.filter((proposal) => proposal.kind === "command");
-  return <details className="card stack"><summary>Terminal · {result?.can_execute ? "Available" : "Blocked"}</summary>
-    {error && <p className="error-text">{error}</p>}
-    {result && <p className="subtle">{result.reason}</p>}
+
+  async function refresh() {
+    try { setRecords(await api.runtimeHistory(session)); }
+    catch (reason) { setError(String(reason)); }
+  }
+
+  useEffect(() => {
+    let current = true;
+    const poll = async () => {
+      try {
+        const records = await api.runtimeHistory(session);
+        if (current) setRecords(records);
+      } catch (reason) { if (current) setError(String(reason)); }
+    };
+    void api.runtimeStatus().then((next) => {if (current) setStatus(next);})
+      .catch((reason) => {if (current) setError(String(reason));});
+    void poll();
+    const timer = window.setInterval(poll, 400);
+    return () => { current = false; window.clearInterval(timer); };
+  }, [session]);
+
+  return <details className="card stack"><summary>Terminal · {records.find((record) => activeRuntimeStates.includes(record.state))?.state ?? (status?.available ? "Alpine offline" : "Setup required")}</summary>
+    {error && <p className="error-text" role="alert">{error}</p>}
+    {status && <p className="subtle">{status.detail}</p>}
     {commands.map((command) => <details key={command.id}>
-      <summary>Command proposal #{command.id} · {command.state}</summary>
+      <summary>Command proposal #{command.id}</summary>
       <p>{command.reason}</p>
       <pre className="agent-code">{command.after}</pre>
-      <CommandInputReview command={command} />
+      <CommandInputReview command={command} act={act} onChange={refresh} />
+    </details>)}
+    {records.map((record) => <details key={record.id} open={record === records[0] || undefined}>
+      <summary>{record.state.replaceAll("_", " ")} · {record.command.executable} {record.command.args.join(" ")}
+        {record.exit_code !== null && ` · Exit ${record.exit_code}`}{record.duration_ms !== null && ` · ${record.duration_ms} ms`}</summary>
+      <p className="subtle">Snapshot {record.snapshot} · Cleanup {record.cleanup}
+        {record.verified && " · Execution evidence verified"}{record.truncated && " · Output truncated"}</p>
+      {record.diagnostic && <p className="error-text">{record.diagnostic}</p>}
+      {record.state === "interrupted" && <p>Review the preserved evidence. A new snapshot and approval are required to run again.</p>}
+      {activeRuntimeStates.includes(record.state) && <button className="button" onClick={() => {
+        void api.runtimeCancel(record.id).then(refresh).catch((reason) => setError(String(reason)));
+      }}>Cancel command</button>}
+      {record.stdout && <><strong>stdout</strong><pre className="agent-code">{record.stdout}</pre></>}
+      {record.stderr && <><strong>stderr</strong><pre className="agent-code">{record.stderr}</pre></>}
+      {!!(record.stdout || record.stderr) && <button className="button" onClick={() => {
+        void navigator.clipboard.writeText(`stdout\n${record.stdout}\nstderr\n${record.stderr}`).catch((reason) => setError(String(reason)));
+      }}>Copy output</button>}
     </details>)}
   </details>;
 }

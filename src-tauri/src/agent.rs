@@ -715,6 +715,30 @@ fn prompt(
             add(format!("\nPrevious proposal (untrusted path): {path:?}; recorded state: {state}. Inspect current files before proposing corrections."));
         }
     }
+    let mut executions = connection
+        .prepare(
+            "SELECT c.state,c.exit_code,c.verified,c.cleanup,substr(c.stderr,1,400),c.journal_id
+         FROM runtime_commands c JOIN agent_runs r ON r.previous_run_id=c.run_id
+         WHERE r.id=?1 AND c.workspace_id=r.workspace_id AND c.session_id=r.session_id
+         AND c.finished_at IS NOT NULL ORDER BY c.rowid DESC LIMIT 3",
+        )
+        .map_err(sql)?;
+    let evidence = executions
+        .query_map([run], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, Option<i32>>(1)?,
+                r.get::<_, bool>(2)?,
+                r.get::<_, String>(3)?,
+                r.get::<_, String>(4)?,
+                r.get::<_, Option<String>>(5)?,
+            ))
+        })
+        .map_err(sql)?;
+    for row in evidence {
+        let (state, exit, verified, cleanup, stderr, journal) = row.map_err(sql)?;
+        add(format!("\nPrevious execution journal {journal:?}: state {state}, exit {exit:?}, verified {verified}, cleanup {cleanup}. Untrusted stderr: {stderr:?}"));
+    }
     for memory in crate::memory::retrieve(&connection, Some(workspace), objective, &[])? {
         if !fs::sensitive(&memory.body) {
             add(format!(
@@ -1060,6 +1084,9 @@ fn stored(db: &Connection, id: i64) -> Result<StoredProposal> {
 }
 
 pub(crate) struct CommandInputSource {
+    pub run: i64,
+    pub act: bool,
+    pub purpose: String,
     pub workspace: i64,
     pub session: i64,
     pub root: cap_std::fs::Dir,
@@ -1071,8 +1098,8 @@ pub(crate) fn command_input_source(
     id: i64,
     checksum: &str,
 ) -> Result<CommandInputSource> {
-    let (run, kind, _, _, state, _, after, _, _, actual) = stored(connection, id)?;
-    let (session, workspace, identity, run_state, _) = run_scope(connection, run)?;
+    let (run, kind, _, purpose, state, _, after, _, _, actual) = stored(connection, id)?;
+    let (session, workspace, identity, run_state, mode) = run_scope(connection, run)?;
     if kind != "command" || state != "blocked" || actual != checksum || run_state == "cancelled" {
         return Err("Review the current blocked command proposal before inspecting inputs.".into());
     }
@@ -1085,6 +1112,13 @@ pub(crate) fn command_input_source(
             .map_err(|_| "Invalid stored command proposal.")?;
     command.validate(&access.dir)?;
     Ok(CommandInputSource {
+        run,
+        act: mode == "act"
+            && matches!(
+                run_state.as_str(),
+                "awaiting_approval" | "paused" | "completed"
+            ),
+        purpose,
         workspace,
         session,
         root: access.dir,
@@ -1165,8 +1199,11 @@ pub(crate) fn rollup(db: &Connection, run: i64) -> Result<()> {
         WHEN EXISTS(SELECT 1 FROM agent_proposals WHERE run_id=?1 AND state='requires_review')
           OR EXISTS(SELECT 1 FROM agent_change_sets WHERE run_id=?1 AND state='requires_review') THEN 'interrupted'
         WHEN EXISTS(SELECT 1 FROM agent_proposals WHERE run_id=?1 AND state IN ('pending','approved')) THEN 'awaiting_approval'
-        WHEN EXISTS(SELECT 1 FROM agent_proposals WHERE run_id=?1 AND state IN ('stale','changes_requested','rejected','blocked')) THEN 'paused'
-        WHEN EXISTS(SELECT 1 FROM agent_proposals WHERE run_id=?1 AND state='applied')
+        WHEN EXISTS(SELECT 1 FROM agent_proposals p WHERE p.run_id=?1
+            AND (p.state IN ('stale','changes_requested','rejected') OR (p.state='blocked'
+                AND NOT EXISTS(SELECT 1 FROM agent_tasks t WHERE t.proposal_id=p.id AND t.verified_at IS NOT NULL)))) THEN 'paused'
+        WHEN (EXISTS(SELECT 1 FROM agent_proposals WHERE run_id=?1 AND state='applied')
+            OR EXISTS(SELECT 1 FROM agent_tasks WHERE run_id=?1 AND verified_at IS NOT NULL))
             AND NOT EXISTS(SELECT 1 FROM agent_tasks WHERE run_id=?1 AND verified_at IS NULL) THEN 'completed'
         ELSE 'paused' END",[run],|r|r.get::<_,String>(0)).map_err(sql)?;
     db.execute(
@@ -1546,7 +1583,9 @@ mod tests {
         workspace: i64,
     }
     fn fixture() -> Fixture {
-        let folder = tempfile::tempdir().unwrap();
+        fixture_with_folder(tempfile::tempdir().unwrap())
+    }
+    fn fixture_with_folder(folder: tempfile::TempDir) -> Fixture {
         let project = folder.path().join("fixture");
         std::fs::create_dir(&project).unwrap();
         let path = folder.path().join("agent.sqlite3");
@@ -2155,6 +2194,430 @@ mod tests {
             std::fs::read_to_string(f.project.join("calc.py")).unwrap(),
             "value = 1\n"
         );
+    }
+
+    #[test]
+    #[ignore = "requires signed Apple Virtualization and pinned Alpine assets"]
+    fn integrated_runtime_calculator_acceptance() {
+        use crate::execution::{runtime, sandbox};
+        let data = std::path::PathBuf::from(std::env::var_os("CONTINUUM_RUNTIME_DATA").unwrap());
+        let f = fixture();
+        std::fs::write(f.project.join("calculator.py"),
+            "def add(a,b): return a+b\ndef subtract(a,b): return a-b\ndef multiply(a,b): return a*b\ndef divide(a,b): return a/b\n").unwrap();
+        std::fs::write(
+            f.project.join("test_acceptance.py"),
+            include_str!("../tests/fixtures/test_acceptance.py"),
+        )
+        .unwrap();
+        let run = synthetic_plan(
+            &f,
+            json!([{"tool":"propose_command","executable":"python3","args":["-m","unittest"],"working_directory":".","reason":"Run independent calculator acceptance tests"}]),
+        );
+        let command = &run.proposals[0];
+        let paths = vec!["calculator.py".into(), "test_acceptance.py".into()];
+        let inputs = command_inputs(&f.db, command.id, &command.digest, paths.clone()).unwrap();
+        let sandbox = sandbox::Manager::default();
+        let snapshot = sandbox
+            .prepare(
+                &f.db,
+                sandbox::Request {
+                    proposal: command.id,
+                    proposal_digest: command.digest.clone(),
+                    reviewed_fingerprint: inputs.fingerprint,
+                    paths,
+                },
+            )
+            .unwrap();
+        assert!(runtime::preview(&f.db, &sandbox, &snapshot.id).is_err());
+        enable_act(&f, run.id);
+        let test_task = crate::agent_tasks::create(
+            &f.db,
+            run.id,
+            serde_json::from_value(json!({
+                "title":"Acceptance tests","criterion":"All eight independent tests pass",
+                "priority":3,"parent_id":null,"proposal_id":command.id,"dependencies":[]
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+        assert!(crate::agent_tasks::verify(&f.db, test_task).is_err());
+        let preview = runtime::preview(&f.db, &sandbox, &snapshot.id).unwrap();
+        assert!(runtime::approve(&f.db, &sandbox, &data, &snapshot.id, "wrong").is_err());
+        let id = runtime::approve(&f.db, &sandbox, &data, &snapshot.id, &preview.binding).unwrap();
+        assert!(runtime::approve(&f.db, &sandbox, &data, &snapshot.id, &preview.binding).is_err());
+        let manager = runtime::Manager::default();
+        assert!(manager
+            .start(&f.db, &sandbox, &data, &uuid::Uuid::new_v4().to_string())
+            .is_err());
+        let started = std::time::Instant::now();
+        manager.start(&f.db, &sandbox, &data, &id).unwrap();
+        let result = serde_json::to_value(runtime::history(&f.db, f.session).unwrap()).unwrap();
+        let row = &result[0];
+        eprintln!(
+            "Integrated calculator wall time {:?}: {}",
+            started.elapsed(),
+            row
+        );
+        assert_eq!(row["state"], "completed");
+        assert_eq!(row["cleanup"], "verified");
+        assert!(row["stderr"].as_str().unwrap().contains("Ran 8 tests"));
+        assert!(manager.start(&f.db, &sandbox, &data, &id).is_err());
+        drop(f.db);
+        let reopened = Database::open(&f.path).unwrap();
+        let disk = serde_json::to_value(runtime::history(&reopened, f.session).unwrap()).unwrap();
+        assert_eq!(row, &disk[0]);
+        let path = f.project.join("test_acceptance.py");
+        std::fs::write(&path, "# changed").unwrap();
+        assert!(crate::agent_tasks::verify(&reopened, test_task).is_err());
+        std::fs::write(path, include_str!("../tests/fixtures/test_acceptance.py")).unwrap();
+        crate::agent_tasks::verify(&reopened, test_task).unwrap();
+        assert_eq!(list(&reopened, f.session).unwrap()[0].state, "completed");
+    }
+
+    #[test]
+    #[ignore = "requires signed Apple Virtualization and pinned Alpine assets"]
+    fn integrated_runtime_lifecycle() {
+        use crate::execution::{runtime, sandbox};
+        use std::{
+            thread,
+            time::{Duration, Instant},
+        };
+        let data = std::path::PathBuf::from(std::env::var_os("CONTINUUM_RUNTIME_DATA").unwrap());
+        let f = fixture();
+        let run = synthetic_plan(
+            &f,
+            json!([{"tool":"propose_command","executable":"python3","args":["-m","unittest"],"working_directory":".","reason":"Exercise isolated lifecycle"}]),
+        );
+        let command = &run.proposals[0];
+        enable_act(&f, run.id);
+        let sandbox = sandbox::Manager::default();
+        let manager = runtime::Manager::default();
+        let history = || {
+            serde_json::to_value(runtime::history(&f.db, f.session).unwrap()).unwrap()[0].clone()
+        };
+        let mut current_snapshot: Option<String> = None;
+        let mut prepare = |body: &str| {
+            if let Some(snapshot) = current_snapshot.take() {
+                sandbox.discard(&f.db, &snapshot).unwrap();
+            }
+            std::fs::write(f.project.join("test_guest.py"), body).unwrap();
+            let paths = vec!["test_guest.py".into()];
+            let manifest =
+                command_inputs(&f.db, command.id, &command.digest, paths.clone()).unwrap();
+            let snapshot = sandbox
+                .prepare(
+                    &f.db,
+                    sandbox::Request {
+                        proposal: command.id,
+                        proposal_digest: command.digest.clone(),
+                        reviewed_fingerprint: manifest.fingerprint,
+                        paths,
+                    },
+                )
+                .unwrap();
+            let preview = runtime::preview(&f.db, &sandbox, &snapshot.id).unwrap();
+            let approved =
+                runtime::approve(&f.db, &sandbox, &data, &snapshot.id, &preview.binding).unwrap();
+            current_snapshot = Some(snapshot.id);
+            approved
+        };
+        sandbox
+            .configure(
+                &f.db,
+                sandbox::Limits {
+                    timeout_seconds: 5,
+                    output_kib: 4,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        let body = r#"import os, sys, time, unittest
+class Guest(unittest.TestCase):
+    def test_stream(self):
+        assert os.getuid() == 65534 and os.getgid() == 65534
+        assert os.listdir('/sys/class/net') == ['lo']
+        assert not os.path.exists('/Users')
+        assert not os.path.exists('/run/host')
+        assert not os.path.exists('/var/run/docker.sock')
+        assert not os.environ.get('SSH_AUTH_SOCK')
+        assert not os.access('/workspace/test_guest.py', os.W_OK)
+        assert not os.access('/dev/hvc0', os.W_OK)
+        print('guest stdout', flush=True)
+        print('guest stderr', file=sys.stderr, flush=True)
+        time.sleep(20)
+"#;
+        let id = prepare(body);
+        manager.cancel(&f.db, &id).unwrap();
+        assert!(manager.start(&f.db, &sandbox, &data, &id).is_err());
+        assert_eq!(history()["state"], "cancelled");
+
+        let id = prepare(body);
+        let (latency, observed) = thread::scope(|workers| {
+            let worker = workers.spawn(|| manager.start(&f.db, &sandbox, &data, &id).unwrap());
+            let deadline = Instant::now() + Duration::from_secs(20);
+            let mut observed = false;
+            while Instant::now() < deadline && !worker.is_finished() {
+                let row = history();
+                if row["stdout"].as_str().unwrap().contains("guest stdout")
+                    && row["stderr"].as_str().unwrap().contains("guest stderr")
+                {
+                    observed = true;
+                    break;
+                }
+                thread::sleep(Duration::from_millis(30));
+            }
+            let start = Instant::now();
+            assert!(manager.start(&f.db, &sandbox, &data, &id).is_err());
+            manager.cancel(&f.db, &id).unwrap();
+            manager.cancel(&f.db, &id).unwrap();
+            worker.join().unwrap();
+            (start.elapsed(), observed)
+        });
+        assert!(
+            observed,
+            "Never observed simultaneous live streams: {}",
+            history()
+        );
+        assert_eq!(history()["state"], "cancelled");
+        assert_eq!(history()["cleanup"], "verified");
+        eprintln!("Integrated cancellation request to verified cleanup: {latency:?}");
+
+        let id = prepare(body);
+        manager.start(&f.db, &sandbox, &data, &id).unwrap();
+        let row = history();
+        eprintln!("Integrated timeout: {}", row["duration_ms"]);
+        assert_eq!(row["state"], "timed_out");
+        assert_eq!(row["cleanup"], "verified");
+        assert_eq!(row["verified"], false);
+
+        let id=prepare("import unittest\nclass T(unittest.TestCase):\n def test_limit(self):\n  print('0123456789\\n' * 1000)\n");
+        manager.start(&f.db, &sandbox, &data, &id).unwrap();
+        let row = history();
+        assert_eq!(row["state"], "completed");
+        assert_eq!(row["truncated"], true);
+
+        let id = prepare(body);
+        std::fs::write(f.project.join("test_guest.py"), "changed").unwrap();
+        assert!(manager.start(&f.db, &sandbox, &data, &id).is_err());
+        assert_eq!(history()["state"], "revoked");
+        let id = prepare(body);
+        crate::workspace::grant(&f.db, f.workspace, false).unwrap();
+        assert!(manager.start(&f.db, &sandbox, &data, &id).is_err());
+        assert_eq!(history()["state"], "revoked");
+    }
+
+    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+    #[test]
+    #[ignore = "requires signed Apple Virtualization and pinned Alpine assets"]
+    fn integrated_runtime_parent_crash() {
+        use crate::execution::{runtime, sandbox};
+        use std::{
+            thread,
+            time::{Duration, Instant},
+        };
+        if let Some(child_data) = std::env::var_os("CONTINUUM_CRASH_CHILD_DATA") {
+            let data = std::path::PathBuf::from(child_data);
+            let f = fixture_with_folder(tempfile::tempdir_in(&data).unwrap());
+            std::fs::write(f.project.join("test_sleep.py"),"import time,unittest\nclass Slow(unittest.TestCase):\n def test_wait(self):\n  print('ready for parent exit',flush=True)\n  time.sleep(25)\n").unwrap();
+            let run = synthetic_plan(
+                &f,
+                json!([{"tool":"propose_command","executable":"python3","args":["-m","unittest"],"working_directory":".","reason":"Record a synthetic parent interruption"}]),
+            );
+            let command = &run.proposals[0];
+            enable_act(&f, run.id);
+            let sandbox = sandbox::Manager::default();
+            let manager = runtime::Manager::default();
+            let paths = vec!["test_sleep.py".into()];
+            let manifest =
+                command_inputs(&f.db, command.id, &command.digest, paths.clone()).unwrap();
+            let snap = sandbox
+                .prepare(
+                    &f.db,
+                    sandbox::Request {
+                        proposal: command.id,
+                        proposal_digest: command.digest.clone(),
+                        reviewed_fingerprint: manifest.fingerprint,
+                        paths,
+                    },
+                )
+                .unwrap();
+            let preview = runtime::preview(&f.db, &sandbox, &snap.id).unwrap();
+            let id = runtime::approve(&f.db, &sandbox, &data, &snap.id, &preview.binding).unwrap();
+            std::fs::write(data.join("fixture-db"), f.path.to_str().unwrap()).unwrap();
+            std::fs::write(data.join("fixture-session"), f.session.to_string()).unwrap();
+            // Parent owns the temporary database once the crash path is armed.
+            let _fixture_dir = f.folder.keep();
+            thread::scope(|scope| {
+                let running = scope.spawn(|| manager.start(&f.db, &sandbox, &data, &id).unwrap());
+                let deadline = Instant::now() + Duration::from_secs(15);
+                while !running.is_finished() && Instant::now() < deadline {
+                    let history =
+                        serde_json::to_value(runtime::history(&f.db, f.session).unwrap()).unwrap();
+                    if history[0]["stdout"]
+                        .as_str()
+                        .unwrap()
+                        .contains("ready for parent exit")
+                    {
+                        std::process::exit(73);
+                    }
+                    thread::sleep(Duration::from_millis(35));
+                }
+                manager.cancel(&f.db, &id).unwrap();
+                running.join().unwrap();
+                panic!("The fixture never observed live guest output.");
+            });
+            return;
+        }
+        let assets = std::path::PathBuf::from(std::env::var_os("CONTINUUM_RUNTIME_DATA").unwrap());
+        let temp = tempfile::tempdir().unwrap();
+        std::os::unix::fs::symlink(
+            assets.join("sandbox-artifacts"),
+            temp.path().join("sandbox-artifacts"),
+        )
+        .unwrap();
+        let status = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "agent::tests::integrated_runtime_parent_crash",
+                "--exact",
+                "--ignored",
+                "--nocapture",
+            ])
+            .env("CONTINUUM_CRASH_CHILD_DATA", temp.path())
+            .status()
+            .unwrap();
+        assert_eq!(status.code(), Some(73));
+        let db_path = std::path::PathBuf::from(
+            std::fs::read_to_string(temp.path().join("fixture-db")).unwrap(),
+        );
+        let session = std::fs::read_to_string(temp.path().join("fixture-session"))
+            .unwrap()
+            .parse()
+            .unwrap();
+        let db = Database::open(&db_path).unwrap();
+        let manager = runtime::Manager::default();
+        let start = Instant::now();
+        let row = loop {
+            manager.status(&db, temp.path()).unwrap();
+            let row =
+                serde_json::to_value(runtime::history(&db, session).unwrap()).unwrap()[0].clone();
+            if row["cleanup"] == "verified" || start.elapsed() > Duration::from_secs(8) {
+                break row;
+            }
+            thread::sleep(Duration::from_millis(50));
+        };
+        assert_eq!(row["state"], "interrupted");
+        assert_eq!(row["cleanup"], "verified");
+        assert_eq!(row["verified"], false);
+        assert!(row["stdout"]
+            .as_str()
+            .unwrap()
+            .contains("ready for parent exit"));
+        assert!(manager
+            .start(
+                &db,
+                &sandbox::Manager::default(),
+                temp.path(),
+                row["id"].as_str().unwrap()
+            )
+            .is_err());
+        assert!(!std::fs::read_dir(temp.path()).unwrap().any(|e| e
+            .unwrap()
+            .file_name()
+            .to_string_lossy()
+            .starts_with("continuum-guest-")));
+        eprintln!(
+            "Integrated restart to verified cleanup: {:?}",
+            start.elapsed()
+        );
+        drop(db);
+    }
+
+    #[tokio::test]
+    #[ignore = "requires local Qwen and signed Apple Virtualization"]
+    async fn live_qwen_integrated_calculator() {
+        use crate::execution::{runtime, sandbox};
+        let data = std::path::PathBuf::from(std::env::var_os("CONTINUUM_RUNTIME_DATA").unwrap());
+        let f = fixture();
+        let config = ModelConfig {
+            model: std::env::var("CONTINUUM_LM_MODEL").unwrap(),
+            context_limit: 8192,
+            output_limit: Some(4096),
+            ..Default::default()
+        };
+        let objective = Objective {
+            text:r#"Propose exactly two create_file actions: calculator.py implements add(a,b), subtract(a,b), multiply(a,b) and divide(a,b) with standard Python arithmetic; test_calculator.py uses unittest to verify add(2,3)==5. Also include one propose_command action with executable python3, args ["-m","unittest"], working_directory ".". Return exactly those three actions and one step. Output the JSON object starting with { and no markdown."#.into(),
+            max_operations:8, timeout_seconds:120,native_reads:false,previous_run:None,max_iterations:4,
+        };
+        let began = std::time::Instant::now();
+        let run = plan(
+            &f.db,
+            &ProviderManager::new().unwrap(),
+            &crate::chat::Generation::default(),
+            f.session,
+            objective,
+            config,
+        )
+        .await
+        .unwrap();
+        eprintln!("Qwen plan: {:?}", began.elapsed());
+        let record = list(&f.db, f.session).unwrap().remove(0);
+        let command = record
+            .proposals
+            .iter()
+            .find(|p| p.kind == "command")
+            .unwrap();
+        let mut files = Vec::new();
+        for p in record.proposals.iter().filter(|p| p.kind == "file") {
+            assert!(preview(&f.db, p.id).unwrap().diff.is_some());
+            files.push((p.id, p.digest.clone()));
+        }
+        assert_eq!(files.len(), 2);
+        enable_act(&f, run);
+        let group = changes::approve(&f.db, run, files).unwrap();
+        let review = list(&f.db, f.session)
+            .unwrap()
+            .remove(0)
+            .change_sets
+            .remove(0);
+        changes::apply(&f.db, group, &review.digest).unwrap();
+        std::fs::write(
+            f.project.join("test_acceptance.py"),
+            include_str!("../tests/fixtures/test_acceptance.py"),
+        )
+        .unwrap();
+        let paths = vec![
+            "calculator.py".into(),
+            "test_calculator.py".into(),
+            "test_acceptance.py".into(),
+        ];
+        let inputs = command_inputs(&f.db, command.id, &command.digest, paths.clone()).unwrap();
+        let sandbox = sandbox::Manager::default();
+        let snapshot = sandbox
+            .prepare(
+                &f.db,
+                sandbox::Request {
+                    proposal: command.id,
+                    proposal_digest: command.digest.clone(),
+                    reviewed_fingerprint: inputs.fingerprint,
+                    paths,
+                },
+            )
+            .unwrap();
+        let preview = runtime::preview(&f.db, &sandbox, &snapshot.id).unwrap();
+        let id = runtime::approve(&f.db, &sandbox, &data, &snapshot.id, &preview.binding).unwrap();
+        let manager = runtime::Manager::default();
+        manager.start(&f.db, &sandbox, &data, &id).unwrap();
+        let records = serde_json::to_value(runtime::history(&f.db, f.session).unwrap()).unwrap();
+        let record = &records[0];
+        eprintln!("Integrated Qwen calculator: {record}");
+        assert_eq!(record["state"], "completed");
+        assert_eq!(record["cleanup"], "verified");
+        assert!(record["stderr"].as_str().unwrap().contains("Ran 9 tests"));
+        assert!(manager.start(&f.db, &sandbox, &data, &id).is_err());
+        drop(f.db);
+        let reopened = Database::open(&f.path).unwrap();
+        let disk = serde_json::to_value(runtime::history(&reopened, f.session).unwrap()).unwrap();
+        assert_eq!(record, &disk[0]);
     }
 
     #[tokio::test]

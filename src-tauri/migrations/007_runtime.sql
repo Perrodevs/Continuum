@@ -1,0 +1,30 @@
+CREATE TABLE runtime_commands (
+    id TEXT PRIMARY KEY,
+    run_id INTEGER REFERENCES agent_runs ON DELETE SET NULL,
+    session_id INTEGER REFERENCES conversations ON DELETE SET NULL,
+    workspace_id INTEGER REFERENCES workspaces ON DELETE SET NULL,
+    proposal_id INTEGER REFERENCES agent_proposals ON DELETE SET NULL,
+    snapshot TEXT NOT NULL,
+    binding TEXT NOT NULL,
+    fingerprint TEXT NOT NULL,
+    paths_json TEXT NOT NULL,
+    limits_json TEXT NOT NULL,
+    command_json TEXT NOT NULL,
+    backend TEXT NOT NULL,
+    state TEXT NOT NULL CHECK(state IN ('approved','preparing','starting','running','stopping','completed','failed','cancelled','timed_out','interrupted','revoked')),
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expires_at INTEGER NOT NULL,
+    started_at TEXT,
+    finished_at TEXT,
+    journal_id TEXT REFERENCES operation_journal ON DELETE SET NULL,
+    exit_code INTEGER,
+    stdout TEXT NOT NULL DEFAULT '',
+    stderr TEXT NOT NULL DEFAULT '',
+    truncated INTEGER NOT NULL DEFAULT 0 CHECK(truncated IN (0,1)),
+    verified INTEGER NOT NULL DEFAULT 0 CHECK(verified IN (0,1)),
+    cleanup TEXT NOT NULL DEFAULT 'not_started' CHECK(cleanup IN ('not_started','pending','verified','uncertain')),
+    duration_ms INTEGER,
+    diagnostic TEXT
+);
+CREATE INDEX runtime_commands_session ON runtime_commands(session_id,created_at DESC);
+CREATE UNIQUE INDEX runtime_snapshot_approval ON runtime_commands(snapshot);

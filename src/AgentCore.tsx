@@ -76,6 +76,7 @@ export default function AgentCore({ session, workspace, config, changed }: {
 
   const ready = !run || ["completed", "failed", "cancelled"].includes(run.state);
   const inApproval = run?.state === "awaiting_approval";
+  const canChangeMode = inApproval || run?.state === "paused" || run?.state === "completed";
   const canApprove = inApproval && run?.mode === "act" && run.can_write;
   const previewReserved = run?.change_sets.some((group) => group.state === "approved" && group.members.some((member) => member.proposal_id === preview?.id));
   const draft = preview && run?.proposals.find((item) => item.id === preview.id);
@@ -102,9 +103,9 @@ export default function AgentCore({ session, workspace, config, changed }: {
         {run.checkpoint_id && <p className="subtle">Plan checkpoint #{run.checkpoint_id}</p>}
         {run.error && <p className="error-text">{run.error}</p>}
         <div className="inline-actions wrap-actions">
-          <button className={"button " + (run.mode === "plan" ? "accent" : "")} disabled={busy || !inApproval}
+          <button className={"button " + (run.mode === "plan" ? "accent" : "")} disabled={busy || !canChangeMode}
             onClick={() => void perform(() => api.agentMode(run.id, "plan"))}>Plan</button>
-          <button className={"button " + (run.mode === "act" ? "accent" : "")} disabled={busy || !inApproval}
+          <button className={"button " + (run.mode === "act" ? "accent" : "")} disabled={busy || !canChangeMode}
             onClick={() => void perform(() => api.agentMode(run.id, "act"))}>Act</button>
           {run.can_write ? <button className="button" disabled={busy} onClick={() => void perform(() => api.agentGrant(workspace,false,false))}>Revoke workspace writes</button>
             : <button className="button" disabled={busy} onClick={() => {
@@ -135,7 +136,7 @@ export default function AgentCore({ session, workspace, config, changed }: {
         <div className="toolbar"><strong>Operation #{preview.id} · {preview.path}</strong><button className="button" onClick={() => setPreview(null)}>Close preview</button></div>
         <p>{preview.reason}</p>
         <p className="subtle">{preview.kind === "command" ? "Risk · Process execution · blocked" : "Risk · Workspace modification · individual approval"}</p>
-        {preview.kind === "command" && <><pre className="agent-code">{preview.after}</pre><p className="subtle">Terminal execution is disabled until an isolated environment is available.</p></>}
+        {preview.kind === "command" && <><pre className="agent-code">{preview.after}</pre><p className="subtle">Review an exact input snapshot and approval in Terminal.</p></>}
         {preview.kind === "directory" && <p className="subtle">Creates one new directory at the displayed workspace-relative path.</p>}
         {preview.diff && <>
           <button className="button self-start" onClick={() => setSplit(!split)}>{split ? "Unified diff" : "Side-by-side diff"}</button>
@@ -181,7 +182,7 @@ export default function AgentCore({ session, workspace, config, changed }: {
         </div>
         {toolOutput && <pre className="agent-code">{toolOutput}</pre>}
       </details>
-      <TerminalPanel proposals={run?.proposals ?? []} />
+      <TerminalPanel key={session} proposals={run?.proposals ?? []} session={session} act={run?.mode === "act"} />
       {!!historic.length && <details><summary>Previous objectives</summary>{historic.map((item) =>
         <p key={item.id} className="subtle">#{item.id} · {item.state} · {item.objective}</p>)}</details>}
     </div>

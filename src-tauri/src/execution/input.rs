@@ -8,14 +8,14 @@ use unicode_normalization::UnicodeNormalization;
 const MAX_FILES: usize = 64;
 const MAX_TOTAL: usize = 512 * 1024;
 
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 pub struct File {
     path: String,
     bytes: usize,
     sha256: String,
 }
 
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 pub struct Manifest {
     pub fingerprint: String,
     pub files: Vec<File>,
@@ -31,12 +31,21 @@ pub fn prepare(
     Ok(capture(root, command, proposal_digest, paths)?.manifest)
 }
 
+#[derive(Clone)]
 pub struct Captured {
     pub manifest: Manifest,
     content: Vec<String>,
 }
 
 impl Captured {
+    pub fn files(&self) -> impl Iterator<Item = (&str, &str)> {
+        self.manifest
+            .files
+            .iter()
+            .zip(&self.content)
+            .map(|(file, body)| (file.path.as_str(), body.as_str()))
+    }
+
     #[cfg(test)]
     pub(crate) fn save_calculator_fixture(&self, directory: &Path) -> Result<()> {
         use std::io::Write;

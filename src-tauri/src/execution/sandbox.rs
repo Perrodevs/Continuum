@@ -46,7 +46,7 @@ impl Limits {
     }
 }
 
-fn read_limits(connection: &Connection) -> Result<Limits> {
+pub(super) fn read_limits(connection: &Connection) -> Result<Limits> {
     let json: Option<String> = connection
         .query_row(
             "SELECT value FROM settings WHERE key=?1",
@@ -64,14 +64,15 @@ fn read_limits(connection: &Connection) -> Result<Limits> {
     }
 }
 
-struct Snapshot {
-    id: String,
-    workspace: i64,
-    session: i64,
-    proposal: i64,
-    policy_digest: String,
-    captured: Captured,
-    proposal_digest: String,
+#[derive(Clone)]
+pub(super) struct Snapshot {
+    pub(super) id: String,
+    pub(super) workspace: i64,
+    pub(super) session: i64,
+    pub(super) proposal: i64,
+    pub(super) policy_digest: String,
+    pub(super) captured: Captured,
+    pub(super) proposal_digest: String,
 }
 
 #[derive(Serialize)]
@@ -98,7 +99,7 @@ impl Snapshot {
 }
 
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-fn host_has_hypervisor() -> bool {
+pub(super) fn host_has_hypervisor() -> bool {
     let mut value: libc::c_int = 0;
     let mut size = std::mem::size_of_val(&value);
     // The kernel writes a single integer into value. This is a read-only capability probe.
@@ -115,7 +116,7 @@ fn host_has_hypervisor() -> bool {
 }
 
 #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
-fn host_has_hypervisor() -> bool {
+pub(super) fn host_has_hypervisor() -> bool {
     false
 }
 
@@ -136,6 +137,16 @@ pub struct Status {
 }
 
 impl Manager {
+    pub(super) fn snapshot(&self, id: &str) -> Result<Snapshot> {
+        self.prepared
+            .lock()
+            .map_err(|_| "Sandbox state unavailable.")?
+            .as_ref()
+            .filter(|item| item.id == id)
+            .cloned()
+            .ok_or_else(|| "Workspace snapshot is no longer available.".into())
+    }
+
     pub fn status(&self, db: &Database) -> Result<Status> {
         let db = db.lock()?;
         let mut slot = self

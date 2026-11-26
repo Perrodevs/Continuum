@@ -52,3 +52,4 @@ private-logs/
 *.initramfs.gz
 sandbox-artifacts/
 __pycache__/
+continuum-guest-*/

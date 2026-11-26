@@ -1,4 +1,5 @@
 pub mod input;
+pub mod runtime;
 pub mod sandbox;
 
 use crate::{agent_workspace as workspace, db::Result};
@@ -140,7 +141,7 @@ fn probe(system: &impl BackendDiscovery) -> Report {
         can_execute: false,
         host_platform: std::env::consts::OS,
         architecture: std::env::consts::ARCH,
-        reason: "No verified execution backend. Commands remain blocked. Continuum does not launch work on the host.",
+        reason: "Detection results for alternative backends. See Sandbox Manager for the bundled Apple Virtualization runtime.",
         candidates,
     }
 }

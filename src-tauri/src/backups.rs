@@ -307,6 +307,7 @@ pub fn prepare_restore(folder: &Path, name: &str) -> Result<Connection> {
     crate::continuity::reconcile(&tx)?;
     crate::journal::reconcile(&tx)?;
     crate::agent::reconcile(&tx)?;
+    crate::execution::runtime::reconcile(&tx)?;
     tx.commit().map_err(sql)?;
     db::verify(&staged)?;
     Ok(staged)
