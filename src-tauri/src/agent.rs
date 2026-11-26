@@ -1059,6 +1059,39 @@ fn stored(db: &Connection, id: i64) -> Result<StoredProposal> {
     Ok(row)
 }
 
+pub(crate) struct CommandInputSource {
+    pub workspace: i64,
+    pub session: i64,
+    pub root: cap_std::fs::Dir,
+    pub command: crate::execution::Command,
+}
+
+pub(crate) fn command_input_source(
+    connection: &Connection,
+    id: i64,
+    checksum: &str,
+) -> Result<CommandInputSource> {
+    let (run, kind, _, _, state, _, after, _, _, actual) = stored(connection, id)?;
+    let (session, workspace, identity, run_state, _) = run_scope(connection, run)?;
+    if kind != "command" || state != "blocked" || actual != checksum || run_state == "cancelled" {
+        return Err("Review the current blocked command proposal before inspecting inputs.".into());
+    }
+    let access = fs::access(connection, workspace)?;
+    if access.identity != identity {
+        return Err("Workspace identity changed since the command was proposed.".into());
+    }
+    let command: crate::execution::Command =
+        serde_json::from_str(after.as_deref().ok_or("Missing proposal.")?)
+            .map_err(|_| "Invalid stored command proposal.")?;
+    command.validate(&access.dir)?;
+    Ok(CommandInputSource {
+        workspace,
+        session,
+        root: access.dir,
+        command,
+    })
+}
+
 pub fn command_inputs(
     db: &Database,
     id: i64,
@@ -1066,27 +1099,16 @@ pub fn command_inputs(
     paths: Vec<String>,
 ) -> Result<crate::execution::input::Manifest> {
     let connection = db.lock()?;
-    let (run, kind, _, _, state, _, after, _, _, actual) = stored(&connection, id)?;
-    if kind != "command" || state != "blocked" || actual != checksum {
-        return Err("Review the current blocked command proposal before inspecting inputs.".into());
-    }
-    let (session, workspace, identity, _, _) = run_scope(&connection, run)?;
-    let access = fs::access(&connection, workspace)?;
-    if access.identity != identity {
-        return Err("Workspace identity changed since the command was proposed.".into());
-    }
-    let command: crate::execution::Command =
-        serde_json::from_str(after.as_deref().ok_or("Missing proposal.")?)
-            .map_err(|_| "Invalid stored command proposal.")?;
+    let source = command_input_source(&connection, id, checksum)?;
     let op = journal::pending(
         &connection,
-        Some(workspace),
-        Some(session),
+        Some(source.workspace),
+        Some(source.session),
         "agent.command_input_review",
         "read_granted",
     )?;
     journal::start(&connection, &op)?;
-    let result = crate::execution::input::prepare(&access.dir, &command, &actual, paths);
+    let result = crate::execution::input::prepare(&source.root, &source.command, checksum, paths);
     journal::finish(
         &connection,
         &op,
@@ -1815,6 +1837,98 @@ mod tests {
         );
         crate::workspace::grant(&f.db, f.workspace, false).unwrap();
         assert!(command_inputs(&f.db, proposal.id, &proposal.digest, files()).is_err());
+    }
+
+    #[test]
+    fn sandbox_snapshot_is_bound_to_review_and_dropped_on_policy_change_or_restart() {
+        use crate::execution::sandbox::{Limits, Manager, Request};
+        let f = fixture();
+        let file = f.project.join("calc.py");
+        std::fs::write(&file, "value = 1\n").unwrap();
+        let run = synthetic_plan(
+            &f,
+            json!([{"tool":"propose_command","executable":"python3","args":["-m","unittest"],"working_directory":".","reason":"Run tests"}]),
+        );
+        let proposal = &run.proposals[0];
+        let review = || {
+            command_inputs(&f.db, proposal.id, &proposal.digest, vec!["calc.py".into()]).unwrap()
+        };
+        let request = |reviewed_fingerprint: String| Request {
+            proposal: proposal.id,
+            proposal_digest: proposal.digest.clone(),
+            reviewed_fingerprint,
+            paths: vec!["calc.py".into()],
+        };
+        let manager = Manager::default();
+        let first = review();
+        std::fs::write(&file, "value = 2\n").unwrap();
+        assert!(manager.prepare(&f.db, request(first.fingerprint)).is_err());
+        let current = review();
+        let began = std::time::Instant::now();
+        let prepared = manager
+            .prepare(&f.db, request(current.fingerprint.clone()))
+            .unwrap();
+        eprintln!(
+            "Checked one-file in-memory sandbox snapshot in {:?}",
+            began.elapsed()
+        );
+        assert_eq!(prepared.input_fingerprint, current.fingerprint);
+        assert_eq!(prepared.file_count, 1);
+        assert!(manager
+            .prepare(&f.db, request(current.fingerprint.clone()))
+            .is_err());
+        assert!(manager.discard(&f.db, "wrong-id").is_err());
+        manager.discard(&f.db, &prepared.id).unwrap();
+        assert!(manager.status(&f.db).unwrap().snapshot.is_none());
+        let new = manager
+            .prepare(&f.db, request(current.fingerprint.clone()))
+            .unwrap();
+        assert_eq!(prepared.policy_digest, new.policy_digest);
+        assert!(manager
+            .configure(
+                &f.db,
+                Limits {
+                    cpus: 0,
+                    ..Limits::default()
+                }
+            )
+            .is_err());
+        assert!(manager.status(&f.db).unwrap().snapshot.is_some());
+        let revised = Limits {
+            timeout_seconds: 45,
+            ..Limits::default()
+        };
+        manager.configure(&f.db, revised).unwrap();
+        assert!(manager.status(&f.db).unwrap().snapshot.is_none());
+        let latest = manager
+            .prepare(&f.db, request(current.fingerprint.clone()))
+            .unwrap();
+        assert_ne!(latest.policy_digest, new.policy_digest);
+        {
+            let db = f.db.lock().unwrap();
+            let verified: u32=db.query_row("SELECT count(*) FROM operation_journal WHERE effect_verified=1 AND operation IN ('sandbox.snapshot_prepared','sandbox.snapshot_discarded')", [], |r|r.get(0)).unwrap();
+            assert_eq!(verified, 4);
+        }
+        assert_eq!(
+            list(&f.db, f.session).unwrap()[0].proposals[0].state,
+            "blocked"
+        );
+        crate::workspace::grant(&f.db, f.workspace, false).unwrap();
+        assert!(manager.status(&f.db).unwrap().snapshot.is_none());
+        assert!(manager
+            .prepare(&f.db, request(current.fingerprint.clone()))
+            .is_err());
+        crate::workspace::grant(&f.db, f.workspace, true).unwrap();
+        manager
+            .prepare(&f.db, request(current.fingerprint))
+            .unwrap();
+        drop(manager);
+        drop(f.db);
+        let reopened = Database::open(&f.path).unwrap();
+        let after = Manager::default().status(&reopened).unwrap();
+        assert_eq!(after.limits, revised);
+        assert!(after.snapshot.is_none());
+        assert_eq!(after.verification, "guest_unverified");
     }
 
     #[test]

@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { api, type AgentProposal, type AgentRun, type CommandInputs, type ExecutionBackends, type GroupObservation } from "./api";
+import { api, type AgentProposal, type AgentRun, type CommandInputs, type ExecutionBackends, type GroupObservation, type SandboxLimits, type SandboxStatus } from "./api";
 
 type ActionProps = {run: AgentRun; busy: boolean; perform: (work: () => Promise<unknown>) => Promise<void>};
 
@@ -126,14 +126,76 @@ function useBackends() {
   return {result, error};
 }
 
+const sandboxFields = [
+  {field:"memory_mib", title:"Memory (MiB)", min:512, max:4096},
+  {field:"cpus", title:"Virtual CPUs", min:1, max:4},
+  {field:"disk_mib", title:"Disk budget (MiB)", min:256, max:8192},
+  {field:"timeout_seconds", title:"Command timeout (s)", min:5, max:180},
+  {field:"output_kib", title:"Output limit (KiB)", min:4, max:256},
+] as const;
+
 export function BackendDiagnostics() {
   const {result, error} = useBackends();
-  return <details className="card stack records" open><summary>Execution backend</summary>
-    {error && <p className="error-text">{error}</p>}
-    {result && <>
+  const [status, setStatus] = useState<SandboxStatus>();
+  const [limits, setLimits] = useState<SandboxLimits>();
+  const [notice, setNotice] = useState("");
+  const [failure, setFailure] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void api.sandboxStatus().then((next) => {
+      if (active) {setStatus(next); setLimits(next.limits);}
+    }).catch((reason) => {if (active) setFailure(String(reason));});
+    return () => {active = false;};
+  }, []);
+
+  async function update(action?: () => Promise<unknown>, message = "") {
+    setBusy(true); setFailure(""); setNotice("");
+    try {
+      await action?.();
+      const next = await api.sandboxStatus();
+      setStatus(next); setLimits(next.limits); setNotice(message);
+    } catch (reason) {
+      setFailure(String(reason));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <details className="card stack records" open><summary>Sandbox Manager</summary>
+    {(error || failure) && <p className="error-text" role="alert">{error || failure}</p>}
+    {notice && <p role="status">{notice}</p>}
+    {status && <div className="stack">
+      <strong>{status.backend ?? "No selected backend"} · {status.lifecycle.replaceAll("_"," ")}</strong>
+      <p className="subtle">Guest isolation unverified · Network must stay disabled · {status.concurrency_limit} snapshot at a time</p>
+      <p className="subtle">No running guest. Resource values are limits for future guest execution.</p>
+      {status.snapshot ? <div className="inline-actions wrap-actions">
+        <p>Prepared input copy · proposal #{status.snapshot.command_proposal} · {status.snapshot.file_count} files · {status.snapshot.total_bytes} bytes</p>
+        <button className="button" disabled={busy} onClick={() => {
+          const id = status.snapshot?.id;
+          if (id) void update(() => api.sandboxDiscard(id), "Input copy discarded.");
+        }}>Discard input copy</button>
+      </div> : <p className="subtle">No input copy prepared.</p>}
+    </div>}
+    {limits && <form className="stack records" onSubmit={(event) => {
+      event.preventDefault();
+      void update(() => api.sandboxLimits(limits), "Sandbox limits saved.");
+    }}>
+      <div className="field-grid">{sandboxFields.map(({field,title,min,max}) => <label key={field}>{title}
+        <input type="number" required min={min} max={max} value={limits[field]} disabled={busy}
+          onChange={(event) => setLimits({...limits,[field]:Number(event.target.value)})} />
+      </label>)}</div>
+      <p className="subtle">Changing any limit discards the prepared input copy.</p>
+      <div className="inline-actions wrap-actions">
+        <button className="button" disabled={busy}>Save limits</button>
+        <button className="button" type="button" disabled={busy} onClick={() => void update()}>Refresh status</button>
+      </div>
+    </form>}
+    {result && <details><summary>Detected backends</summary>
       <p className="subtle">{result.host_platform} · {result.architecture} · {result.reason}</p>
       <ul>{result.candidates.map((item) => <li key={item.name}><strong>{item.name} · {item.availability}</strong><p className="subtle">{item.note}</p></li>)}</ul>
-    </>}
+    </details>}
   </details>;
 }
 
@@ -141,6 +203,7 @@ function CommandInputReview({command}: {command: AgentProposal}) {
   const [selection, setSelection] = useState("");
   const [manifest, setManifest] = useState<CommandInputs>();
   const [changed, setChanged] = useState(false);
+  const [snapshotNotice, setSnapshotNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const paths = selection.split("\n").map((path) => path.trim()).filter(Boolean);
@@ -162,6 +225,19 @@ function CommandInputReview({command}: {command: AgentProposal}) {
     }
   }
 
+  async function prepareSnapshot(reviewed: CommandInputs) {
+    setBusy(true); setError(""); setSnapshotNotice("");
+    try {
+      const prepared = await api.sandboxPrepare({proposal:command.id, proposal_digest:command.digest,
+        reviewed_fingerprint:reviewed.fingerprint, paths});
+      setSnapshotNotice(`Prepared ${prepared.file_count} files in memory. Manage the copy in Diagnostics.`);
+    } catch (reason) {
+      setError(String(reason));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return <form className="stack records" onSubmit={(event) => void inspect(event)}>
     <label>Input files, one workspace-relative path per line
       <textarea rows={3} value={selection} disabled={busy} maxLength={22_000} onChange={(event) => {
@@ -174,9 +250,11 @@ function CommandInputReview({command}: {command: AgentProposal}) {
     <p className="subtle">Read-only review. The command stays blocked.</p>
     {error && <p className="error-text" role="alert">{error}</p>}
     {changed && <p className="error-text" role="status">Inputs changed since the last review.</p>}
+    {snapshotNotice && <p role="status">{snapshotNotice}</p>}
     {manifest && <div className="stack">
       <p className="subtle">{manifest.files.length} files · {manifest.total_bytes} bytes</p>
       <pre className="agent-code">SHA-256 {manifest.fingerprint}</pre>
+      <button type="button" className="button self-start" disabled={busy} onClick={() => void prepareSnapshot(manifest)}>Prepare disposable input copy</button>
       <ul>{manifest.files.map((file) => <li key={file.path}>
         <strong>{file.path}</strong><div className="subtle path">{file.bytes} bytes · {file.sha256}</div>
       </li>)}</ul>

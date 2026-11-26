@@ -40,6 +40,7 @@ struct AppState {
     db: Database,
     providers: ProviderManager,
     generation: chat::Generation,
+    sandbox: execution::sandbox::Manager,
     data: PathBuf,
     _instance: File,
 }
@@ -65,7 +66,8 @@ fn delete_conversation(state: State<'_, AppState>, id: i64, confirmed: bool) -> 
     if !confirmed {
         return Err("Confirm conversation deletion.".into());
     }
-    chat::delete(&state.db, id)
+    chat::delete(&state.db, id)?;
+    state.sandbox.invalidate_session(id)
 }
 #[tauri::command]
 async fn generate(
@@ -210,7 +212,11 @@ fn set_workspace_read(state: State<'_, AppState>, id: i64, enabled: bool) -> Res
         "workspace.permission",
         if enabled { "granted" } else { "revoked" },
         || workspace::grant(&state.db, id, enabled),
-    )
+    )?;
+    if !enabled {
+        state.sandbox.revoke(Some(id))?;
+    }
+    Ok(())
 }
 #[tauri::command]
 fn workspace_entries(
@@ -513,10 +519,11 @@ async fn restore_backup(
     name: String,
     confirmed: bool,
 ) -> Result<String> {
-    state
+    let path = state
         .generation
-        .when_idle(|| backups::restore(&state.db, &state.data.join("backups"), &name, confirmed))
-        .map(|path| path.to_string_lossy().into_owned())
+        .when_idle(|| backups::restore(&state.db, &state.data.join("backups"), &name, confirmed))?;
+    state.sandbox.revoke(None)?;
+    Ok(path.to_string_lossy().into_owned())
 }
 
 #[tauri::command]
@@ -614,7 +621,8 @@ async fn recover_primary(
 ) -> Result<()> {
     state
         .generation
-        .when_idle(|| recovery::recover(&state.db, &state.data, name.as_deref(), confirmed))
+        .when_idle(|| recovery::recover(&state.db, &state.data, name.as_deref(), confirmed))?;
+    state.sandbox.revoke(None)
 }
 
 #[tauri::command]
@@ -804,6 +812,9 @@ fn agent_mode(state: State<'_, AppState>, run: i64, mode: &str) -> Result<()> {
 #[tauri::command]
 fn agent_control(state: State<'_, AppState>, run: i64, action: &str) -> Result<()> {
     let session = agent::control(&state.db, run, action)?;
+    if action == "cancel" {
+        state.sandbox.invalidate_session(session)?;
+    }
     if matches!(action, "pause" | "cancel") {
         state.generation.stop(session)?;
     }
@@ -836,6 +847,26 @@ fn agent_command_inputs(
     paths: Vec<String>,
 ) -> Result<execution::input::Manifest> {
     agent::command_inputs(&state.db, id, digest, paths)
+}
+
+#[tauri::command]
+fn sandbox_status(state: State<'_, AppState>) -> Result<execution::sandbox::Status> {
+    state.sandbox.status(&state.db)
+}
+#[tauri::command]
+fn sandbox_limits(state: State<'_, AppState>, limits: execution::sandbox::Limits) -> Result<()> {
+    state.sandbox.configure(&state.db, limits)
+}
+#[tauri::command]
+fn sandbox_prepare(
+    state: State<'_, AppState>,
+    request: execution::sandbox::Request,
+) -> Result<execution::sandbox::SnapshotStatus> {
+    state.sandbox.prepare(&state.db, request)
+}
+#[tauri::command]
+fn sandbox_discard(state: State<'_, AppState>, id: &str) -> Result<()> {
+    state.sandbox.discard(&state.db, id)
 }
 
 #[tauri::command]
@@ -946,6 +977,7 @@ fn main() {
                 db,
                 providers,
                 generation: Default::default(),
+                sandbox: Default::default(),
                 data,
                 _instance: instance,
             });
@@ -979,6 +1011,10 @@ fn main() {
             agent_decide,
             agent_apply,
             execution_backends,
+            sandbox_status,
+            sandbox_limits,
+            sandbox_prepare,
+            sandbox_discard,
             agent_command_inputs,
             agent_group_approve,
             agent_group_apply,

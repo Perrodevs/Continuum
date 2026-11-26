@@ -1,4 +1,5 @@
 pub mod input;
+pub mod sandbox;
 
 use crate::{agent_workspace as workspace, db::Result};
 use serde::{Deserialize, Serialize};

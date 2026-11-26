@@ -26,8 +26,34 @@ pub fn prepare(
     root: &Dir,
     command: &Command,
     proposal_digest: &str,
-    mut paths: Vec<String>,
+    paths: Vec<String>,
 ) -> Result<Manifest> {
+    Ok(capture(root, command, proposal_digest, paths)?.manifest)
+}
+
+pub struct Captured {
+    pub manifest: Manifest,
+    content: Vec<String>,
+}
+
+impl Captured {
+    pub fn verify(&self) -> bool {
+        self.manifest.files.len() == self.content.len()
+            && self
+                .manifest
+                .files
+                .iter()
+                .zip(&self.content)
+                .all(|(file, text)| file.bytes == text.len() && file.sha256 == digest(text))
+    }
+}
+
+pub fn capture(
+    root: &Dir,
+    command: &Command,
+    proposal_digest: &str,
+    mut paths: Vec<String>,
+) -> Result<Captured> {
     command.validate(root)?;
     if !(1..=MAX_FILES).contains(&paths.len()) {
         return Err("Select 1 to 64 explicit workspace input files.".into());
@@ -36,6 +62,7 @@ pub fn prepare(
     let mut aliases = HashSet::new();
     let mut files = Vec::with_capacity(paths.len());
     let mut total_bytes = 0;
+    let mut contents = Vec::with_capacity(paths.len());
     let cwd = Path::new(&command.working_directory);
     let mut includes_cwd = cwd == Path::new(".");
     for path in paths {
@@ -52,8 +79,9 @@ pub fn prepare(
         files.push(File {
             path,
             bytes: content.len(),
-            sha256: digest(content),
+            sha256: digest(&content),
         });
+        contents.push(content);
     }
     if !includes_cwd {
         return Err("Select a file inside the command working directory.".into());
@@ -65,10 +93,13 @@ pub fn prepare(
         &files,
     ))
     .map_err(|_| "Cannot encode the command input manifest.")?;
-    Ok(Manifest {
-        fingerprint: digest(canonical),
-        files,
-        total_bytes,
+    Ok(Captured {
+        manifest: Manifest {
+            fingerprint: digest(canonical),
+            files,
+            total_bytes,
+        },
+        content: contents,
     })
 }
 
@@ -122,6 +153,26 @@ mod tests {
                 .unwrap()
                 .fingerprint
         );
+    }
+
+    #[test]
+    fn captured_input_bytes_are_detached_from_subsequent_workspace_writes() {
+        let (tmp, root, command) = fixture();
+        let path = tmp.path().join("selected.txt");
+        std::fs::write(&path, "approved bytes").unwrap();
+        let selection = vec!["selected.txt".into()];
+        let captured = capture(&root, &command, "proposal", selection.clone()).unwrap();
+        std::fs::write(&path, "different bytes").unwrap();
+        assert!(captured.verify());
+        assert_ne!(
+            captured.manifest.fingerprint,
+            prepare(&root, &command, "proposal", selection)
+                .unwrap()
+                .fingerprint
+        );
+        assert!(!serde_json::to_string(&captured.manifest)
+            .unwrap()
+            .contains("approved bytes"));
     }
 
     #[cfg(unix)]
