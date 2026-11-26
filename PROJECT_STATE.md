@@ -53,7 +53,7 @@ Codename: Memory Integrity. App and bundle version: 0.2.1. Optimized arm64 build
 - **Verification:** 28 Rust tests, 2 frontend tests, and 1 separate live provider test passed. Rust fmt, strict Clippy, TypeScript/Vite, debug and optimized macOS bundles passed. See docs/TESTING.md and docs/STRESS_TESTING.md.
 - **Migration:** 004 adds normalized digests, revision history, retired IDs, scope safeguards, and the operation journal. A separately validated schema 3 safety copy and manifest precede the migration.
 - **Tokenizer limit:** manually bound configurations with offline cache. Ollama can reject vocabulary mismatches. The software estimates model chat formatting. Qwen3.5 and SmolLM2 were exercised with real local servers. Gemma and exact end-to-end template parity remain unverified.
-- **GitHub:** private publication of 0.2.1 Alpha has been authorized under Perrodevs. The launch tree is prepared for the initial commit on main. See docs/GITHUB_WORKFLOW.md for the publication checks.
+- **GitHub:** [Perrodevs/Continuum](https://github.com/Perrodevs/Continuum) is private with `main` as the default branch. GitHub confirmed that the published tag `v0.2.1-alpha` resolves to the initial source commit `e757783a07ba83671ae0bcc8da62f725ddd789bc`. See [publication checks](docs/GITHUB_WORKFLOW.md).
 - **Next:** ready to start a scoped Agent Core foundation. Before autonomous writes, implement capability checks, durable proposals and per-operation pre/postconditions, non-replay integration tests, and workspace boundary hardening.
 
 ### Files changed in 0.2.1
