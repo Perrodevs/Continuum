@@ -18,3 +18,17 @@ The local read-only Swift probe reported `VZVirtualMachine.isSupported == true` 
 | sandbox-exec | Present. No verified standalone execution path for the required isolation. |
 
 References: [Apple Linux VM example](https://developer.apple.com/documentation/virtualization/running-linux-in-a-virtual-machine), [VZ network devices](https://developer.apple.com/documentation/virtualization/vzvirtualmachineconfiguration/networkdevices), [Apple container CLI options](https://github.com/apple/container/blob/main/docs/command-reference.md) and [Lima mount configuration](https://lima-vm.io/docs/config/mount/).
+
+## Sandbox Engine decision
+
+Direct Apple Virtualization is selected for the prototype because hardware and framework support were observed locally and its configuration gives Continuum control of the exposed devices. It ships with macOS. Development uses the installed Swift toolchain. A signed helper with the Virtualization entitlement and pinned Linux ARM64 artifacts will be needed for a guest test.
+
+| Option | Boundaries and maintenance | Distribution |
+| --- | --- | --- |
+| Apple Virtualization | Configure no virtual NIC, directory share or host socket. Guest image and helper maintenance belong to the project. CPU/RAM allocation is configurable. | Apple platform framework plus a signed helper and Linux image components with their upstream licenses |
+| Apple container | Lightweight VMs documented upstream. Requires a pinned release; test per-container networking, mounts, user and sockets. Integrated container-machine mode is unsuitable. | External Apple runtime, Apache-2.0, absent locally |
+| Lima/Colima | External VM and CLI lifecycle. Requires testing mount, forwarding and networking configuration. | Runtime and guest image to install and maintain, absent locally |
+| Docker/Podman/Tart | Would require an installed runtime, verification of its guest and its daemon or socket boundary, and redistribution review. | External tools with product-specific terms, absent locally |
+| sandbox-exec | Detected. No verified VM or guest isolation through this path. | Bundled host tooling, excluded as a production boundary |
+
+No guest was launched, so runtime startup, memory, credential isolation and cleanup cannot yet be compared. [Apple entitlement](https://developer.apple.com/documentation/virtualization/adding-the-virtualization-entitlement-to-your-project) · [Apple container license](https://github.com/apple/container/blob/main/LICENSE)

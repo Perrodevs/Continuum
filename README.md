@@ -1,6 +1,6 @@
 # Continuum
 
-**Persistent Intelligence** · PoshoDEV · **0.3.2 Alpha · Execution Preflight**
+**Persistent Intelligence** · PoshoDEV · **0.3.2 Alpha · Sandbox Engine**
 
 Continuum is a local-first desktop AI client. It keeps original conversations and project knowledge in SQLite so that a session can continue across app restarts and model changes.
 
@@ -55,3 +55,7 @@ Review and approve coordinated file changes in Agent Mode. Use task dependencies
 ## Command input review
 
 For a blocked command in Agent → Terminal, enter the exact workspace-relative input paths you want to review. Continuum shows the file sizes and hashes and lets you recheck whether the input fingerprint changed. See [Execution Engine](docs/EXECUTION_ENGINE.md) and [pending user actions](PENDING_USER_ACTIONS.md).
+
+## Sandbox Engine Alpha
+
+Diagnostics shows sandbox setup and input-copy status. Terminal can prepare one in-memory copy of reviewed workspace inputs. Native command execution stays blocked until isolation and execution acceptance tests pass. See the [Sandbox Engine](docs/SANDBOX_ENGINE.md) and [setup requirements](docs/SANDBOX_SETUP.md).

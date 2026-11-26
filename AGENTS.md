@@ -19,3 +19,5 @@ Before changing migrations, verify the current schema and validate a standalone 
 
 - Test coordinated writes and recovery with disposable files. Verify every selected hash before staging and retain per-file evidence. Keep uncertain effects reviewable and never replay them on restart.
 - Execution discovery may inspect installation indicators. A launch adapter needs independent verification of its isolation and process lifecycle before exposing approvals or command execution.
+
+- Keep the standalone Virtualization diagnostic separate from app execution. A successful host probe or configuration validation cannot grant guest readiness. Never boot an image without explicit authorization and verified provenance.

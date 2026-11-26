@@ -1,6 +1,6 @@
 # Project state · Continuum 0.3.2 Alpha
 
-Current codename: Execution Preflight. Tagline: Persistent Intelligence. Developer: PoshoDEV.
+Current codename: Sandbox Engine. Tagline: Persistent Intelligence. Developer: PoshoDEV.
 
 ## Previous milestone · 0.2.0
 
@@ -129,3 +129,18 @@ Virtualization.framework reports host support. No guest has been started and com
 - The multi-provider live Chat fixture passed. The compatible endpoint hit its output limit and retained its streamed text and diagnostic. The separate native-read calculator regression passed in 3.67 seconds without executing generated code.
 - The active database still reports schema 6 and passed a read-only quick check. No migration was introduced. The 0.3.2 graphical launch was deferred.
 - Source commit is `8e452bcae48f58a5fd0c3243422fbfb88660a316`. The branch remains local.
+
+## 0.3.2 Alpha · Sandbox Engine milestone
+
+The authorized `feature/execution-engine` push published the two 0.3.1 commits to the private repository. GitHub confirmed the remote tip and preserved the main and stable tag refs. The local `feature/sandbox-engine` branch incorporates the earlier 0.3.2 preflight commits.
+
+Implemented a Sandbox Manager view, conservative persistent limits, an explicitly reviewed in-memory input copy, audited preparation/discard and automatic invalidation on permission or policy changes. SQLite remains at schema 6. Direct Apple Virtualization is the selected experimental backend. A compiled standalone Swift diagnostic checks the host and can attempt a bounded start and stop on approved ARM64 Linux boot artifacts. No guest artifacts were acquired for this milestone, so that branch of the diagnostic and runtime isolation remain unverified. The main app keeps execution disabled.
+
+### Sandbox Engine verification and handoff
+
+- Baseline before edits: 50 Rust and two frontend tests, including prior preflight changes. Final: 52 Rust and two frontend tests passed. Rust formatting, strict Clippy and optimized offline macOS arm64 packaging passed.
+- Swift compiled with warnings as errors. Verified host availability, a zero-device configuration for the specified interfaces, and rejection of missing, linked and incorrect-hash artifacts. VM boot and runtime isolation remain unverified.
+- Release bundle started as a native process. Direct visual inspection covered the 0.3.2 version, Sandbox Manager defaults and blocked state, backend disclosure, sidebar collapse/expand, the empty Agent workspace selector, and database Recovery tools. Interactive Plan/Act, populated workspaces, diffs, approvals, task graph, window resizing and guest interactions were not confirmed in the native UI.
+- SQLite remains at schema 6. Read-only integrity and foreign-key checks passed. No migration or reset occurred.
+- Live Chat, native-read calculator and grouped calculator planning passed. No test ran generated code. The snapshot lifecycle tests verify local revocation, invalidation, discard and no replay without a VM.
+- Sandbox implementation commit is `eaf9d5bcf31919fed897fba410d84eca0196df0a`. `feature/sandbox-engine` remains local. Genesis stays gated on the real guest tests.

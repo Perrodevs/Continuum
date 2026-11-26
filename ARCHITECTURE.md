@@ -38,3 +38,7 @@ Chat separates provider signals, text and usage. It preserves partial text and r
 `execution/input.rs` builds a deterministic manifest from an exact persisted command and an explicit list of authorized workspace paths. It reads bounded regular UTF-8 files through the existing workspace capability and returns relative names, sizes and SHA-256 hashes. Review entries persist only operation metadata. The manifest is a preview and does not grant approval, stage files or start a process. A future adapter must bind a review to the bytes actually delivered to a verified guest and recheck them at admission.
 
 Task admission now walks prerequisite and child edges transitively, checks their completed journal evidence and rereads linked file hashes. This preserves historical evidence while preventing dependent writes based on outdated file contents.
+
+## Sandbox Engine
+
+`execution/sandbox.rs` owns conservative settings and one in-memory snapshot. It checks the same stored command, current workspace read access and reviewed input fingerprint before retaining verified bytes. A separately bound policy digest includes the selected profile and limits. Rust IPC exposes metadata and discard controls. Copy bytes remain process-local. Restore, cancellation or permission revocation evict the matching copy. The standalone Virtualization diagnostic in `tools/sandbox` is outside the production command path.

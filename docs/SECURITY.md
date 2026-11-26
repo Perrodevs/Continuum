@@ -26,3 +26,5 @@ An installed runtime indicator cannot establish isolation. Continuum does not sp
 Grouped file approval hashes the selected proposals. Publication is sequential. Each file is independently checked before staging and again at publication. Non-cooperating same-user concurrent writers can still race a filesystem check. Startup records partial progress and opens review without replay.
 
 Command input review requires the current workspace read grant, the same registered root identity and the exact saved proposal digest. Ignored paths, hidden paths, links and files matching known credential patterns are excluded by the workspace policy. Secret detection is heuristic. The IPC returns only relative names, sizes and hashes. It makes no guest transfer and cannot be used to approve execution.
+
+The Sandbox Manager exposes no host or guest execution IPC. Its one input copy is derived from the exact reviewed command and current authorized workspace bytes. Entry, size and link exclusions remain in force. SQLite stores resource settings and operation metadata; the copy is volatile. [Sandbox security model](SANDBOX_SECURITY_MODEL.md)

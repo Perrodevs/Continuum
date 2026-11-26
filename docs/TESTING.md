@@ -78,3 +78,7 @@ The final grouped Qwen retest passed after one attempt generated a test file wit
 Fixtures cover deterministic input fingerprints, changes to command or file bytes, scope and size checks, link and ignore exclusions, permission revocation, and stale evidence nested under a parent task. Manual native UI review and guest validation are tracked in [pending user actions](../PENDING_USER_ACTIONS.md).
 
 The 0.3.2 run passed 50 Rust and two frontend tests, strict Clippy, formatting and the offline macOS arm64 bundle. Two separately invoked provider fixtures passed. The compatible Chat endpoint reached its output limit and retained the partial text. The native-read calculator fixture passed in 3.67 seconds. No sandboxed commands ran.
+
+## Sandbox Engine (partial)
+
+Run the standard Cargo/Node suite. Snapshot fixtures use a disposable workspace and verify stale fingerprints, re-read boundaries, resource policy changes, permission revocation and no replay after reopen. The standalone Swift code builds with warnings as errors and rejects missing, linked or bad-hash boot artifacts. Successful guest start/stop, guest limits, cancellation, real terminal output and calculator execution remain acceptance tests blocked by guest setup. See [verification](SANDBOX_VERIFICATION.md).

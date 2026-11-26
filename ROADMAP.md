@@ -29,3 +29,20 @@ Workspace-bound planning, per-operation approvals, verified file publication, ch
 ## 0.3.1 Alpha · Execution Engine
 
 Coordinated edits, task dependencies, bounded manual replanning, backend diagnostics and reliable Chat reporting are implemented. Command execution remains gated on a verified guest lifecycle and a native end-to-end run.
+
+## Planned release sequence
+
+| Version | Milestone |
+| --- | --- |
+| 0.3.2 | Sandbox Engine |
+| 0.4.0 | Continuity Engine |
+| 0.5.0 | Developer Tools & MCP |
+| 0.6.0 | Advanced Intelligence |
+| 0.7.0 | Personality Engine |
+| 0.7.1 | Orbit Pets |
+| 0.8.0 | Continuum Voice |
+| 0.8.1 | Lexicon & Presence |
+| 0.9.0 | Cross Platform & Beta |
+| 1.0.0 | Stable Release |
+
+[Continuum Presence](docs/CONTINUUM_PRESENCE.md) and [Continuum — Genesis](docs/GENESIS.md) are future milestones. Genesis depends on the sandbox acceptance tests.

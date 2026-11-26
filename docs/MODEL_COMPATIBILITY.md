@@ -17,3 +17,13 @@ Provider protocol references: [LM Studio tool use](https://lmstudio.ai/docs/deve
 | Local OpenAI-compatible | Chat streamed via the Ollama compatibility endpoint | Qwen through the generic LM Studio URL timed out in the bounded test | Capability unknown; native calls disabled |
 
 These results describe the installed models and tested endpoints. No additional model was downloaded.
+
+## 0.3.2 Sandbox Engine regression
+
+| Tested endpoint | Observed |
+| --- | --- |
+| LM Studio · Qwen3.5 9B | Chat streaming, native read tool, structured two-file plan, approval, application and no replay after reopen |
+| Ollama · SmolLM2 135M | Chat streaming and cancellation |
+| Ollama local OpenAI-compatible endpoint · SmolLM2 135M | Chat streaming |
+
+The combined Chat fixture passed in 4.22 s and the native read calculator in 3.69 s. Grouped planning took 7.34 s. The calculator command remained blocked. The 0.3.1 Agent planning limitations for the alternate endpoints were retained and were not requalified by this Chat test.

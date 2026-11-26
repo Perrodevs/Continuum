@@ -9,3 +9,5 @@ An execution backend must verify restricted filesystem and network access, proce
 The collapsible panel lists persisted command proposals for the current run and shows exact executable, arguments, working directory and blocked status. Diagnostics reports local candidate indicators. A command cannot be approved or run until a verified backend exists. Live stdout and stderr, exit codes, cancellation, timeouts and actual execution history require that backend.
 
 Command input review is read-only. The inspector shows the fingerprint of the selected files and the exact proposal. It creates no staged copy and cannot run the command.
+
+The Terminal panel now prepares a disposable in-memory copy of reviewed inputs. Diagnostics shows its status, supports discarding it, and stores sandbox limits. It displays no fabricated guest output, exit code or active operation.

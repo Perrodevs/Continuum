@@ -1,10 +1,11 @@
 # Changelog
 
-## 0.3.2 Alpha · Execution Preflight
+## 0.3.2 Alpha · Sandbox Engine
 
 - Added local, read-only command input manifests with exact proposal and file hashes, explicit selection and size limits.
 - Recheck transitive task evidence before applying dependent changes or verifying a parent.
-- Recorded the Apple Virtualization host probe and pending interactive checks. Command execution remains blocked.
+- Added Sandbox Manager, persisted resource settings and one permission-bound, disposable in-memory workspace copy.
+- Added a standalone Apple Virtualization host and boot diagnostic. Guest isolation and terminal execution remain blocked.
 
 ## 0.3.1 Alpha · Execution Engine
 
