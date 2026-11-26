@@ -2612,7 +2612,21 @@ class Guest(unittest.TestCase):
         eprintln!("Integrated Qwen calculator: {record}");
         assert_eq!(record["state"], "completed");
         assert_eq!(record["cleanup"], "verified");
-        assert!(record["stderr"].as_str().unwrap().contains("Ran 9 tests"));
+        let total: usize = record["stderr"]
+            .as_str()
+            .unwrap()
+            .lines()
+            .find_map(|line| {
+                let rest = line.strip_prefix("Ran ")?;
+                let (count, elapsed) = rest.split_once(" tests in ")?;
+                elapsed.ends_with('s').then(|| count.parse().ok()).flatten()
+            })
+            .expect("unittest must report how many tests executed");
+        assert!(
+            total > 8,
+            "Expected at least one generated test alongside eight independent tests"
+        );
+        eprintln!("Guest ran {} generated and 8 independent tests", total - 8);
         assert!(manager.start(&f.db, &sandbox, &data, &id).is_err());
         drop(f.db);
         let reopened = Database::open(&f.path).unwrap();
