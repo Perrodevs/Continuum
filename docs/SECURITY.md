@@ -18,3 +18,9 @@ Diagnostic exports use allowlisted state, timestamps, schema and aggregate error
 Filesystem operations use directory capabilities and safe relative names. The Agent skips symbolic links, ignored paths and known sensitive path and content patterns. Unix file reads also use nonblocking and no-follow flags for the final component and reject shared hard-linked text files. Pattern checks are heuristic. Registered workspace source can be sent to the chosen loopback model provider and permitted file snapshots are retained in the local database.
 
 Edits check the original contents immediately before publishing and re-read the applied file. Atomic rename and hash checks reduce conflicts, but do not provide a compare-and-swap against a hostile simultaneous same-user writer. Revoking access invalidates outstanding approvals; previously observed local journal records remain available for audit.
+
+## Execution boundary in 0.3.1
+
+An installed runtime indicator cannot establish isolation. Continuum does not spawn commands from terminal proposals in this build. A future verified backend must restrict guest files, credentials, network, privileges, temporary storage and resources, and provide whole-guest cancellation and cleanup. Keep workspace policy checks in Rust and require individual approval of each validated command.
+
+Grouped file approval hashes the selected proposals. Publication is sequential. Each file is independently checked before staging and again at publication. Non-cooperating same-user concurrent writers can still race a filesystem check. Startup records partial progress and opens review without replay.

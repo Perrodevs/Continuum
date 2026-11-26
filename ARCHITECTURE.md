@@ -26,3 +26,9 @@ The local tokenizer registry is managed by `tokenizer.rs` and used by generation
 React renders the session, workspace explorer, approvals, previews and recovery state over the typed IPC in `src/api.ts`. Rust owns the run state machine and approval transactions in `agent.rs`, exact unified patch validation in `agent_diff.rs`, scoped filesystem access in `agent_workspace.rs`, read-only index inspection in `agent_git.rs`, and provider and native tool stream handling in `provider.rs` and `agent_tool_stream.rs`.
 
 Agent runs attach to a workspace and conversation. A bounded context assembly uses the provider context budget, optional verified tokenizer, workspace inventory, selected text and scoped project memory. A validated plan creates a checkpoint and proposals. Act applies one approved proposal at a time. The journal and checkpoints bracket filesystem publication. On restart the database marks unfinished activity and any uncertain write is inspected before it can be resolved.
+
+## Execution Engine Alpha
+
+Schema 006 adds change sets, per-member publication phases, a task graph, bounded planning revisions and durable Chat diagnostics. The existing proposal model remains the authority for file contents and individual hashes. `agent/changes.rs` coordinates approvals and staging. `agent_tasks.rs` checks dependency edges and links task evidence to journal entries. `execution.rs` validates command proposals and reports discovered backend candidates. The terminal currently renders blocked proposals.
+
+Chat separates provider signals, text and usage. It preserves partial text and records a diagnostic for failed responses. Supported LM Studio models exposing a reasoning-off setting receive a Chat request with reasoning disabled.

@@ -7,3 +7,13 @@ Enable native read tools for a supported model. LM Studio and Ollama must advert
 Qwen3.5 9B on LM Studio has a live calculator fixture in both structured-only and native-read configurations. Ollama and compatible endpoints have live chat regression coverage. Ollama's Agent Plan and native tool behavior are covered by request/parser logic and fixtures, and still need a live Agent run on a suitable model. The generic compatible adapter does not advertise tool capability.
 
 Provider protocol references: [LM Studio tool use](https://lmstudio.ai/docs/developer/openai-compat/tools) and [Ollama tool calling](https://docs.ollama.com/capabilities/tool-calling).
+
+## Observed in 0.3.1 Alpha
+
+| Endpoint and installed model | Chat streaming | Agent planning | Native Agent tools |
+| --- | --- | --- | --- |
+| LM Studio · Qwen3.5 9B | Five consecutive visible answers; history and model-switch regression passed | Two-file calculator passed | Read-only call, result injection and journal verified live |
+| Ollama · SmolLM2 135M | Visible text and cancellation verified; output-limit handling preserves partial text | This model returned an invalid structured plan; rejected | Metadata advertised no support |
+| Local OpenAI-compatible | Chat streamed via the Ollama compatibility endpoint | Qwen through the generic LM Studio URL timed out in the bounded test | Capability unknown; native calls disabled |
+
+These results describe the installed models and tested endpoints. No additional model was downloaded.

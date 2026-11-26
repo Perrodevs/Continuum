@@ -15,3 +15,7 @@ The first commit is `e757783a07ba83671ae0bcc8da62f725ddd789bc` on local `main`. 
 The 0.3.0 Alpha changes are prepared locally on `feature/agent-core` against the verified private GitHub repository. Preserve `v0.2.1-alpha` and `main`. Review the staged inventory and run Gitleaks before committing. Push, merge, tags and releases require separate authorization. Application data and generated test workspaces stay outside Git.
 
 Authenticated verification showed private visibility, `main` at `a9f2292a36cbaea06e8de826ad18e7749b0b5a03` and `v0.2.1-alpha` at `e757783a07ba83671ae0bcc8da62f725ddd789bc`. The source commit for Agent Core is `153036a35b53a0a5d441c493e99e5c6c3a16f362` on the local feature branch. The remote has no `feature/agent-core` branch.
+
+## Execution Engine baseline
+
+The authorized re-sync of `feature/agent-core` reported up to date and GitHub confirmed the existing two Agent Core commits. The stable tag and main commit were checked before branching. `feature/execution-engine` is local. Publishing the new branch, merging or creating a tag requires separate authorization.

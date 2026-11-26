@@ -16,3 +16,6 @@ Before changing migrations, verify the current schema and validate a standalone 
 
 - Keep approval decisions tied to the exact proposal digest. On recovery, inspect actual bytes and never replay a write automatically.
 - Separate provider protocol acceptance from permission decisions. Run real model checks only against disposable projects.
+
+- Test coordinated writes and recovery with disposable files. Verify every selected hash before staging and retain per-file evidence. Keep uncertain effects reviewable and never replay them on restart.
+- Execution discovery may inspect installation indicators. A launch adapter needs independent verification of its isolation and process lifecycle before exposing approvals or command execution.

@@ -1,6 +1,6 @@
 # Continuum
 
-**Persistent Intelligence** · PoshoDEV · **0.3.0 Alpha · Agent Core**
+**Persistent Intelligence** · PoshoDEV · **0.3.1 Alpha · Execution Engine**
 
 Continuum is a local-first desktop AI client. It keeps original conversations and project knowledge in SQLite so that a session can continue across app restarts and model changes.
 
@@ -47,3 +47,7 @@ Open **Diagnostics** for the latest database check, model-tokenizer status, back
 Register a project folder, grant read access and open a workspace-bound Agent session. Choose a local model and enter an objective. Plan reads a bounded project snapshot and produces a structured plan and individual proposals. To apply one, enable file changes for the workspace, switch the run to Act, review the diff, and approve and apply that exact proposal.
 
 The terminal can display command proposals. Execution requires a verified isolation backend, which this milestone leaves disabled. See [Agent Core](docs/AGENT_CORE.md) and [model compatibility](docs/MODEL_COMPATIBILITY.md).
+
+## Execution Engine Alpha
+
+Review and approve coordinated file changes in Agent Mode. Use task dependencies to keep downstream changes blocked until the required file evidence is verified. Diagnostics shows detected execution candidates and the reason commands stay blocked on this Mac. See [Execution Engine](docs/EXECUTION_ENGINE.md) and [recovery](docs/AGENT_RECOVERY.md).

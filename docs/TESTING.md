@@ -62,3 +62,13 @@ The calculator test plans with a real local model and asserts approval, contents
 - The calculator fixture passed both real LM Studio configurations on the final source. The native-read run took 5.26 seconds, and the structured-only run took 3.27 seconds. Recovery and permission checks also passed with disposable workspaces.
 - The live Chat fixture passed on this branch in 39.48 seconds across LM Studio, Ollama and a local compatible endpoint. In two later runs Qwen returned no visible text during Chat generation, so this result was intermittent. Native Agent Plan used the same model successfully with planning-specific reasoning settings.
 - Schema 005 migrated on native startup. The live primary and independently opened schema 4 backup passed SQLite integrity and foreign-key checks. The signed local arm64 process was verified. Interactive window inspection was deferred.
+
+## 0.3.1 Execution Engine
+
+Unit fixtures exercise command validation and fail-closed discovery, group approvals and per-file conflicts, partial group recovery and new approval for reversal, circular task dependencies, prerequisite gating, plan repetition, Chat diagnostics and combined provider frames. The actual calculator workflow uses a disposable SQLite database and two proposed files. Execution remains blocked. See [performance](PERFORMANCE.md) for timings and [provider compatibility](MODEL_COMPATIBILITY.md) for the observed matrix.
+
+The 0.3.1 suite has 47 Rust unit and integration fixtures and two frontend tests. The separately invoked local provider tests verified Qwen Chat, native reads, grouped planning and the three-endpoint Chat lifecycle. The live alternate-provider planning fixture recorded an invalid Ollama model response and a compatible-endpoint timeout. The sandbox-dependent calculator test run, cancellation and timeout remain blocked.
+
+Schema 6 launched on the local primary after two independently checked schema 5 copies. Counts for memory, conversations, agent runs and approvals, checkpoints and journal entries matched before and after. Existing automated restoration tests ran against disposable storage.
+
+The final grouped Qwen retest passed after one attempt generated a test file without the requested unittest implementation. A valid file proposal and a matching hash certify publication only. The Python code was never run.

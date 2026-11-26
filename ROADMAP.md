@@ -25,3 +25,7 @@ Tokenizer import and conservative prompt budgets, journal, checked backup manife
 ## 0.3.0 Alpha · Agent Core
 
 Workspace-bound planning, per-operation approvals, verified file publication, checkpoints and explicit interruption recovery. Remaining Agent Core work includes isolated commands, additional live model coverage, cross-file atomic writes and dependency-aware task verification.
+
+## 0.3.1 Alpha · Execution Engine
+
+Coordinated edits, task dependencies, bounded manual replanning, backend diagnostics and reliable Chat reporting are implemented. Command execution remains gated on a verified guest lifecycle and a native end-to-end run.

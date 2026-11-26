@@ -27,3 +27,9 @@ Treat an unavailable primary as an explicit startup mode, with no database-backe
 ## Agent Core write boundary
 
 Separate the model plan, workspace grant, exact-operation approval and Apply action. Persist the operation before filesystem publication and verify observed state afterwards. A diagnostic uncertainty survives restart. Keep command execution disabled on systems without a verified isolation backend.
+
+## Verify the runner before admission
+
+Keep command admission closed while discovery reports only unavailable or unverified candidates. A future disposable guest should receive only a bounded workspace snapshot and explicit arguments. Prefer exporting verifiable artifacts over mounting the host home directory.
+
+Stage all selected files before publication. Treat each file as a separate durable phase and check the full set after publication. Review partial sets in place and require fresh approvals for reversals.

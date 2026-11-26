@@ -3,3 +3,7 @@
 Startup marks unfinished planning and uncertain writes. Inspect the latest checkpoint, journal and proposed change. For an uncertain write, inspect the actual workspace state first. Confirm the change only when the observed result matches its planned outcome. Review divergent files manually, replan from current context or cancel.
 
 Runs retain their original provider and model for audit. A new plan can use a different selected model in the same workspace-bound session. Recovery reuses saved state without replaying operations.
+
+## Partial change sets
+
+After restart, a write in progress enters review. Inspect each current file and compare it to the saved original and proposed hashes. Confirm a matching uncertain file individually when applicable, or close review to discard unapplied approvals. A previously applied edit can be reversed with a new proposal if its observed hash still matches. Keep newly created files under manual review. An abrupt exit can leave hidden staging artifacts, recorded by hint for manual inspection. Uncertain execution is never replayed. No command execution backend is enabled.

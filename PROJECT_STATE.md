@@ -1,6 +1,6 @@
-# Project state · Continuum 0.3.0 Alpha
+# Project state · Continuum 0.3.1 Alpha
 
-Current codename: Agent Core. Tagline: Persistent Intelligence. Developer: PoshoDEV.
+Current codename: Execution Engine. Tagline: Persistent Intelligence. Developer: PoshoDEV.
 
 ## Previous milestone · 0.2.0
 
@@ -92,3 +92,27 @@ Schema 005, scoped Agent Plan and Act, strict structured plans, exact single-fil
 ### Next milestone
 
 Build a verifiable command execution environment, then rerun the calculator from the native interface with sandboxed tests, cancellation and timeout coverage.
+
+## 0.3.1 Alpha · Execution Engine development
+
+The private Agent Core branch matches its two published commits. The historical main and stable tag were verified unchanged before creating local feature/execution-engine. The baseline passed 36 Rust and 2 frontend tests. A separate schema 5 online backup passed full integrity and foreign-key checks before development.
+
+### 0.3.1 implementation checkpoint
+
+Schema 006 adds grouped file changes, recoverable publication phases, dependency graphs with journal-linked evidence, bounded planning revisions and Chat diagnostics. The backend probe reports candidates but does not admit execution on this Mac. Native stdout, stderr, cancellation, timeouts and command recovery depend on a verified guest adapter.
+
+The real Qwen calculator plan produced source and test files, an exact approved change set and a blocked unittest command. SQLite reopen preserved the applied set without replay. Qwen Chat returned visible text for five consecutive requests. The LM Studio, Ollama and compatible Chat fixture passed; the available Ollama model failed structured planning validation and generic compatible planning reached its deadline. Recovery and performance measurements are in docs/TESTING.md and docs/PERFORMANCE.md.
+
+### Build, recovery and publication status
+
+- 47 Rust fixtures and 2 frontend tests passed, along with Rust formatting, strict Clippy and the optimized arm64 build.
+- Native launch succeeded with a local ad hoc signature. The app migrated the active database to schema 6, passed full integrity, FTS and foreign-key checks, and retained the pre-migration record counts. The separately created and automatic schema 5 backups passed read-only integrity checks.
+- Native smoke review covered Diagnostics, sidebar and the empty Agent screen. The richer interactive workflow remains pending. Stale diagnostics cache entries are now rejected across schema versions.
+- During interrupted change-set review, confirm files individually when the saved hash still matches. For a verified edit, review a new reversal proposal. Preserve evidence and manually inspect residues or new files. Filesystem-wide atomicity remains unavailable.
+- The private Agent Core refs were verified after an up-to-date push. All 0.3.1 changes remain local on `feature/execution-engine`.
+
+### Next milestone
+
+Verify a disposable guest with network disabled, no host home or credential forwarding, resource limits and process cleanup. Add individually approved command execution and journal-backed evidence there, then complete the calculator workflow in the native UI.
+
+Implementation commit: `e864ae2c64697bc0d6bec4efe478eaae5513eb11`. The final grouped calculator retest passed after one model response omitted unittest. The build is running locally; the command execution milestone remains blocked.

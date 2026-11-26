@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.1 Alpha · Execution Engine
+
+- Added exact approvals for selected file sets, staged publication, journaled per-file progress and partial-group recovery.
+- Added persistent task hierarchies, dependency gates, evidence links and bounded replanning with repeated-proposal detection.
+- Improved Chat streaming diagnostics, including hidden reasoning, output limits and tool-only completions. LM Studio Chat can disable reasoning when supported by model metadata.
+- Added command input validation, backend discovery in Diagnostics and persistent blocked command previews. Command execution remains unavailable.
+- Added staged-content Git comparisons when the loose HEAD tree and index are readable.
+
 ## 0.3.0 Alpha · Agent Core
 
 - Added workspace-aware Agent Plan and Act with bounded structured proposals, workspace write policy and per-proposal approval.
