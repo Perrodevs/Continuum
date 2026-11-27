@@ -165,6 +165,11 @@ export default function AgentCore({ session, workspace, config, changed }: {
         <p className="subtle">{preview.kind === "command" ? "Risk · Isolated process execution · individual approval" : "Risk · Workspace modification · individual approval"}</p>
         {preview.kind === "command" && <><pre className="agent-code">{preview.after}</pre><p className="subtle">Review an exact input snapshot and approval in Terminal.</p></>}
         {preview.kind === "directory" && <p className="subtle">Creates one new directory at the displayed workspace-relative path.</p>}
+        {run?.plan?.precision_edits?.filter(edit=>edit.path===preview.path).map(edit=><details key={edit.path}><summary>Precision Editing Inspector · v{edit.version}</summary>
+          <p className="subtle path">Validated source · {edit.expected}</p>
+          {edit.edits.map((instruction,index)=><pre className="agent-code" key={index}>{JSON.stringify(instruction,null,2)}</pre>)}
+          <p className="subtle">Proposal {draft.state} · Last observed hash {draft.observed_hash ?? "Awaiting inspection"}</p>
+        </details>)}
         {preview.diff && <>
           <button className="button self-start" onClick={() => setSplit(!split)}>{split ? "Unified diff" : "Side-by-side diff"}</button>
           {split ? <div className="agent-split"><pre className="agent-code">{preview.before ?? "(new file)"}</pre><pre className="agent-code">{preview.after}</pre></div>

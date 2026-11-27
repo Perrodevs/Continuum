@@ -248,7 +248,8 @@ fn agent_state(db: &Connection, session: i64) -> Result<Option<serde_json::Value
         'requirements',json_extract(a.details,'$.requirements'),'sources',json_extract(a.details,'$.sources'),
         'tasks',json((SELECT json_group_array(json_object('id',id,'title',title,'criterion',criterion,'verified',verified_at IS NOT NULL,
                     'journal',evidence_journal_id)) FROM (SELECT * FROM agent_tasks WHERE run_id=r.id ORDER BY id LIMIT 32))),
-        'operations',json((SELECT json_group_array(json_object('id',id,'path',path,'state',state,'digest',digest,
+        'precision_batches',coalesce(json_array_length(r.plan_json,'$.precision_edits'),0),
+        'operations',json((SELECT json_group_array(json_object('id',id,'path',path,'state',state,'digest',digest,'before_hash',before_hash,'after_hash',after_hash,
                     'command',CASE WHEN kind='command' THEN json(after_text) END))
                     FROM (SELECT * FROM agent_proposals WHERE run_id=r.id ORDER BY id LIMIT 12))),
         'executions',json((SELECT json_group_array(json_object('journal',journal_id,'exit',exit_code,'verified',verified,'state',state))

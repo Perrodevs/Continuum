@@ -78,7 +78,7 @@ export type VerificationReport = {
   }[];
 };
 export type AgentRun = { id:number; session_id:number; workspace_id:number; objective:string; mode:"plan"|"act"; state:string;
-  model:string; provider:string; iteration:number; max_iterations:number; plan:{summary:string;steps:{title:string;criteria:string}[]} | null; error:string|null; checkpoint_id:number|null; can_write:boolean; proposals:AgentProposal[]; change_sets:AgentChangeSet[]; tasks:AgentTask[]; attempts:PlanningAttempt[]; planning_recoverable:boolean; verification: VerificationReport | null };
+  model:string; provider:string; iteration:number; max_iterations:number; plan:{summary:string;precision_edits?:{path:string;expected:string;version:number;edits:Record<string, string|number>[]}[];steps:{title:string;criteria:string}[]} | null; error:string|null; checkpoint_id:number|null; can_write:boolean; proposals:AgentProposal[]; change_sets:AgentChangeSet[]; tasks:AgentTask[]; attempts:PlanningAttempt[]; planning_recoverable:boolean; verification: VerificationReport | null };
 export const api = {
   agentPlan: (session:number, objective:{text:string;max_operations:number;timeout_seconds:number;native_reads:boolean;corrections:number;previous_run:number|null;max_iterations:number},config:ModelConfig) => invoke<number>("agent_plan",{session,objective,config}),
   agentRuns: (session:number)=>invoke<AgentRun[]>("agent_runs",{session}),

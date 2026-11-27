@@ -37,14 +37,27 @@ pub(super) fn review_schema(
     verification_correction: bool,
 ) -> Value {
     let mut contract = schema();
+    if required.files.is_empty() || verification_correction {
+        let actions = contract["properties"]["actions"]["items"]["anyOf"]
+            .as_array_mut()
+            .expect("action schema");
+        actions.retain(|a| {
+            !matches!(
+                a["properties"]["tool"]["enum"][0].as_str(),
+                Some("edit_file" | "apply_patch")
+            )
+        });
+        actions.push(super::precision::schema());
+    }
     if verification_correction || !required.files.is_empty() || !required.commands.is_empty() {
         let actions = contract["properties"]["actions"]["items"]["anyOf"]
             .as_array_mut()
             .expect("action schema");
+
         actions.retain(|action| {
             let tool = action["properties"]["tool"]["enum"][0].as_str();
             if verification_correction {
-                matches!(tool, Some("edit_file" | "apply_patch"))
+                tool == Some("precision_edit")
             } else if !required.files.is_empty() {
                 tool == Some("create_file")
             } else {
@@ -82,9 +95,7 @@ pub(super) fn attach_requirements(
             .filter(|action| !matches!(action, Action::ProposeCommand { .. }));
         let valid = match files.next() {
             Some(Action::CreateFile { path: found, .. }) => !correction && found == path,
-            Some(Action::EditFile { path: found, .. } | Action::ApplyPatch { path: found, .. }) => {
-                correction && found == path
-            }
+            Some(Action::PrecisionEdit { path: found, .. }) => correction && found == path,
             _ => false,
         };
         if !valid || files.next().is_some() {
@@ -302,17 +313,21 @@ mod correction_tests {
         let actions = schema["properties"]["actions"]["items"]["anyOf"]
             .as_array()
             .unwrap();
-        assert_eq!(actions.len(), 2);
+        assert_eq!(actions.len(), 1);
         assert!(actions
             .iter()
             .all(|action| action["properties"]["path"]["enum"][0] == "tests/check.test.mts"));
         assert!(actions
             .iter()
             .all(|action| action["properties"]["tool"]["enum"][0] != "create_file"));
-        let mut edits = vec![Action::EditFile {
+        let mut edits = vec![Action::PrecisionEdit {
             path: "tests/check.test.mts".into(),
-            find: "a".into(),
-            replace: "b".into(),
+            expected: crate::integrity::digest("a"),
+            version: 1,
+            edits: vec![super::super::precision::Edit::ReplaceExact {
+                anchor: "a".into(),
+                text: "b".into(),
+            }],
             reason: "Correct failed check".into(),
         }];
         assert!(attach_requirements(&required, &mut edits, false).is_err());
