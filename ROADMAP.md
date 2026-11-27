@@ -78,8 +78,12 @@ Hash-bound corrections and targeted declaration inspection. The next planned mil
 
 Project Genesis — Final Validation will exercise every mandatory release function through the native application. Each criterion requires retained evidence, bounded correction cycles and regression testing before 1.0. This phase is planned.
 
-## After 0.4.5
+## 0.5.0 Alpha · Developer Tools & MCP
 
-0.5.0 Alpha · Developer Tools & MCP remains planned: Plugin Manager, MCP integration, manual @mentions, automatic intent-based tool selection, bounded tool discovery, per-tool permissions and an activity inspector. Project Genesis — Final Validation remains planned for 0.9.1.
+Implemented local Streamable HTTP discovery and individually reviewed calls, a reference fixture, Plugin Manager, @mentions, intent ranking and a persistent Tool Inspector. Third-party stdio and authenticated remote integrations require additional isolation and credential work. [Tool validation](docs/TOOL_INTELLIGENCE_VALIDATION.md)
 
-Genesis 008 closes the focused 0.4.x validation series. 0.5.0 Alpha remains Developer Tools & MCP. Planned model routing for 0.6.0 will compare general-purpose, coding-specialized and reasoning-specialized models and account for capabilities and loading cost. Project Genesis — Final Validation remains scheduled for 0.9.1.
+## 0.6.0 · Advanced Intelligence
+
+Planned work includes Model Routing across general-purpose, coding-specialized and reasoning-specialized models, capability-aware selection, resource-aware loading, specialized subagents, bounded Goal Mode and multi-agent orchestration. Compare local models in a fixed supervised workflow before expanding permissions or autonomy.
+
+Project Genesis remains paused. Reserve Genesis 009 for future controlled validation and Project Genesis — Final Validation for 0.9.1 Security & Stability.

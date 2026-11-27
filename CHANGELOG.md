@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0 Alpha · Developer Tools & MCP
+
+- Added a unified registry, scoped intent ranking, @mention autocomplete, exact approval review, Plugin Manager and Tool Inspector.
+- Added bounded local Streamable HTTP tool discovery and invocation with a bundled reference fixture. Third-party stdio, remote OAuth and official account integrations remain unavailable.
+- Added schema 011 for redacted selection and invocation evidence. Restart expires pending proposals and retains uncertain outcomes for review without replay.
+
+
 ## 0.4.5 Alpha · Adaptive Correction Engine
 
 Focused validation adds offline declaration discovery, source-bound correction anchors, stage-aware output budgeting, provider finish/usage telemetry, and evidence-bound negative mutation reviews. Genesis 008 A and B both failed acceptance. The application and schema versions remain 0.4.5 and 010.

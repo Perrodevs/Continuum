@@ -1,6 +1,6 @@
 # Project state · Continuum
 
-Current version: 0.4.5 Alpha · Adaptive Correction Engine. Tagline: Persistent Intelligence. Developer: PoshoDEV. See the current milestone at the end of this log.
+Current version: 0.5.0 Alpha · Developer Tools & MCP. Tagline: Persistent Intelligence. Developer: PoshoDEV. See the current milestone at the end of this log.
 
 ## Previous milestone · 0.2.0
 
@@ -253,3 +253,15 @@ Delivery checks: 90 Rust tests and seven frontend tests passed. Nine opt-in real
 Implementation PARTIAL, Genesis 008 FAILED (both tasks). Private feature/adaptive-correction synchronized at f32634725313adf08067f796d4c4fe473bdd8d69. New work remains on local feature/focused-intelligence-validation. Version and SQLite schema remain 0.4.5 Alpha / 010. The separate experimental clone preserves all evidence outside the product repository. See docs/genesis/EXPERIMENT_008.md for the nine native planning records and docs/CONTEXT_INTELLIGENCE.md for supported scope.
 
 The native compiler reproduced TS2345. Corrections reached the model but failed unique-anchor validation. The second objective detected missing declarations and a human rejected a declaration-only file. Neither gained independent sign-off. Restart recovered both histories without replay. Additional regression covers hash-bound, single-line correction schemas, usage after a length signal, persisted negative mutation reviews and VM-only mutation replay. The final constrained-anchor schema was not tried against Qwen after the allotted corrections expired. Preserve this limitation for the next controlled model comparison. Proceed to Developer Tools & MCP with existing verification and approval gates.
+
+
+## 0.5.0 Alpha · Developer Tools & MCP
+
+The 0.4.5 baseline was confirmed on the private `feature/focused-intelligence-validation` branch at `677bafa`. Native tool development remains on `feature/developer-tools-mcp`.
+
+Tool discovery, Plugin Manager, approval-backed Tool Inspector, direct loopback MCP, opt-in model-assisted workspace reads and persisted evidence are implemented. Schema 011 extends the existing journal. Third-party stdio, remote auth, resources, prompts, catalog notifications and a production account integration remain open. Genesis 001–008 are historical evidence and further experiments are paused.
+
+See [validation evidence](docs/TOOL_INTELLIGENCE_VALIDATION.md), [MCP transport](docs/MCP_INTEGRATION.md) and [technical debt](docs/TECHNICAL_DEBT.md) for verification, limits and continuation scope.
+
+
+The native validation profile used Qwen3.5 9B at 8,192 tokens to verify the natural-language reference recommendation and keyboard-selected explicit tool. The read and controlled mutation each used a separate approval and their history survived restart. The private branch is verified at the 0.4.5 reference, and the 0.5.0 commits remain local. Completion is partial within the transport, authentication and routing limitations documented above.

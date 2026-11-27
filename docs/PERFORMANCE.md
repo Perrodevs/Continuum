@@ -101,3 +101,12 @@ On the local Apple Silicon host, the repeated offline Genesis 004 fixture took 1
 ## Focused validation · Genesis 008
 
 A recorded 57.604 s of planning across nine provider requests. B recorded 68.112 s across seven. A used 2,048 tokens of initial output reserve and 3,072 for corrections within the same 8,192-token model context. The declaration observation cost 214 estimated tokens per native attempt. One controlled verification regression reconstructed failed evidence in 1.107 ms; passing evidence took 0.797 ms. The ten offline VM scenarios completed in 131.37 s. The separate archived-test mutation replay discovered five tests per variant in 11.10 s overall. Individual run times, usage and limitations are in docs/genesis/EXPERIMENT_008.md.
+
+
+## 0.5.0 · Tool Intelligence Validation 001
+
+Apple Silicon macOS, separate native profile, Qwen3.5 9B, LM Studio, 8,192-token context. The bundled reference discovered 3 tools in 4 ms. Natural-language reference selection took 127 µs and explicit selection took 55 µs. Both reference invocations finished below the inspector's 1 ms resolution. These are single observations, not startup or remote network benchmarks.
+
+The selector reads compact metadata. The inspector estimated 21 tokens for the read schema and 46 for the mutation schema. Both schemas and response bodies stayed outside the model inputs. Local prompt estimates were 65 and 229 tokens for the respective Chat turns. LM Studio reported input/output totals of 28/39 and 98/459 tokens. Those counts describe the conversation turns, including their accumulated history. They are not tool overhead measurements.
+
+The existing regression VM suite completed 10 scenarios in 126.30 s. The macOS release bundle measured approximately 31 MiB. Incremental startup, registry resident memory, HTTP latency percentiles, and reconstruction time were not isolated in this run.

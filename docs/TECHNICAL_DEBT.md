@@ -1,0 +1,15 @@
+# Technical debt
+
+## Agent intelligence and verification
+
+Genesis 001–008 remain historical evidence. The final attempt in [Genesis 008](genesis/EXPERIMENT_008.md) did not verify an end-to-end Qwen surgical correction. Exact replacement anchors, executable behavioral test generation, mutation coverage and declared module dependencies remain open. TypeScript preflight is effective for tested offline shapes and does not generalize to arbitrary resolution and compiler configurations.
+
+Keep Genesis paused. Reserve Genesis 009 for a controlled comparison of the same tasks, reviewed snapshots, context budget, isolated verification and independent evaluator against a coding-specialized model. No model-routing changes are part of 0.5.0.
+
+## Tool ecosystem
+
+- Add a verified isolation/packaging boundary before enabling third-party stdio processes.
+- Implement and test OAuth with secure OS credential storage before accepting authenticated remote MCP endpoints.
+- Extend MCP pagination, catalog notifications, resources, prompts and supported transport extensions.
+- Improve ambiguity handling and assess model-assisted ranking without sending confidential tool arguments or enabling arbitrary external invocation.
+- Consider checkpointed output references only with deliberate retention and data-redaction policy. Current tool evidence retains status and size, while raw output is ephemeral.

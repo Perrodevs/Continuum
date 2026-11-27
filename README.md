@@ -2,7 +2,7 @@
 
 # Continuum
 
-**Persistent Intelligence** · PoshoDEV · **0.4.5 Alpha · Adaptive Correction Engine**
+**Persistent Intelligence** · PoshoDEV · **0.5.0 Alpha · Developer Tools & MCP**
 
 AutoCompact keeps long Chat and Agent sessions usable by rebuilding a bounded context from versioned snapshots and original records. Agent snapshots retain explicit requirements and execution evidence for inspection. Genesis 003 verified one supervised contribution with Qwen3.5 9B at 8,192 tokens. Continuum supplied context, validation, and the approval workflow, while the model generated the test. [AutoCompact](docs/AUTO_COMPACT.md) · [Genesis 003](docs/genesis/EXPERIMENT_003.md)
 
@@ -22,9 +22,10 @@ Focused validation adds local Node declaration discovery and measured output res
 | Chat | Streaming, cancellation, regeneration, persistent conversations and local model selection. |
 | Agent | Scoped workspace inspection, source excerpts, persistent planning, diff review, individually approved changes and task evidence. |
 | Execution | Offline Alpine ARM64 through Apple Virtualization.framework. Python, JavaScript and TypeScript command profiles validate the exact approved command and selected inputs. |
+| Integrations | Plugin Manager, connected local Streamable HTTP MCP tools, @mentions, exact approvals and tool history. |
 | Persistence | SQLite, project-scoped memory, full-text search, checkpoints, recovery review and verified backup restoration. |
 
-Structured planning is still experimental. Models can return incorrect changes or fail validation. The supervisor must review each proposal and its actual results. Remote providers, broad tool integrations and Rust guest execution are planned.
+Structured planning is still experimental. Models can return incorrect changes or fail validation. The supervisor must review each proposal and its actual results. Remote authenticated MCP, arbitrary stdio servers and Rust guest execution are unavailable.
 
 ## Architecture
 
@@ -33,12 +34,21 @@ flowchart LR
     UI["Tauri + React desktop"] --> Host["Rust coordinator"]
     Host --> Model["Local model provider"]
     Host --> DB["SQLite memory, plans and journal"]
+    Host --> Registry["Tool registry and exact review"]
+    Registry --> MCP["Loopback MCP or bundled reference"]
+    Registry --> DB
     Host --> Review["Workspace and approval policy"]
     Review --> Guest["Offline ARM64 guest"]
     Guest --> DB
 ```
 
 The model suggests changes. The host validates scope, binds each approval to exact inputs, and records execution evidence. The guest receives a disposable input copy with networking disabled. Restart keeps the journal and routes uncertain effects to review. [Architecture](ARCHITECTURE.md) · [Security](docs/SECURITY.md) · [Planning reliability](docs/PLANNING_RELIABILITY.md)
+
+## Developer tools and MCP
+
+Open **Plugin Manager** to connect the bundled reference or an already-running local MCP server such as `http://127.0.0.1:8765/mcp`. Use `@` in the Chat or Agent composer to prioritize an available tool. Straightforward workspace and memory requests are ranked without a mention. Review and approve the exact arguments in **Tool Inspector** before invocation. External output is displayed as inert text and never becomes a model instruction. [Setup](docs/PLUGIN_MANAGER.md) · [Tool lifecycle diagram](docs/TOOL_ARCHITECTURE.md) · [MCP compatibility](docs/MCP_INTEGRATION.md) · [Tool security](docs/TOOL_SECURITY.md)
+
+![Plugin Manager connected to Continuum Reference in the native validation profile](docs/images/tool-validation-001.jpg)
 
 ## Develop on macOS
 
