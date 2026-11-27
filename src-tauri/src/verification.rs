@@ -94,6 +94,38 @@ impl Report {
             .all(|check| !check.required || check.status == "passed")
     }
 
+    /// Resolve diagnostic locations only against the exact approved guest manifest.
+    pub(crate) fn diagnostic_records(&self) -> Vec<serde_json::Value> {
+        let mut records = Vec::new();
+        let mut seen = std::collections::HashSet::new();
+        for check in self
+            .checks
+            .iter()
+            .filter(|c| c.required && c.status == "failed")
+        {
+            let Some(ev) = &check.evidence else { continue };
+            for line in &check.diagnostics {
+                let location=line.split_once("): error TS").and_then(|(prefix,tail)|{
+                    let (path,coords)=prefix.rsplit_once('(')?;
+                    let (row,col)=coords.split_once(',')?;
+                    let (code,_)=tail.split_once(':')?;
+                    let file=ev.receipt.as_ref()?.manifest.files.iter().find(|f|f.path==path)?;
+                    Some(serde_json::json!({"file":file.path,"sha256":file.sha256,"line":row.parse::<u32>().ok()?,"column":col.parse::<u32>().ok()?,"code":format!("TS{code}")}))
+                });
+                if location.is_none() && !line.contains("Error") && !line.contains("ERR_") {
+                    continue;
+                }
+                let id = digest(format!("{}|{}", ev.id, line));
+                if seen.insert(id.clone()) {
+                    records.push(serde_json::json!({"id":id,"execution":ev.id,"command":check.command,"location":location,"observed":line}));
+                    if records.len() == 8 {
+                        return records;
+                    }
+                }
+            }
+        }
+        records
+    }
     /// Compiler output is untrusted. Admit at most four diagnostics and preserve their locations.
     pub fn correction_context(&self) -> Vec<serde_json::Value> {
         let mut seen = std::collections::HashSet::new();

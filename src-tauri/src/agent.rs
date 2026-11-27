@@ -1,8 +1,10 @@
+pub(crate) mod adaptive;
 pub mod changes;
 mod contract;
 mod declarations;
 mod planning;
 mod precision;
+mod preflight;
 pub(crate) mod requirements;
 
 use crate::{
@@ -91,6 +93,8 @@ pub struct Run {
     pub state: String,
     pub model: String,
     pub provider: String,
+    pub diagnostics: Vec<Value>,
+    pub retry_usage: adaptive::Usage,
     pub iteration: u8,
     pub max_iterations: u8,
     pub plan: Option<Value>,
@@ -418,6 +422,8 @@ pub fn list(db: &Database, session: i64) -> Result<Vec<Run>> {
                 error: r.get(9)?,
                 checkpoint_id: r.get(10)?,
                 can_write: r.get(11)?,
+                diagnostics: Vec::new(),
+                retry_usage: Default::default(),
                 iteration: r.get(12)?,
                 max_iterations: r.get(13)?,
                 proposals: Vec::new(),
@@ -432,6 +438,7 @@ pub fn list(db: &Database, session: i64) -> Result<Vec<Run>> {
     let mut runs = rows.collect::<rusqlite::Result<Vec<_>>>().map_err(sql)?;
     let latest = runs.first().map(|run| run.id);
     for run in &mut runs {
+        run.retry_usage = adaptive::usage(&db, run.id)?;
         run.attempts = planning::attempts(&db, run.id)?;
         run.planning_recoverable = Some(run.id) == latest
             && run.iteration < run.max_iterations
@@ -473,6 +480,7 @@ pub fn list(db: &Database, session: i64) -> Result<Vec<Run>> {
             for task in &mut run.tasks {
                 task.verification_status = Some(report.status);
             }
+            run.diagnostics = report.diagnostic_records();
             run.verification = Some(report);
         }
     }
@@ -516,7 +524,7 @@ fn default_corrections() -> u8 {
 }
 
 fn default_iterations() -> u8 {
-    4
+    6
 }
 
 fn planning_feedback(error: &str) -> Option<&'static str> {
@@ -608,6 +616,11 @@ pub async fn plan(
             run,
             if token.is_cancelled() || changed == 0 {
                 "cancelled"
+            } else if error.contains("provider")
+                || error.contains("Provider")
+                || error.contains("configured time limit")
+            {
+                "infrastructure_failed"
             } else {
                 "failed"
             },
@@ -656,6 +669,7 @@ fn begin(
     if live && !resume_interrupted {
         return Err("Finish, cancel, or replan the active objective first.".into());
     }
+    let mut retry = "initial";
     let (iteration, max_iterations) = if let Some(previous) = objective.previous_run {
         let (last, cap): (u8, u8) = tx.query_row("SELECT iteration,max_iterations FROM agent_runs WHERE id=?1 AND session_id=?2 AND workspace_id=?3 AND root_identity=?4
             AND state IN ('completed','failed','cancelled','interrupted') AND id=(SELECT max(id) FROM agent_runs WHERE session_id=?2)
@@ -665,6 +679,26 @@ fn begin(
             .map_err(|_|"Review unresolved operations and use the latest plan before continuing.")?;
         if last >= cap {
             return Err("This objective reached its planning iteration limit.".into());
+        }
+        let diagnostic = crate::verification::correction_base(&tx, Some(previous))?.is_some();
+        let error: Option<String> = tx
+            .query_row(
+                "SELECT error FROM agent_runs WHERE id=?1",
+                [previous],
+                |r| r.get(0),
+            )
+            .map_err(sql)?;
+        retry = if diagnostic {
+            "diagnostic"
+        } else {
+            adaptive::classify(error.as_deref().unwrap_or_default())
+        };
+        let usage = adaptive::usage(&tx, previous)?;
+        usage.admit(retry)?;
+        if cap >= 4 && !diagnostic && last + 1 == cap {
+            return Err(
+                "The final iteration is reserved for actual verification diagnostics.".into(),
+            );
         }
         (last + 1, cap)
     } else {
@@ -693,6 +727,12 @@ fn begin(
             ..Default::default()
         },
     )?;
+    adaptive::mark(&tx, run, 1, retry)?;
+    if objective.previous_run.is_none() {
+        let limits =
+            serde_json::to_string(&adaptive::Limits::configured()?).map_err(|e| e.to_string())?;
+        tx.execute("UPDATE planning_attempts SET details=json_set(details,'$.limits',json(?2)) WHERE run_id=?1 AND attempt=1", params![run, limits]).map_err(sql)?;
+    }
     tx.commit().map_err(sql)?;
     Ok((run, op, workspace))
 }
@@ -840,6 +880,7 @@ async fn generate_plan(
             inspection.budget = Some(inspection_budget);
             {
                 let conn = db.lock()?;
+                adaptive::usage(&conn, run)?.request(verification_correction)?;
                 planning::update(&conn, run, 1, "source_retrieval", &inspection)?;
             }
             details.provider_requests += 1;
@@ -860,7 +901,8 @@ async fn generate_plan(
     let base_history = history;
     let base_budget = budget;
     let dispatches_before_generation = details.provider_requests;
-    let mut correction = None;
+    let mut correction: Option<String> = None;
+    let mut retry_kind = "initial";
     let mut rejected_hash = None;
     let mut repair: Option<precision::Repair> = None;
     let mut constrained = config.provider != crate::provider::ProviderKind::Compatible;
@@ -882,7 +924,7 @@ async fn generate_plan(
             let feedback = repair
                 .as_ref()
                 .map(precision::Repair::hint)
-                .unwrap_or_else(|| String::from(feedback));
+                .unwrap_or(feedback);
             let message = json!({"role":"user","content":feedback});
             budget.charge("correction", counter.count(&message.to_string()));
             history
@@ -906,8 +948,12 @@ async fn generate_plan(
         details.budget = Some(budget);
         {
             let conn = db.lock()?;
+            let usage = adaptive::usage(&conn, run)?;
+            usage.request(verification_correction)?;
             if number > 1 {
+                usage.admit(retry_kind)?;
                 planning::start(&conn, run, number, &details)?;
+                adaptive::mark(&conn, run, number, retry_kind)?;
             }
             details.provider_requests += 1;
             planning::update(&conn, run, number, "plan_generation", &details)?;
@@ -962,11 +1008,15 @@ async fn generate_plan(
         match result {
             Ok(()) => return Ok(()),
             Err(error) => {
-                let Some(feedback) =
-                    planning_feedback(&error).filter(|_| number <= objective.corrections)
-                else {
+                let feedback = if error.starts_with("Source preflight") {
+                    Some(error.clone())
+                } else {
+                    planning_feedback(&error).map(str::to_owned)
+                };
+                let Some(feedback) = feedback.filter(|_| number <= objective.corrections) else {
                     return Err(error);
                 };
+                retry_kind = adaptive::classify(&error);
                 correction = Some(feedback);
                 if error == "Provider rejected the structured output format." {
                     constrained = false;
@@ -1237,7 +1287,24 @@ fn prompt(
         }
     };
     if let Some(base) = crate::verification::correction_base(&connection, objective.previous_run)? {
-        let diagnostics = crate::verification::report(&connection, base)?.correction_context();
+        let report = crate::verification::report(&connection, base)?;
+        let diagnostics = report.correction_context();
+        for record in report.diagnostic_records().into_iter().take(3) {
+            let loc = &record["location"];
+            if let (Some(file), Some(hash), Some(row)) = (
+                loc["file"].as_str(),
+                loc["sha256"].as_str(),
+                loc["line"].as_u64(),
+            ) {
+                if let Some(text) = fs::text(&access.dir, file)?.filter(|text| digest(text) == hash)
+                {
+                    if let Some(line) = text.lines().nth((row as usize).saturating_sub(1)) {
+                        let excerpt: String = line.chars().take(160).collect();
+                        add(budget,&mut context,"diagnostic_source",format!("\nUntrusted verified input line {row} in {file:?}, SHA-256 {hash}: {excerpt:?}"),320);
+                    }
+                }
+            }
+        }
         add(budget, &mut context, "verification",
             "\nCorrect only the existing reviewed file. Use precision_edit version 1 with the observed SHA-256 and unique literal anchors. All edits use the same original text. Line ranges are inclusive and anchors include line endings. Keep test cases, exact commands, and strict checking.".into(), 520);
         for diagnostic in diagnostics {
@@ -1247,6 +1314,24 @@ fn prompt(
                 "verification",
                 format!("\nUntrusted check diagnostic: {diagnostic}"),
                 520,
+            );
+        }
+    }
+    if let Some(prior) = objective.previous_run {
+        let last: Option<String> = connection
+            .query_row(
+                "SELECT error FROM agent_runs WHERE id=?1 AND workspace_id=?2",
+                params![prior, workspace],
+                |row| row.get(0),
+            )
+            .map_err(sql)?;
+        if let Some(error) = last.filter(|e| e.starts_with("Source preflight")) {
+            add(
+                budget,
+                &mut context,
+                "preflight",
+                format!("\nUntrusted previous source check: {:?}", error),
+                220,
             );
         }
     }
@@ -1271,6 +1356,31 @@ fn prompt(
     let (sources, stale) = planning::retrieve(&access.dir, &objective.text, &index, &previous)?;
     details.stale_sources = stale;
     for mut part in sources {
+        if let Some(target) = details.requirements.as_ref().and_then(|r| r.files.first()) {
+            if target != &part.source.path && objective.text.contains(&part.source.path) {
+                let from: Vec<_> = target.split('/').collect();
+                let to: Vec<_> = part.source.path.split('/').collect();
+                let common = from[..from.len() - 1]
+                    .iter()
+                    .zip(&to)
+                    .take_while(|(a, b)| a == b)
+                    .count();
+                let up = from.len() - 1 - common;
+                let prefix = if up == 0 {
+                    "./".into()
+                } else {
+                    "../".repeat(up)
+                };
+                let relative = format!("{prefix}{}", to[common..].join("/"));
+                add(
+                    budget,
+                    &mut context,
+                    "paths",
+                    format!("\nObserved source path from proposed file {target:?}: {relative:?}"),
+                    180,
+                );
+            }
+        }
         if objective.text.contains(&part.source.path) {
             if let Some(text) = fs::text(&access.dir, &part.source.path)? {
                 if digest(&text) != part.source.sha256 {
@@ -1680,6 +1790,19 @@ fn commit_plan(db: &Database, run: i64, operation: &str, raw: &str) -> Result<()
             return Err("Verification corrections require versioned precision edits.".into());
         }
         let item = change(&access, action)?;
+        if item.kind == "file"
+            && required.commands.iter().any(|cmd| {
+                cmd.executable == "tsc"
+                    && cmd.args.last() == Some(&item.path)
+                    && cmd.args.iter().any(|arg| arg == "nodenext")
+            })
+        {
+            preflight::validate(
+                &access.dir,
+                &item.path,
+                item.after.as_deref().unwrap_or_default(),
+            )?;
+        }
         if let Some(base) = correction.filter(|_| item.kind != "command") {
             let reviewed: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM agent_proposals WHERE run_id=?1 AND kind='file' AND state='applied' AND path=?2 AND observed_hash=?3)",
                 params![base,item.path,item.before.as_deref().map(digest)], |r| r.get(0)).map_err(sql)?;
@@ -3288,6 +3411,33 @@ mod tests {
         assert_eq!(after.limits, revised);
         assert!(after.snapshot.is_none());
         assert_eq!(after.verification, "guest_unverified");
+    }
+
+    #[test]
+    fn adaptive_counters_survive_compaction_and_restart() {
+        let f = fixture();
+        let run = group_fixture(&f);
+        {
+            let db = f.db.lock().unwrap();
+            adaptive::mark(&db, run.id, 1, "preflight").unwrap();
+            planning::start(&db, run.id, 2, &planning::Details::default()).unwrap();
+            adaptive::mark(&db, run.id, 2, "schema").unwrap();
+            let details = planning::Details {
+                provider_requests: 1,
+                ..Default::default()
+            };
+            planning::update(&db, run.id, 2, "plan_generation", &details).unwrap();
+            crate::compaction::manual(&db, f.session).unwrap();
+        }
+        drop(f.db);
+        let reopened = Database::open(&f.path).unwrap();
+        let report = list(&reopened, f.session).unwrap().remove(0).retry_usage;
+        assert_eq!(
+            (report.preflight, report.schema, report.diagnostic),
+            (1, 1, 0)
+        );
+        assert!(report.requests >= 1);
+        assert!(report.admit("diagnostic").is_ok());
     }
 
     #[test]

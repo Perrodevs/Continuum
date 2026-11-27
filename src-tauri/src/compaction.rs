@@ -263,6 +263,7 @@ fn agent_state(db: &Connection, session: i64) -> Result<Option<serde_json::Value
         return Ok(None);
     };
     if let Some(run) = value["run"].as_i64() {
+        value["retry_usage"] = serde_json::json!(crate::agent::adaptive::usage(db, run)?);
         value["verification"] = crate::verification::snapshot_refs(db, run)?;
     }
     Ok(Some(value))

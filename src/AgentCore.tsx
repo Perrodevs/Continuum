@@ -22,7 +22,7 @@ export default function AgentCore({ session, workspace, config, changed }: {
   const [split, setSplit] = useState(false);
   const [grantConfirm, setGrantConfirm] = useState(false);
   const [savedConfirm, setSavedConfirm] = useState<number | null>(null);
-  const [iterations, setIterations] = useState(4);
+  const [iterations, setIterations] = useState(6);
   const [previousRun, setPreviousRun] = useState<number | null>(null);
   const [nativeReads, setNativeReads] = useState(false);
   const [corrections, setCorrections] = useState(1);
@@ -157,7 +157,7 @@ export default function AgentCore({ session, workspace, config, changed }: {
         </article>)}
       </div>}
       {run && <ChangeSets key={`changes-${run.id}`} run={run} busy={busy} canApprove={!!canApprove} perform={perform} />}
-      {run?.verification && <VerificationInspector key={run.id} run={run} busy={busy} perform={perform} />}
+      {run?.verification && <VerificationInspector key={`verification-${run.id}`} run={run} busy={busy} perform={perform} />}
       {run && <TaskGraph key={`tasks-${run.id}`} run={run} busy={busy} perform={perform} />}
       {preview && draft && <div className="card stack">
         <div className="toolbar" ref={previewHeading} tabIndex={-1}><strong>Operation #{preview.id} · {preview.path}</strong><button className="button" onClick={() => setPreview(null)}>Close preview</button></div>
@@ -214,7 +214,7 @@ export default function AgentCore({ session, workspace, config, changed }: {
         </div>
         {toolOutput && <pre className="agent-code">{toolOutput}</pre>}
       </details>
-      <TerminalPanel key={session} proposals={run?.proposals ?? []} session={session} act={run?.mode === "act"} workspace={workspace} />
+      <TerminalPanel key={`terminal-${session}`} proposals={run?.proposals ?? []} session={session} act={run?.mode === "act"} workspace={workspace} />
       {!!historic.length && <details><summary>Previous objectives</summary>{historic.map((item) =>
         <div key={item.id}><p className="subtle">#{item.id} · {item.state} · {item.objective}</p><PlanningAttempts run={item} /></div>)}</details>}
     </div>
@@ -225,6 +225,7 @@ function PlanningAttempts({run, read}: {run:AgentRun; read?:(source:SourceRef)=>
   if (!run.attempts.length) return null;
   return <details>
     <summary>Planning attempts ({run.attempts.length})</summary>
+    <details><summary>Adaptive correction · {run.state}</summary><p className="subtle">Planning {run.retry_usage.planning}/{run.retry_usage.limits.planning} · Schema repairs {run.retry_usage.schema}/{run.retry_usage.limits.schema} · Preflight {run.retry_usage.preflight}/{run.retry_usage.limits.substantive-1} · Diagnostic {run.retry_usage.diagnostic} · Substantive {run.retry_usage.preflight+run.retry_usage.diagnostic}/{run.retry_usage.limits.substantive} · Model requests {run.retry_usage.requests}/{run.retry_usage.limits.requests}</p><p className="subtle">The last substantive correction is reserved for failed verification.</p></details>
     {run.attempts.map(({number, request_id, stage, duration_ms, error, details}) => {
       const budget = details.budget;
       return <details className="card" key={request_id}>

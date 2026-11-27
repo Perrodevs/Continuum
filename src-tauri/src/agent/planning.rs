@@ -250,7 +250,7 @@ fn encode(details: &Details) -> Result<String> {
 }
 
 pub fn update(db: &Connection, run: i64, number: u8, stage: &str, details: &Details) -> Result<()> {
-    db.execute("UPDATE planning_attempts SET stage=?3,details=?4 WHERE run_id=?1 AND attempt=?2 AND duration_ms IS NULL",
+    db.execute("UPDATE planning_attempts SET stage=?3,details=json_set(?4,'$.retry',json_extract(details,'$.retry'),'$.limits',json_extract(details,'$.limits')) WHERE run_id=?1 AND attempt=?2 AND duration_ms IS NULL",
         params![run,number,stage,encode(details)?]).map_err(sql)?;
     Ok(())
 }

@@ -1,0 +1,198 @@
+//! Static inspection of explicit TypeScript imports for the fixed offline NodeNext profile.
+use crate::{agent_workspace as fs, db::Result};
+use cap_std::fs::Dir;
+use std::path::{Component, Path, PathBuf};
+use tree_sitter::{Node, Parser};
+
+fn relative(target: &str, spec: &str) -> Result<String> {
+    let mut path = PathBuf::from(target)
+        .parent()
+        .unwrap_or(Path::new(""))
+        .to_owned();
+    for part in Path::new(spec).components() {
+        match part {
+            Component::CurDir => {}
+            Component::ParentDir if path.pop() => {}
+            Component::Normal(name) => path.push(name),
+            _ => return Err("Source preflight: reference leaves the approved workspace.".into()),
+        }
+    }
+    let path = path.to_str().ok_or("Unsupported source path.")?;
+    fs::validate_path(path)?;
+    Ok(path.to_owned())
+}
+fn parser() -> Result<Parser> {
+    let mut p = Parser::new();
+    p.set_language(&tree_sitter_typescript::LANGUAGE_TYPESCRIPT.into())
+        .map_err(|_| "TypeScript parser unavailable.")?;
+    Ok(p)
+}
+
+fn has_export(source: &str, wanted: &str) -> Option<bool> {
+    let tree = parser().ok()?.parse(source, None)?;
+    let root = tree.root_node();
+    if root.has_error() {
+        return None;
+    }
+    let mut cur = root.walk();
+    let mut unknown = false;
+    for n in root
+        .named_children(&mut cur)
+        .filter(|n| n.kind() == "export_statement")
+    {
+        let mut tokens = n.walk();
+        if n.children(&mut tokens)
+            .any(|child| child.kind() == "default")
+        {
+            continue;
+        }
+        if let Some(d) = n.child_by_field_name("declaration") {
+            if d.child_by_field_name("name")
+                .is_some_and(|name| &source[name.byte_range()] == wanted)
+            {
+                return Some(true);
+            }
+            if d.kind() == "lexical_declaration" {
+                let mut c = d.walk();
+                for var in d.named_children(&mut c) {
+                    if let Some(name) = var.child_by_field_name("name") {
+                        if name.kind() != "identifier" {
+                            unknown = true
+                        }
+                        if &source[name.byte_range()] == wanted {
+                            return Some(true);
+                        }
+                    }
+                }
+            }
+        } else {
+            unknown = true;
+        }
+    }
+    (!unknown).then_some(false)
+}
+
+fn named_imports<'a>(n: Node<'a>, source: &'a str, names: &mut Vec<&'a str>) {
+    if n.kind() == "import_specifier" {
+        if let Some(name) = n.child_by_field_name("name") {
+            names.push(&source[name.byte_range()]);
+        }
+        return;
+    }
+    let mut c = n.walk();
+    for child in n.named_children(&mut c) {
+        named_imports(child, source, names);
+    }
+}
+
+pub(super) fn validate(dir: &Dir, target: &str, source: &str) -> Result<()> {
+    let tree = parser()?
+        .parse(source, None)
+        .ok_or("Cannot inspect TypeScript source.")?;
+    let root = tree.root_node();
+    let mut c = root.walk();
+    let mut references = 0;
+    for n in root.named_children(&mut c) {
+        let raw = &source[n.byte_range()];
+        let reference = n.kind() == "comment";
+        let spec = if reference {
+            let Some(t) = raw
+                .strip_prefix("///")
+                .and_then(|t| t.trim_start().strip_prefix("<reference"))
+                .and_then(|t| t.trim_start().strip_prefix("path"))
+                .and_then(|t| t.trim_start().strip_prefix('='))
+            else {
+                continue;
+            };
+            let t = t.trim_start();
+            let Some(q) = t.chars().next().filter(|c| matches!(c, '\'' | '"')) else {
+                continue;
+            };
+            let Some((value, _)) = t[1..].split_once(q) else {
+                continue;
+            };
+            value
+        } else if n.kind() == "import_statement" {
+            let Some(s) = n.child_by_field_name("source") else {
+                continue;
+            };
+            let value = &source[s.byte_range()];
+            value.trim_matches(['\'', '"'])
+        } else {
+            continue;
+        };
+        if spec.len() > 240 || spec.contains(['\\', '\0']) || fs::sensitive(spec) {
+            return Err("Source preflight: unsupported module specifier.".into());
+        }
+        if !reference && !spec.starts_with("./") && !spec.starts_with("../") {
+            if spec.starts_with("node:") {
+                continue;
+            }
+            return Err(format!("Source preflight at line {}: bare module {spec:?} is outside the fixed offline Node profile. Inspect the module relative to the proposed file.",n.start_position().row+1));
+        }
+        references += 1;
+        if references > 24 {
+            return Err(
+                "Source preflight: too many local module references for one candidate.".into(),
+            );
+        }
+        let resolved = relative(target, spec)?;
+        if !reference
+            && !matches!(
+                Path::new(&resolved).extension().and_then(|s| s.to_str()),
+                Some("ts" | "mts" | "cts" | "js" | "mjs" | "cjs")
+            )
+        {
+            return Err(format!("Source preflight at line {}: an explicit runtime extension is required for this import.",n.start_position().row+1));
+        }
+        let mut names = Vec::new();
+        if !reference {
+            named_imports(n, source, &mut names);
+        }
+        let dep=fs::text(dir,&resolved).ok().flatten().ok_or_else(||format!("Source preflight at line {}: reference {spec:?} cannot be read relative to {target:?}. Inspect the original directory and filename.",n.start_position().row+1))?;
+        if names.len() > 24 {
+            return Err("Source preflight: too many named imports in one clause.".into());
+        }
+        for name in names {
+            if has_export(&dep, name) == Some(false) {
+                return Err(format!("Source preflight at line {}: {name:?} is not directly exported by {resolved:?}. Inspect its public declarations.",n.start_position().row+1));
+            }
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn default_function_name_is_not_a_named_export() {
+        assert_eq!(
+            has_export("export default function internal() {}", "internal"),
+            Some(false)
+        );
+    }
+    #[test]
+    fn checks_real_module_from_nested_destination() {
+        let t = tempfile::tempdir().unwrap();
+        let root = Dir::open_ambient_dir(t.path(), cap_std::ambient_authority()).unwrap();
+        root.create_dir("src").unwrap();
+        root.create_dir("tests").unwrap();
+        root.write(
+            "src/module.ts",
+            "const privateName = 1; export function publicName() {}",
+        )
+        .unwrap();
+        root.write("tests/node.d.ts", "declare module 'node:test' {}")
+            .unwrap();
+        for code in [
+            "/// <reference path='tests/node.d.ts' />",
+            "import {publicName} from 'src/module';",
+            "import {privateName} from '../src/module.ts';",
+            "import '../outside/../../x.ts';",
+        ] {
+            assert!(validate(&root, "tests/sample.mts", code).is_err(), "{code}");
+        }
+        validate(&root,"tests/sample.mts","/// <reference path='./node.d.ts' />\nimport {publicName as local} from '../src/module.ts';").unwrap();
+    }
+}

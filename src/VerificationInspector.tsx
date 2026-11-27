@@ -10,7 +10,7 @@ export function VerificationInspector({run, busy, perform}: {
   const independentlyReviewed = report.checks.some(check => !!check.review);
   return <details className="card stack" open={report.status === "correction_required" || undefined}>
     <summary>Verification Inspector · {report.status.replaceAll("_", " ")}</summary>
-    <p className="subtle">Correction attempts {run.iteration - 1} / {run.max_iterations - 1}</p>
+    {run.diagnostics.length>0 && <details><summary>Diagnostic evidence</summary>{run.diagnostics.map(d=><div key={d.id}><p className="subtle path">{d.location ? `${d.location.file}:${d.location.line}:${d.location.column} · ${d.location.code} · ${d.location.sha256}` : "Runtime diagnostic"} · {d.execution}</p><pre className="agent-code">{d.observed}</pre></div>)}</details>}
     {report.checks.map((check, index) => <details className="records" key={index}>
       <summary>{check.title} · {check.required ? "Mandatory" : "Optional"} · {check.status.replaceAll("_", " ")}</summary>
       {check.command && <p className="subtle path">{[check.command.executable, ...check.command.args].join(" ")}</p>}

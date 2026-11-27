@@ -77,7 +77,7 @@ export type VerificationReport = {
     review: {note: string; journal: string; checkpoint: number} | null;
   }[];
 };
-export type AgentRun = { id:number; session_id:number; workspace_id:number; objective:string; mode:"plan"|"act"; state:string;
+export type AgentRun = { diagnostics:{id:string;execution:string;observed:string;location:{file:string;sha256:string;line:number;column:number;code:string}|null}[]; retry_usage:{limits:{planning:number;schema:number;substantive:number;requests:number};planning:number;schema:number;preflight:number;diagnostic:number;requests:number}; id:number; session_id:number; workspace_id:number; objective:string; mode:"plan"|"act"; state:string;
   model:string; provider:string; iteration:number; max_iterations:number; plan:{summary:string;precision_edits?:{path:string;expected:string;version:number;edits:Record<string, string|number>[]}[];steps:{title:string;criteria:string}[]} | null; error:string|null; checkpoint_id:number|null; can_write:boolean; proposals:AgentProposal[]; change_sets:AgentChangeSet[]; tasks:AgentTask[]; attempts:PlanningAttempt[]; planning_recoverable:boolean; verification: VerificationReport | null };
 export const api = {
   agentPlan: (session:number, objective:{text:string;max_operations:number;timeout_seconds:number;native_reads:boolean;corrections:number;previous_run:number|null;max_iterations:number},config:ModelConfig) => invoke<number>("agent_plan",{session,objective,config}),
