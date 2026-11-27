@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.2 Alpha · Adaptive Model Intelligence
+
+- Qualify the five replacement v1.1 holdouts in the signed guest. Preserve the original benchmark, adjudication and all development fixture bytes.
+- Repeat the matched Qwen3.5 9B comparison. Add an independent routing scorecard, context and capability admission profiles, local model metadata and the Intelligence Inspector.
+- Bind one reviewed diagnostic statement to its path, location and hash. Retain exact approvals, scoped verification, one active inference slot and SQLite schema 012.
+- Record first visible structured content and prioritize independent diagnostic references in Goal handoffs. Autonomous multi-agent writes remain disabled.
+
 ## 0.6.1 Alpha · Genesis Benchmark
 
 - Freeze 30 reproducible tasks and reserve a five-task holdout. Compare literal model anchors against diagnostic-bound surgical edits using exact review and the existing offline guest.

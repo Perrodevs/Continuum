@@ -31,3 +31,7 @@ Computer Use declined access to the disposable native Goal Mode bundle. The sign
 ## 0.6.1 Benchmark Inspector
 
 The signed disposable validation bundle is ready. Computer Use denied native access to Continuum. Native review needs an approved interactive session. Open the Genesis Benchmark sidebar entry against a disposable copy of the checkpoint, inspect a recorded task, exercise pause/resume, and export JSON. The backend and frontend build can be verified independently. The scheduled 0.9.1 authenticated GitHub and native integration checks remain separate.
+
+## 0.6.2 Adaptive Model Intelligence
+
+Optional Genesis 009 comparison requires approval to download the official 4.68 GB Qwen2.5-Coder-7B-Instruct Q4_K_M GGUF. The installed SmolLM2 test covered routing only. Native interactive verification of the Intelligence Inspector remains deferred. No new interactive authorization was attempted after the earlier denial. Keep the distinct 0.9.1 integration validation deferrals.

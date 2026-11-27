@@ -1,6 +1,6 @@
 # Project state · Continuum
 
-Current version: 0.6.1 Alpha · Genesis Benchmark. Tagline: Persistent Intelligence. Developer: PoshoDEV. See the current milestone at the end of this log.
+Current version: 0.6.2 Alpha · Adaptive Model Intelligence. Tagline: Persistent Intelligence. Developer: PoshoDEV. See the current milestone at the end of this log.
 
 ## Previous milestone · 0.2.0
 
@@ -304,3 +304,13 @@ Advanced Intelligence was reviewed and synchronized to the private remote at `14
 - Benchmark SQLite passed integrity and foreign-key checks. Two reopen runs retained 99 exact execution IDs and dispatched no commands. App SQLite remains at schema 012.
 - Computer Use denied native access to the disposable app. The signed bundle exists and interactive inspection of the Benchmark panel remains pending.
 - Keep autonomous multi-agent modifications disabled. Before comparative model evaluation, qualify a fresh independent partition, re-run sealed baseline diagnostics, and preflight evaluator syntax. Preserve Genesis 009 for the authorized supervised comparison.
+
+## 0.6.2 Alpha · Adaptive Model Intelligence
+
+The reviewed 0.6.1 tip `985d7d9695254a31716541eb0c68d18b0d4b6b21` was synchronized to the private repository. This milestone is local on `feature/adaptive-model-intelligence`. All historical v1 records and 25 development SHA-256 digests survive. Five new reserved tasks passed deterministic qualification in the pinned guest. Both historical evaluator errors were reproduced.
+
+The repeated 14-pair Qwen run verified 2/14 with literal anchors and 3/14 with hash binding. The earlier magnitude of benefit did not reproduce. Routing-v1 records 20/20 for rules and 4/20 for installed SmolLM2 with 20 valid structured replies. Continue supervised editing and independent verification. Additional model evaluation requires explicit permission, and autonomous multi-agent modification remains disabled. Application schema stays 012. [Experiment 009](docs/genesis/EXPERIMENT_009.md)
+
+The new qualified holdout verified 2/5 on its first pass and after correction. Both workers reopened their terminal reports without replay, preserving 58 new guest execution IDs. Read-only Qwen roles retained all four receipts. The specialized comparison remains blocked pending download permission. Next planned feature work is 0.7.0 Personality Engine. The authenticated GitHub and deferred native integration checks remain scheduled for 0.9.1.
+
+**0.6.2 status PARTIAL.** The engineering and signed build checks passed. Verified 137 Rust tests, 11 frontend tests and 10 regular guest scenarios, plus the separate live benchmark, qualification and routing checks. Strict Clippy and formatting passed. Native interaction remains deferred, the coding-model comparison awaits authorization, and current performance does not justify autonomous writes.

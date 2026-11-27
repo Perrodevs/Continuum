@@ -40,3 +40,10 @@ Expand measured model routing across eligible loaded profiles, verify Ollama's l
 - Verify candidate route calibration on the distinct labeled routing set before considering model switching. Revisit held-out stewardship before sharing the benchmark beyond the private project.
 
 - The frozen v1 holdout has two confirmed evaluator defects. Qualify exact compiler diagnostics and evaluator syntax in a new independently reserved version. Keep v1 scores and attribution as recorded. [Adjudication](benchmarks/genesis-v1-adjudication.json)
+
+## Adaptive Model Intelligence follow-up
+
+- Quantify variation across authorized coding models and real development tasks. The second Qwen panel produced much weaker verification despite giving hash-bound edits a one-task advantage.
+- Qualify a further independently authored multilingual routing suite. The 20-case designed fixture score is insufficient to justify automatic inference-based routing.
+- Add a distinct supervised multi-role writing experiment only after reproducible semantics, independent verification and resource stability meet explicit targets. Current read-only Goal stays scoped.
+- Future measurements can separate quantization, MLX vs llama.cpp, KV cache format and peak unified allocations. The available provider receipts expose first visible content timing, disk bytes, swap and pressure, with unavailable memory fields kept explicit.

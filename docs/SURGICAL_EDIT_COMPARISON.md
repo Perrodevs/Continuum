@@ -36,3 +36,21 @@ Held-out requested 8 model responses and recorded 4,872 estimated input, 1,460 r
 ## Recovery
 
 After the final benchmark worker closed, each partition was opened again with the same configuration. Both the full serialized checkpoint and every receipt ID matched, with 39 development cells and 81 execution IDs, and five reserved cells and 18 execution IDs. No resume action dispatched a model or guest command. SQLite integrity returned `ok` and the foreign-key check returned zero rows.
+
+## 0.6.2 matched repeat
+
+The previously compiled 0.6.1 worker ran all 14 identical development pairs again on the same weight fingerprint, MLX backend, 8,192 loaded context, nominal 1,024-token output budget, original prompts, unseeded provider defaults, and single retry. C01 began anchored and pair order alternated. The original candidate bytes were never reused as a solution. Fresh workspaces, exact reviewed hashes and the original approved offline commands were used for every verification. The run paused once under OS memory pressure and continued after model unload, VM-only qualification and reload. Scheduling and provider cache state can differ between passes.
+
+| Measure | Literal anchors | Hash-bound |
+| --- | ---: | ---: |
+| First-attempt verified | 2/14 | 3/14 |
+| Final verified | 2/14 | 3/14 |
+| Anchor failures | 0/26 literal attempts | No literal attempts |
+| Tasks with an anchor failure | 0/14 | 0/14 |
+| Runtime-evaluated semantic failures | 1/3 | 3/7 |
+| Model requests / corrections | 26 / 12 | 24 / 10 |
+| Estimated input | 19,244 | 18,098 |
+| Provider input / output | 5,781 / 1,177 | 5,331 / 543 |
+| Active time | 99.620 s | 108.593 s |
+
+Hash binding again removed the literal anchor field and verified more cases, with a one-task margin. The previous 9/14 verified result did not reproduce. The repeat observed no literal matching or stale-hash failures. Rejected replacement shapes and semantic errors remained. Reopening returned the identical complete panel. This repeat evaluates the previous hash-bound mechanism. The 0.6.2 syntax-aware range adapter is covered independently by regression tests. [Repeat receipts](benchmarks/genesis-v1-repeat-062.json) · [Repeat tables](benchmarks/genesis-v1-repeat-062.md)

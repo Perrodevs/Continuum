@@ -144,3 +144,13 @@ Matched A/B used an Apple M5 Pro with 15 CPU cores and 24 GiB unified memory. LM
 The matched panel took 232.621 active cell seconds across 49 model requests. Review pauses and verifier scheduling between worker passes are excluded. The app-hosted guest used a one-vCPU 1,024 MiB policy with 64 KiB output and a 45 s ceiling. Actual peak model RSS and guest peak usage were unavailable. Observed host swap was 955–963 MB decimal during matched phases. The OS pressure guard stopped dispatch at warning and resumed under normal pressure. [Matched results](SURGICAL_EDIT_COMPARISON.md)
 
 A separate Qwen read-only four-role test took 13.008 s, with 5,277 estimated input, 2,045 reported input and 563 reported output tokens. Context assembly took 1.997, 0.644, 0.796 and 0.943 ms in role order. Queue time was under the 1 ms recording resolution for all four. Four verified role receipts survived closing and reopening SQLite with no replay. This run exercised handoff construction and inference, with no file modifications.
+
+## 0.6.2 · Adaptive Model Intelligence
+
+The sealed matched repeat recorded 208.213 active cell seconds across 50 Qwen requests. Both arms observed 954,990,592 bytes in swap at their inference sampling points. The desktop has 24 GiB unified memory. One resource pause required releasing and reloading the benchmark-owned model. The final cold load reported 4.98 s and displayed 5.57 GiB for Qwen. Peak unified allocations and per-cache usage were unavailable. The review pauses and guest-only qualification time are outside the active-cell totals. [Matched repeat](SURGICAL_EDIT_COMPARISON.md)
+
+The read-only four-role regression completed in 12.990 s with 2,043 provider input tokens, 560 output tokens and four identical restored receipts. Context assembly by role measured 0.513, 0.666, 0.670 and 0.502 ms. First visible content measured 1,354, 419, 548 and 642 ms. These timings include local provider handling and are distinct from the internal first-token clock.
+
+SmolLM2 routed 20 controlled cases in 1.939 s, including cold start. The median first visible content was 7.5 ms, and the first request took 666 ms to visible content. It reported 1,891 input and 320 output tokens. The exact score was 4/20, while fixed deterministic rules matched all 20 designed labels. Tokens per second were not inferred from these short constrained samples.
+
+Five held-out qualification cases and two historical error reproductions ran in the pinned guest in 134.51 s. Each new case used independently approved controls, with separate fresh positive workspaces and a semantically incorrect negative. The regular guest regression suite ran ten scenarios in 127.74 s.

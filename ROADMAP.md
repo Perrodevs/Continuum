@@ -43,7 +43,7 @@ Coordinated edits, task dependencies, bounded manual replanning, backend diagnos
 | 0.5.1 | Connected Intelligence · PARTIAL |
 | 0.6.0 | Advanced Intelligence |
 | 0.6.1 | Genesis Benchmark |
-| 0.6.2 | Adaptive Model Intelligence · proposed |
+| 0.6.2 | Adaptive Model Intelligence |
 | 0.7.0 | Personality Engine |
 | Later | Orbit Pets · deferred |
 | 0.8.0 | Continuum Voice |
@@ -100,6 +100,6 @@ Planned controls adapt communication style and role presentation while keeping r
 
 Project Genesis remains paused. Reserve Genesis 009 for future controlled validation and Project Genesis — Final Validation for 0.9.1 Security & Stability.
 
-## Follow-up to 0.6.1
+## Follow-up to 0.6.2
 
-Review the matched editing evidence before advancing to Personality Engine. Proposed 0.6.2 work includes authorized model comparison, difficulty and capability routing, cache and quantization measurements, diagnostic-bound edits and more compact role handoffs. Genesis 009 remains reserved for the supervised model comparison. Autonomous multi-agent coding needs repeatable current-source verification before activation. The authenticated GitHub and deferred native integration checks remain scheduled for 0.9.1.
+Review the matched editing evidence before advancing to Personality Engine. Genesis 009 completed the Qwen repeat, qualified a new holdout and recorded a separate routing evaluation. The comparison with a coding-specialized model remains gated on explicit download authorization. Additional quantization and cache trials are experimental follow-up. Autonomous multi-agent coding needs repeatable current-source verification before activation. The authenticated GitHub and deferred native integration checks remain scheduled for 0.9.1.
