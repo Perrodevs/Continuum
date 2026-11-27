@@ -2,7 +2,9 @@
 
 # Continuum
 
-**Persistent Intelligence** · PoshoDEV · **0.7.0 Alpha · Personality Engine**
+**Persistent Intelligence** · PoshoDEV · **0.8.0 Alpha · Voice Engine**
+
+Voice Mode adds opt-in local dictation and voice conversation to Chat. Built-in macOS synthesis produced Spanish and English PCM with a direct network-deny policy. Live recognition requires separately approved multilingual Whisper Base weights. [Voice Engine](docs/VOICE_ENGINE.md) · [Audio privacy](docs/AUDIO_PRIVACY.md)
 
 Personality Studio gives Chat and Agent conversations five presets, adjustable communication traits, custom profiles and local model previews. Use global, project or conversation preferences without changing approvals, model routing or verification. [Personality Studio](docs/PERSONALITY_STUDIO.md)
 

@@ -1,4 +1,4 @@
-# Acciones pendientes · Continuum 0.4.0 Alpha
+# Acciones pendientes · Continuum
 
 La revisión nativa de Continuity se completó en el perfil desechable. Se verificaron el diagnóstico de fallo, la recuperación, el inspector de contexto, los fragmentos, el diff y la restauración de un respaldo. La revisión humana sigue siendo necesaria para confirmar la cobertura de objetivos expresados en texto libre. El validador comprueba el comando Node TAP cuando se pide con la sintaxis reconocida.
 
@@ -39,3 +39,7 @@ Genesis 009 completed the authorized download, SHA-256 verification and supervis
 ## 0.7.0 Personality Engine
 
 The native Studio, file dialogs, real Chat and preview, cancellation and restart were exercised. Exact minimum window size and a full VoiceOver walkthrough remain open. This validation needs no action from the owner to use the current local build. The separately deferred 0.9.1 authenticated integration checks remain open.
+
+## 0.8.0 Voice Engine
+
+Pending owner authorization for the exact MIT-licensed multilingual `ggml-base.bin` artifact pinned in [Voice Engine](docs/VOICE_ENGINE.md), 147,951,465 bytes. After integrity verification, place a copy in the disposable validation profile and start a deliberate capture. If macOS displays its microphone confirmation, the owner must respond through the normal system interface. The capture, Spanish and English recognition, dictation editing, voice conversation, and microphone denial and removal checks remain open. Keep the production profile and existing backups untouched.

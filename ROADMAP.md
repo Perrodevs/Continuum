@@ -98,4 +98,8 @@ Implemented a local-first slice with capability-restricted model routing, four s
 
 Five presets, custom profile editing, local previews, and global, project and conversation scopes are implemented. Agent and Goal preserve structured contracts and use preferences for selected presentation wording. [Personality Engine](docs/PERSONALITY_ENGINE.md)
 
-Genesis 009 is complete and preserved. [Genesis 010 controlled model evaluation](docs/genesis/EXPERIMENT_010_PLAN.md) and the [Test Generation Engine](docs/TEST_GENERATION_ENGINE_PLAN.md) are planned. Voice Engine remains 0.8.0 and Lexicon & Presence remains 0.8.1. Cross Platform Beta stays 0.9.0, Security & Final Validation including deferred authenticated GitHub and native integration stays 0.9.1, and Stable Release stays 1.0.0.
+Genesis 009 is complete and preserved. [Genesis 010 controlled model evaluation](docs/genesis/EXPERIMENT_010_PLAN.md) and the [Test Generation Engine](docs/TEST_GENERATION_ENGINE_PLAN.md) are planned. Voice Engine is 0.8.0 and Lexicon & Presence remains 0.8.1. Cross Platform Beta stays 0.9.0, Security & Final Validation including deferred authenticated GitHub and native integration stays 0.9.1, and Stable Release stays 1.0.0.
+
+## 0.8.0 · Voice Engine
+
+Voice Mode, local synthesis, capture controls and the recognition adapter are implemented. Release validation is partial pending authorized multilingual Whisper Base weights and the native microphone-to-Chat run. Lexicon & Presence remains deferred. [Voice Engine](docs/VOICE_ENGINE.md) · [Validation](docs/VOICE_VALIDATION_001.md)

@@ -52,3 +52,7 @@ Expand measured model routing across eligible loaded profiles, verify Ollama's l
 ## Personality Engine
 
 Trait instructions use three deterministic bands. Subjective communication quality depends on the model and prompt. The validation stimuli are synthetic. Native accessibility and integration coverage are recorded separately from backend regression evidence. Custom style text stays in a quoted preference block. It cannot change tool authority, though a local model can ignore, reinterpret or inconsistently follow a communication preference. [Architecture](PERSONALITY_ENGINE.md)
+
+## Voice Engine
+
+The pinned recognition artifact and interactive microphone check await owner authorization. End-to-end transcription accuracy, mixed technical vocabulary, macOS permission denial and device removal need a real recording session. Speech currently reads eligible completed durable replies in bounded phrases. Output amplitude for the reactive UI, speech while model tokens arrive, custom output devices and optional alternatives require separate backend work. The direct worker network restriction does not prove system-wide isolation. [Audio privacy](AUDIO_PRIVACY.md) · [Voice validation](VOICE_VALIDATION_001.md)

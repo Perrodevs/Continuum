@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0 Alpha · Voice Engine
+
+- Added opt-in Chat dictation and voice conversation, selectable local devices, explicit recording controls, and temporary transcript review. Live recognition awaits authorization for model weights.
+- Added local macOS voice previews and optional playback of eligible completed Chat replies. Voice and rate can follow personality preferences.
+- Separated native voice validation from production with a unique identifier, a verified database path and a startup guard. Preferences reuse SQLite schema 013.
+
 ## 0.7.0 Alpha · Personality Engine
 
 - Added five communication presets, eight adjustable traits, custom profile editing and versioned JSON import and export.

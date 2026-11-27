@@ -1,6 +1,6 @@
 # Project state · Continuum
 
-Current version: 0.7.0 Alpha · Personality Engine. Tagline: Persistent Intelligence. Developer: PoshoDEV. See the current milestone at the end of this log.
+Current version: 0.8.0 Alpha · Voice Engine. Tagline: Persistent Intelligence. Developer: PoshoDEV. See the current milestone at the end of this log.
 
 ## Previous milestone · 0.2.0
 
@@ -335,3 +335,9 @@ The signed macOS arm64 build and native Studio workflow were exercised. The disp
 Regression verification passed 146 Rust tests, 12 frontend tests, 10 real VM scenarios, formatting, strict Clippy and the production build. Qwen3.5 at 8,192 completed 21/36 in the post-alias matrix. A focused repeat exercised all five failure reports and a custom Spanish numbered response. Model output remains fallible and some previews reached the output cap. Exact minimum window sizing and an exhaustive VoiceOver walkthrough remain open. [Validation and evidence](docs/PERSONALITY_VALIDATION_001.md)
 
 Genesis 010 and the Test Generation Engine remain documented plans. Next product milestone is Voice Engine 0.8.0. Lexicon & Presence and 0.9.1 validation remain separate.
+
+## 0.8.0 Alpha · Voice Engine
+
+Voice Mode and Voice Settings use the existing Chat, resource and personality systems. A distinct signed validation bundle checks its own profile before instance locking or database open. Voice preferences use the existing SQLite schema 013. The 0.7.0 baseline is synchronized at `5574a47d9937ae30b5220b11f18399711029330e`. Voice Engine commits stay local. Historical Genesis evidence and the 0.9.1 validation deferrals remain in place.
+
+Release status **PARTIAL**. Both signed builds compiled and the disposable app launched. Native previews completed in English and Spanish. Interruption and restart persistence passed. The signed helper separately produced real non-silent PCM in both languages. The suite passed 153 Rust tests, 14 frontend tests, 10 real VM scenarios and one independent native audio test. The disposable database passed integrity and foreign-key checks on schema 013. Recognition is implemented behind an artifact integrity gate. Real microphone access and bilingual dictation are pending because the pinned weights require user authorization. Continue in the dedicated voice validation bundle after approval. [Voice validation](docs/VOICE_VALIDATION_001.md) · [Pending actions](PENDING_USER_ACTIONS.md)
