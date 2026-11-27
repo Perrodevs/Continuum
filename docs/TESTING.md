@@ -95,4 +95,4 @@ With pinned supplements available, run the ignored `integrated_runtime_` fixture
 
 ## Final validation
 
-The standard suite passed 61 Rust tests and six frontend tests. Eight opt-in guest scenarios passed serially. Live backend tests verified LM Studio, Ollama, the local OpenAI-compatible stream, cancellation and reopening. Five individual Qwen requests also returned visible content. Native workflow evidence and outstanding approval steps are listed in [Final validation](FINAL_VALIDATION.md).
+The standard suite passed 61 Rust tests and six frontend tests. Eight opt-in guest scenarios passed serially. Live backend tests verified LM Studio, Ollama, the local OpenAI-compatible stream, cancellation and reopening. Five individual Qwen requests also returned visible content. Native execution, report publication, restart, and backup restoration evidence is listed in [Final validation](FINAL_VALIDATION.md).

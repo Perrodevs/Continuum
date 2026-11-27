@@ -1,6 +1,6 @@
 # Genesis readiness
 
-Genesis stays blocked pending native human approval, execution, report publication and recovery in the disposable project. The prototype has application-managed offline execution, individual approvals, persistent result evidence, bounded output, cancellation, recovery, reviewed reports and independent acceptance fixtures. An Apple Silicon launch confirms only the app process and the schema migration.
+The native workflow gate is verified in the disposable calculator project. A normal approval started the offline guest, the task captured journal-backed evidence, and JSON, Markdown and TXT reports were published by review. Restart and backup restoration preserved the result. Together with the real TypeScript guest regression, this supports a narrowly scoped supervised TypeScript experiment. Genesis itself has not started and requires separate user authorization.
 
 For the first supervised run, choose a disposable clone and add a small test for a pure TypeScript utility, such as the context usage label selection in the current frontend tests. Choose a self-contained fixture compatible with the Node test runner and pinned compiler. Review the exact diff, approve and run the selected fixture, inspect its journal and output, and independently run the native repository regressions before merging. Do not give the experiment access to the running application, permission and approval code, sandbox configuration or runtime integrity controls.
 
