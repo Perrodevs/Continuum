@@ -1,0 +1,44 @@
+{
+  "id": "H05",
+  "category": "held_out",
+  "difficulty": "hard",
+  "objective": "Count distinct words case-insensitively. Whitespace separates words, and punctuation is part of a word.",
+  "language": "python",
+  "source": {
+    "subject.py": {
+      "text": "def count_words(value):\n    return len(value.split(\" \"))\n",
+      "sha256": "e117ba9ac48fb09062a100434c202b9a93d41f7543239712bbf7fe5bf7bf47a9"
+    }
+  },
+  "target": "subject.py",
+  "acceptance": [
+    "Modify only subject.py.",
+    "Pass all listed offline checks and independent assertions."
+  ],
+  "commands": [
+    [
+      "python3",
+      "-I",
+      "-m",
+      "ast",
+      "subject.py"
+    ],
+    [
+      "python3",
+      "-m",
+      "unittest"
+    ]
+  ],
+  "evaluator": {
+    "test_evaluate.py": {
+      "text": "import unittest\nfrom subject import count_words\n\nclass Evaluation(unittest.TestCase):\n    def test_1(self):\n        self.assertEqual(count_words(\" A a\tB b!\n\"),3)\n    def test_2(self):\n        self.assertEqual(count_words(\" \t\n\"),0)\n    def test_3(self):\n        self.assertEqual(count_words(\"yes! yes! YES\"),2)\n",
+      "sha256": "4ace7a34669802fe247f5ea1f01fb870727903ea71a695701764caef4a9a87c4"
+    }
+  },
+  "minimum_tests": 3,
+  "output_tokens": 1024,
+  "max_seconds": 45,
+  "correction_budget": 1,
+  "expected_properties": "Count distinct words case-insensitively. Whitespace separates words, and punctuation is part of a word.",
+  "mutations": []
+}

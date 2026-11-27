@@ -1,0 +1,43 @@
+{
+  "id": "B05",
+  "category": "behavior",
+  "difficulty": "hard",
+  "objective": "Return the number of pairs of distinct positions whose values add to target. Duplicates count as separate positions.",
+  "language": "javascript",
+  "source": {
+    "subject.mjs": {
+      "text": "export function pairs(values, target) {\n  const seen = new Set();\n  let count = 0;\n  for (const value of values) {\n    if (seen.has(target-value)) count++;\n    seen.add(value);\n  }\n  return count;\n}\n",
+      "sha256": "57c19c82a6e9fb74f21bac873d8aed6dfcce86f3772d32df8258178a4a78cf48"
+    }
+  },
+  "target": "subject.mjs",
+  "acceptance": [
+    "Modify only subject.mjs.",
+    "Pass all listed offline checks and independent assertions."
+  ],
+  "commands": [
+    [
+      "node",
+      "--check",
+      "subject.mjs"
+    ],
+    [
+      "node",
+      "--test",
+      "--test-reporter=tap",
+      "evaluate.mjs"
+    ]
+  ],
+  "evaluator": {
+    "evaluate.mjs": {
+      "text": "import test from \"node:test\";\nimport { deepStrictEqual as equal, throws } from \"node:assert/strict\";\nimport { pairs } from \"./subject.mjs\";\ntest(\"1\", () => { equal(pairs([2,2,2],4),3); });\ntest(\"2\", () => { equal(pairs([1,2,3,4,4],5),3); });\ntest(\"3\", () => { equal(pairs([-1,0,1],0),1); });\n",
+      "sha256": "c9b1316f014559549cbcf4374231b99276298329f6dc826be58ad293f000cefb"
+    }
+  },
+  "minimum_tests": 3,
+  "output_tokens": 1024,
+  "max_seconds": 45,
+  "correction_budget": 1,
+  "expected_properties": "Return the number of pairs of distinct positions whose values add to target. Duplicates count as separate positions.",
+  "mutations": []
+}

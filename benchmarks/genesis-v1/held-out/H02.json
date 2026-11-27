@@ -1,0 +1,44 @@
+{
+  "id": "H02",
+  "category": "held_out",
+  "difficulty": "medium",
+  "objective": "Filter completed jobs without changing their order, ignoring missing status values.",
+  "language": "python",
+  "source": {
+    "subject.py": {
+      "text": "def completed(jobs):\n    return [job for job in jobs if job[\"status\"] != \"pending\"]\n",
+      "sha256": "e38331553e28c9305be675cf9697eca27b5fadc15525dbbe3bddbfa57be2e431"
+    }
+  },
+  "target": "subject.py",
+  "acceptance": [
+    "Modify only subject.py.",
+    "Pass all listed offline checks and independent assertions."
+  ],
+  "commands": [
+    [
+      "python3",
+      "-I",
+      "-m",
+      "ast",
+      "subject.py"
+    ],
+    [
+      "python3",
+      "-m",
+      "unittest"
+    ]
+  ],
+  "evaluator": {
+    "test_evaluate.py": {
+      "text": "import unittest\nfrom subject import completed\n\nclass Evaluation(unittest.TestCase):\n    def test_1(self):\n        self.assertEqual(completed([{},{\"status\":\"failed\"},{\"status\":\"done\",\"id\":2},{\"status\":\"done\",\"id\":1}]),[{\"status\":\"done\",\"id\":2},{\"status\":\"done\",\"id\":1}])\n    def test_2(self):\n        self.assertEqual(completed([]),[])\n",
+      "sha256": "038fe3588abfad18418a4492e21c8a8f261b93f2dbe35f094b14421912c270b9"
+    }
+  },
+  "minimum_tests": 2,
+  "output_tokens": 1024,
+  "max_seconds": 45,
+  "correction_budget": 1,
+  "expected_properties": "Filter completed jobs without changing their order, ignoring missing status values.",
+  "mutations": []
+}

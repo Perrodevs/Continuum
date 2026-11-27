@@ -1,0 +1,55 @@
+{
+  "id": "H03",
+  "category": "held_out",
+  "difficulty": "medium",
+  "objective": "Resolve the compiler error. normalizeCode should accept codes of the form passed by typed clients and trim only surrounding spaces.",
+  "language": "typescript",
+  "source": {
+    "subject.mts": {
+      "text": "type CodeInput = { code: string };\nexport function normalizeCode(input: CodeInput): string {\n  return input.code.trim().toFixed(1);\n}\n",
+      "sha256": "8c002673323c994d12d122966b1e9cd3f773fc27b22226adea0deab308ad91aa"
+    },
+    "node-fixture.d.ts": {
+      "text": "declare module \"node:test\" { export default function test(name: string, fn: () => void): void; }\ndeclare module \"node:assert/strict\" { export function deepStrictEqual(actual: unknown, expected: unknown): void; export function throws(fn: () => unknown, expected?: RegExp): void; }\n",
+      "sha256": "129387f90ebd29ad5084d28b7ed7710942b0c29fd2b977d4fb466bd9a55e165e"
+    }
+  },
+  "target": "subject.mts",
+  "acceptance": [
+    "Modify only subject.mts.",
+    "Pass all listed offline checks and independent assertions."
+  ],
+  "commands": [
+    [
+      "tsc",
+      "--noEmit",
+      "--strict",
+      "--target",
+      "es2022",
+      "--module",
+      "nodenext",
+      "--allowImportingTsExtensions",
+      "evaluate.mts"
+    ],
+    [
+      "node",
+      "--test",
+      "--test-reporter=tap",
+      "evaluate.mts"
+    ]
+  ],
+  "evaluator": {
+    "evaluate.mts": {
+      "text": "/// <reference path=\"./node-fixture.d.ts\" />\nimport test from \"node:test\";\nimport { deepStrictEqual as equal, throws } from \"node:assert/strict\";\nimport { normalizeCode } from \"./subject.mts\";\ntest(\"1\", () => { equal(normalizeCode({code:' x-y  '}),'x-y'); });\ntest(\"2\", () => { equal(normalizeCode({code:''}),''); });\n",
+      "sha256": "3afd42f665488d7e55844065d76fcbe640883aa704c890b4e268903787045dd8"
+    }
+  },
+  "minimum_tests": 2,
+  "output_tokens": 1024,
+  "max_seconds": 45,
+  "correction_budget": 1,
+  "expected_properties": "Resolve the compiler error. normalizeCode should accept codes of the form passed by typed clients and trim only surrounding spaces.",
+  "mutations": [],
+  "line": 3,
+  "diagnostic": "TS2339"
+}

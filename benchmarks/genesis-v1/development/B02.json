@@ -1,0 +1,43 @@
+{
+  "id": "B02",
+  "category": "behavior",
+  "difficulty": "medium",
+  "objective": "Merge defaults and user options with user options taking precedence, preserving false and zero.",
+  "language": "javascript",
+  "source": {
+    "subject.mjs": {
+      "text": "export function options(defaults, user) {\n  return { ...user, ...defaults };\n}\n",
+      "sha256": "2421e2853fb0b5f93c1ad47ef097535f617541e4e1e933b618518a96b24e0eea"
+    }
+  },
+  "target": "subject.mjs",
+  "acceptance": [
+    "Modify only subject.mjs.",
+    "Pass all listed offline checks and independent assertions."
+  ],
+  "commands": [
+    [
+      "node",
+      "--check",
+      "subject.mjs"
+    ],
+    [
+      "node",
+      "--test",
+      "--test-reporter=tap",
+      "evaluate.mjs"
+    ]
+  ],
+  "evaluator": {
+    "evaluate.mjs": {
+      "text": "import test from \"node:test\";\nimport { deepStrictEqual as equal, throws } from \"node:assert/strict\";\nimport { options } from \"./subject.mjs\";\ntest(\"1\", () => { equal(options({enabled:true},{enabled:false}),{enabled:false}); });\ntest(\"2\", () => { equal(options({count:2,mode:'fixed'},{count:0}),{count:0,mode:'fixed'}); });\n",
+      "sha256": "6c2939cad41c5e019f9b3ae95cdc3a4f055ef1bcb94269ed47471d5684747fb1"
+    }
+  },
+  "minimum_tests": 2,
+  "output_tokens": 1024,
+  "max_seconds": 45,
+  "correction_budget": 1,
+  "expected_properties": "Merge defaults and user options with user options taking precedence, preserving false and zero.",
+  "mutations": []
+}

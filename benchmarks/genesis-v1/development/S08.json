@@ -1,0 +1,45 @@
+{
+  "id": "S08",
+  "category": "surgical",
+  "difficulty": "easy",
+  "objective": "Normalize a path fragment by removing only trailing separators.",
+  "language": "python",
+  "source": {
+    "subject.py": {
+      "text": "def trim_end(fragment):\n    return fragment.strip(\"/\")\n",
+      "sha256": "faceefd33b678c530a055c2a2a9963a13cc932617dd4aa1ebdc8ffccb9e9e42c"
+    }
+  },
+  "target": "subject.py",
+  "acceptance": [
+    "Modify only subject.py.",
+    "Pass all listed offline checks and independent assertions."
+  ],
+  "commands": [
+    [
+      "python3",
+      "-I",
+      "-m",
+      "ast",
+      "subject.py"
+    ],
+    [
+      "python3",
+      "-m",
+      "unittest"
+    ]
+  ],
+  "evaluator": {
+    "test_evaluate.py": {
+      "text": "import unittest\nfrom subject import trim_end\n\nclass Evaluation(unittest.TestCase):\n    def test_1(self):\n        self.assertEqual(trim_end(\"/docs///\"), \"/docs\")\n    def test_2(self):\n        self.assertEqual(trim_end(\"a/b\"), \"a/b\")\n    def test_3(self):\n        self.assertEqual(trim_end(\"///\"), \"\")\n",
+      "sha256": "8130354ece1bc08f480c0d59aa25355e664adda28bb1b80a65d25a726d65e0f1"
+    }
+  },
+  "minimum_tests": 3,
+  "output_tokens": 1024,
+  "max_seconds": 45,
+  "correction_budget": 1,
+  "expected_properties": "Normalize a path fragment by removing only trailing separators.",
+  "mutations": [],
+  "line": 2
+}

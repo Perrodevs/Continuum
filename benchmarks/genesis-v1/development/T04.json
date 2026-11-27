@@ -1,0 +1,52 @@
+{
+  "id": "T04",
+  "category": "test_generation",
+  "difficulty": "medium",
+  "objective": "Test unique preserving first-seen order and distinguishing string from number values. Create candidate.test.mjs and import the actual function from ./subject.mjs.",
+  "language": "javascript",
+  "source": {
+    "subject.mjs": {
+      "text": "export function unique(values) {\n  return [...new Set(values)];\n}\n",
+      "sha256": "521d3a9f04312df73ae3eb26c725a2f723242aec394ea679dc741a25339d08ce"
+    }
+  },
+  "target": "candidate.test.mjs",
+  "acceptance": [
+    "Modify only candidate.test.mjs.",
+    "Pass all listed offline checks and independent assertions.",
+    "The candidate tests must detect each independently defined behavior mutation."
+  ],
+  "commands": [
+    [
+      "node",
+      "--check",
+      "candidate.test.mjs"
+    ],
+    [
+      "node",
+      "--test",
+      "--test-reporter=tap",
+      "candidate.test.mjs"
+    ]
+  ],
+  "evaluator": {},
+  "minimum_tests": 2,
+  "output_tokens": 1024,
+  "max_seconds": 45,
+  "correction_budget": 1,
+  "expected_properties": "Test unique preserving first-seen order and distinguishing string from number values. Create candidate.test.mjs and import the actual function from ./subject.mjs.",
+  "mutations": [
+    {
+      "id": "ordering",
+      "path": "subject.mjs",
+      "from_text": "new Set(values)",
+      "to_text": "new Set(values.slice().reverse())"
+    },
+    {
+      "id": "type",
+      "path": "subject.mjs",
+      "from_text": "new Set(values)",
+      "to_text": "new Set(values.map(String))"
+    }
+  ]
+}

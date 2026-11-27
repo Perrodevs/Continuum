@@ -1,0 +1,45 @@
+{
+  "id": "S03",
+  "category": "surgical",
+  "difficulty": "easy",
+  "objective": "Return only the values strictly greater than the threshold.",
+  "language": "python",
+  "source": {
+    "subject.py": {
+      "text": "def above(values, threshold):\n    return [value for value in values if value >= threshold]\n",
+      "sha256": "4ad0f9fd56bb08c318f5782922c01f1a711a1449c293ce90ac0cdac83171d4b4"
+    }
+  },
+  "target": "subject.py",
+  "acceptance": [
+    "Modify only subject.py.",
+    "Pass all listed offline checks and independent assertions."
+  ],
+  "commands": [
+    [
+      "python3",
+      "-I",
+      "-m",
+      "ast",
+      "subject.py"
+    ],
+    [
+      "python3",
+      "-m",
+      "unittest"
+    ]
+  ],
+  "evaluator": {
+    "test_evaluate.py": {
+      "text": "import unittest\nfrom subject import above\n\nclass Evaluation(unittest.TestCase):\n    def test_1(self):\n        self.assertEqual(above([0, 1, 2, 3], 2), [3])\n    def test_2(self):\n        self.assertEqual(above([-2, -1, 0], -1), [0])\n",
+      "sha256": "8333f5e47d0084104ada3b5316fd78d52c5a9a6398c1868abd11cce1cac2a364"
+    }
+  },
+  "minimum_tests": 2,
+  "output_tokens": 1024,
+  "max_seconds": 45,
+  "correction_budget": 1,
+  "expected_properties": "Return only the values strictly greater than the threshold.",
+  "mutations": [],
+  "line": 2
+}

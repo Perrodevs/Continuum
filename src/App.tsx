@@ -2,7 +2,7 @@ import { contextLabel } from "./planningView";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import {
-  Activity, ArrowDown, ArrowRight, ArrowUp, AudioLines, Blocks, Brain, ChevronDown, CircleHelp,
+  Activity, FlaskConical, ArrowDown, ArrowRight, ArrowUp, AudioLines, Blocks, Brain, ChevronDown, CircleHelp,
   Clock3, Cpu, Database, Ellipsis, FolderClosed, FolderOpen, GitBranch, History, Layers3, MessageSquare,
   PanelLeftClose, PanelLeftOpen, Plus, Settings, ShieldCheck, Sparkles, Square, Terminal, Workflow, X,
 } from "lucide-react";
@@ -14,10 +14,11 @@ import { IntegrityPanel } from "./IntegrityPanels";
 import { PluginManager, ToolComposer, ToolInspector } from "./ToolPanels";
 import mark from "./mark.svg";
 
+const BenchmarkPanel = lazy(() => import("./BenchmarkPanel"));
 const MarkdownBody = lazy(() => import("./MarkdownBody"));
 
 const modes = [["Chat", MessageSquare], ["Agent", Terminal]] as const;
-const system = [["Memory Core", Brain], ["Checkpoints", History], ["Models", Layers3], ["Plugin Manager", Blocks], ["Permissions", ShieldCheck], ["Diagnostics", Activity], ["Settings", Settings]] as const;
+const system = [["Memory Core", Brain], ["Checkpoints", History], ["Models", Layers3], ["Plugin Manager", Blocks], ["Permissions", ShieldCheck], ["Diagnostics", Activity], ["Genesis Benchmark", FlaskConical], ["Settings", Settings]] as const;
 type Page = "Workspaces" | (typeof modes | typeof system)[number][0];
 type Connection = "unchecked" | "checking" | "online" | "offline";
 const defaultConfig: ModelConfig = { provider: "lm_studio", model: "", context_limit: 8192 };
@@ -261,7 +262,7 @@ export default function App() {
           </button>)}
         </div>}
       </nav>
-      <div className="sidebar-foot" title="PoshoDEV · 0.6.0 Alpha"><span>PoshoDEV</span><small>0.6.0 Alpha</small></div>
+      <div className="sidebar-foot" title="PoshoDEV · 0.6.1 Alpha"><span>PoshoDEV</span><small>0.6.1 Alpha</small></div>
     </aside>
     <main className="main">
       {isChat && <header className="pagebar">
@@ -291,6 +292,7 @@ export default function App() {
       {page === "Models" && <ModelsPanel config={config} setConfig={switchModel} report={report} setConnection={setConnection} selected={selected} refresh={refreshSafe} />}
       {page === "Plugin Manager" && <PluginManager />}
       {page === "Permissions" && <PermissionsPanel workspaces={workspaces} refresh={refreshSafe} report={report} />}
+      {page === "Genesis Benchmark" && <Suspense fallback={<p>Loading benchmark…</p>}><BenchmarkPanel /></Suspense>}
       {page === "Diagnostics" && <IntegrityPanel config={config} report={report} />}
       {page === "Settings" && <SettingsPanel status={status} refresh={refreshSafe} report={report} restored={restored} />}
     </main>

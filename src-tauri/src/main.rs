@@ -7,6 +7,8 @@ mod agent_tasks;
 mod agent_tool_stream;
 mod agent_workspace;
 mod backups;
+mod benchmark;
+
 mod chat;
 mod checkpoints;
 mod compaction;
@@ -50,6 +52,21 @@ struct AppState {
     tools: tools::Manager,
     data: PathBuf,
     _instance: File,
+}
+
+#[tauri::command]
+fn benchmark_index() -> Result<serde_json::Value> {
+    serde_json::from_str(benchmark::INDEX).map_err(|_| "Invalid benchmark catalog.".into())
+}
+
+#[tauri::command]
+fn benchmark_reports(state: State<'_, AppState>) -> Result<Vec<benchmark::Report>> {
+    benchmark::report(&state.data.join("benchmarks"))
+}
+
+#[tauri::command]
+fn benchmark_pause(state: State<'_, AppState>, run: &str, paused: bool) -> Result<()> {
+    benchmark::pause(&state.data.join("benchmarks"), run, paused)
 }
 
 #[tauri::command]
@@ -1352,6 +1369,9 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            benchmark_index,
+            benchmark_reports,
+            benchmark_pause,
             intelligence_models,
             intelligence_resources,
             goal_latest,

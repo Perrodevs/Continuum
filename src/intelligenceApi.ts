@@ -18,6 +18,7 @@ export type Step = {
   details: {
     route: { config: ModelConfig; task: string; reason: string; capacity_verified_by_provider: boolean };
     queue_ms: number;
+    context_assembly_us?: number;
     inference_ms?: number;
     context: { window: number; output_reserved: number; estimated_input: number; count_kind: string };
     input_reported?: number; output_reported?: number;

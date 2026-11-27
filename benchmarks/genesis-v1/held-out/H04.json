@@ -1,0 +1,52 @@
+{
+  "id": "H04",
+  "category": "held_out",
+  "difficulty": "medium",
+  "objective": "Test valid window boundaries and rejection of inverted intervals. Create candidate.test.mjs and import the actual function from ./subject.mjs.",
+  "language": "javascript",
+  "source": {
+    "subject.mjs": {
+      "text": "export function windowSize(start, end) {\n  if (start > end) throw new RangeError(\"inverted\");\n  return end - start + 1;\n}\n",
+      "sha256": "11ab3b23151b6113e3d293926ed97ae5cc22d451b61d4f86a68640c28b142b2d"
+    }
+  },
+  "target": "candidate.test.mjs",
+  "acceptance": [
+    "Modify only candidate.test.mjs.",
+    "Pass all listed offline checks and independent assertions.",
+    "The candidate tests must detect each independently defined behavior mutation."
+  ],
+  "commands": [
+    [
+      "node",
+      "--check",
+      "candidate.test.mjs"
+    ],
+    [
+      "node",
+      "--test",
+      "--test-reporter=tap",
+      "candidate.test.mjs"
+    ]
+  ],
+  "evaluator": {},
+  "minimum_tests": 2,
+  "output_tokens": 1024,
+  "max_seconds": 45,
+  "correction_budget": 1,
+  "expected_properties": "Test valid window boundaries and rejection of inverted intervals. Create candidate.test.mjs and import the actual function from ./subject.mjs.",
+  "mutations": [
+    {
+      "id": "singleton",
+      "path": "subject.mjs",
+      "from_text": "end - start + 1",
+      "to_text": "end - start"
+    },
+    {
+      "id": "inverted",
+      "path": "subject.mjs",
+      "from_text": "start > end",
+      "to_text": "start >= end"
+    }
+  ]
+}

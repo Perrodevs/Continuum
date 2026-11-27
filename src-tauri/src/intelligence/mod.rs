@@ -532,6 +532,12 @@ fn budget_charge(budget: &Budget) -> usize {
         .saturating_add(budget.output_reserved)
 }
 
+#[derive(Serialize, Default)]
+struct RoleTiming {
+    queue_ms: u64,
+    context_assembly_us: u64,
+}
+
 fn start_role(
     db: &Database,
     goal: &Goal,
@@ -539,7 +545,7 @@ fn start_role(
     route: &models::Route,
     budget: &Budget,
     sample: &resources::Sample,
-    queued_ms: u64,
+    timing: RoleTiming,
 ) -> Result<i64> {
     let mut connection = db.lock()?;
     let tx = connection.transaction().map_err(sql)?;
@@ -557,7 +563,7 @@ fn start_role(
         return Err("The queued role was stopped.".into());
     }
     if tx.execute("UPDATE intelligence_steps SET state='running',details=?2 WHERE id=?1 AND state='queued'",
-        params![dispatch.step,json!({"route":route,"context":budget,"resources":sample,"queue_ms":queued_ms,
+        params![dispatch.step,json!({"route":route,"context":budget,"resources":sample,"queue_ms":timing.queue_ms,"context_assembly_us":timing.context_assembly_us,
         "contract_transport":"provider JSON schema + independent local validation"}).to_string()]).map_err(sql)? != 1 {
         return Err("The queued role is no longer active.".into());
     }
@@ -630,11 +636,20 @@ async fn infer(
             .min(1200)
             .min(route.config.context_limit / 2),
     );
+    let context_started = Instant::now();
     let (messages, budget) = {
         let db = db.lock()?;
         role_prompt(&db, goal, role, &route, providers)?
     };
-    let remaining = start_role(db, goal, dispatch, &route, &budget, &sample, queued_ms)?;
+    let timing = RoleTiming {
+        queue_ms: queued_ms,
+        context_assembly_us: context_started
+            .elapsed()
+            .as_micros()
+            .try_into()
+            .unwrap_or(u64::MAX),
+    };
+    let remaining = start_role(db, goal, dispatch, &route, &budget, &sample, timing)?;
     let mut usage = crate::provider::ReportedUsage::default();
     let mut finish_reason = None;
     let started = Instant::now();
@@ -976,7 +991,16 @@ mod tests {
         resources.pressure = resources::Pressure::Normal;
         let mut budget = Budget::new(8192, Some(256));
         budget.charge("fixture", 110);
-        start_role(db, &goal, &dispatch, &route, &budget, &resources, 0).unwrap();
+        start_role(
+            db,
+            &goal,
+            &dispatch,
+            &route,
+            &budget,
+            &resources,
+            RoleTiming::default(),
+        )
+        .unwrap();
         (goal, role, dispatch.step, dispatch.receipt)
     }
 

@@ -1,0 +1,44 @@
+{
+  "id": "S07",
+  "category": "surgical",
+  "difficulty": "medium",
+  "objective": "Remove exactly the first matching item without changing the original records or removing later matches.",
+  "language": "javascript",
+  "source": {
+    "subject.mjs": {
+      "text": "export function removeOne(items, value) {\n  return items.filter(item => item !== value);\n}\n",
+      "sha256": "637d332fdc3d5853fa3edc8da52bb7c40094f47e617fd8641219cc2f2837f9db"
+    }
+  },
+  "target": "subject.mjs",
+  "acceptance": [
+    "Modify only subject.mjs.",
+    "Pass all listed offline checks and independent assertions."
+  ],
+  "commands": [
+    [
+      "node",
+      "--check",
+      "subject.mjs"
+    ],
+    [
+      "node",
+      "--test",
+      "--test-reporter=tap",
+      "evaluate.mjs"
+    ]
+  ],
+  "evaluator": {
+    "evaluate.mjs": {
+      "text": "import test from \"node:test\";\nimport { deepStrictEqual as equal, throws } from \"node:assert/strict\";\nimport { removeOne } from \"./subject.mjs\";\ntest(\"1\", () => { equal(removeOne([1, 2, 1], 1), [2, 1]); });\ntest(\"2\", () => { const input=[1, 1]; equal(removeOne(input,1),[1]); equal(input,[1,1]); });\ntest(\"3\", () => { equal(removeOne([1],3),[1]); });\n",
+      "sha256": "abff11fc977c8ab1f165a0dd7020a67a97b9c263d57988b06f0625690ff161f8"
+    }
+  },
+  "minimum_tests": 3,
+  "output_tokens": 1024,
+  "max_seconds": 45,
+  "correction_budget": 1,
+  "expected_properties": "Remove exactly the first matching item without changing the original records or removing later matches.",
+  "mutations": [],
+  "line": 2
+}

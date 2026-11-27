@@ -1,0 +1,44 @@
+{
+  "id": "B03",
+  "category": "behavior",
+  "difficulty": "medium",
+  "objective": "Keep the first record for each identifier and return the retained records in original order.",
+  "language": "python",
+  "source": {
+    "subject.py": {
+      "text": "def first_by_id(records):\n    return list({r[\"id\"]: r for r in records}.values())\n",
+      "sha256": "31009c45b52a97590d76608e7cd1067360089d37e6fbb08eb9b8f1c4195ec934"
+    }
+  },
+  "target": "subject.py",
+  "acceptance": [
+    "Modify only subject.py.",
+    "Pass all listed offline checks and independent assertions."
+  ],
+  "commands": [
+    [
+      "python3",
+      "-I",
+      "-m",
+      "ast",
+      "subject.py"
+    ],
+    [
+      "python3",
+      "-m",
+      "unittest"
+    ]
+  ],
+  "evaluator": {
+    "test_evaluate.py": {
+      "text": "import unittest\nfrom subject import first_by_id\n\nclass Evaluation(unittest.TestCase):\n    def test_1(self):\n        self.assertEqual(first_by_id([{\"id\":1,\"v\":\"a\"},{\"id\":2,\"v\":\"b\"},{\"id\":1,\"v\":\"c\"}]), [{\"id\":1,\"v\":\"a\"},{\"id\":2,\"v\":\"b\"}])\n    def test_2(self):\n        self.assertEqual(first_by_id([]),[])\n",
+      "sha256": "1da819d3c0a04ce174eae0ede7baf23db2712994b712d7ebf4b38a8771e8615e"
+    }
+  },
+  "minimum_tests": 2,
+  "output_tokens": 1024,
+  "max_seconds": 45,
+  "correction_budget": 1,
+  "expected_properties": "Keep the first record for each identifier and return the retained records in original order.",
+  "mutations": []
+}

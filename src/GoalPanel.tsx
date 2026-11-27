@@ -165,7 +165,7 @@ export default function GoalPanel({session, config, agentRuns}: {session:number;
               {attempt.details && <div className="subtle">
                 {attempt.details.route.config.model} · {attempt.details.route.reason}<br/>
                 Context {attempt.details.context.estimated_input}/{attempt.details.context.window} estimated · {attempt.details.input_reported ?? "—"} provider input · {attempt.details.output_reported ?? "—"} provider output<br/>
-                Queue {attempt.details.queue_ms} ms · inference {attempt.details.inference_ms ?? "—"} ms · pressure {attempt.details.resources.pressure}
+                Queue {attempt.details.queue_ms} ms · context {attempt.details.context_assembly_us == null ? "—" : (attempt.details.context_assembly_us / 1000).toFixed(2)} ms · inference {attempt.details.inference_ms ?? "—"} ms · pressure {attempt.details.resources.pressure}
               </div>}
               {attempt.error && <p className="error-text">{attempt.error}</p>}
               {attempt.handoff && <><p>{attempt.handoff.summary}</p><ul>{(attempt.handoff.plan ?? attempt.handoff.change_proposals ?? attempt.handoff.verification_steps ?? attempt.handoff.findings ?? []).map((item,index)=><li key={index}>{item}</li>)}</ul>

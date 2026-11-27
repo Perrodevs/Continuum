@@ -2,7 +2,7 @@
 
 # Continuum
 
-**Persistent Intelligence** · PoshoDEV · **0.6.0 Alpha · Advanced Intelligence**
+**Persistent Intelligence** · PoshoDEV · **0.6.1 Alpha · Genesis Benchmark**
 
 AutoCompact keeps long Chat and Agent sessions usable by rebuilding a bounded context from versioned snapshots and original records. Agent snapshots retain explicit requirements and execution evidence for inspection. Genesis 003 verified one supervised contribution with Qwen3.5 9B at 8,192 tokens. Continuum supplied context, validation, and the approval workflow, while the model generated the test. [AutoCompact](docs/AUTO_COMPACT.md) · [Genesis 003](docs/genesis/EXPERIMENT_003.md)
 
@@ -55,6 +55,10 @@ Connected Intelligence adds macOS Keychain storage, repository-scoped GitHub rea
 ## Advanced Intelligence
 
 Goal Mode runs Architect, Developer, Tester and Reviewer sequentially on an already loaded local model. It preserves a bounded objective, scoped source evidence and each structured handoff in SQLite. The user drives stage advancement and independent review. Coding actions still use Agent Core approvals and the offline guest. [Architecture](docs/ADVANCED_INTELLIGENCE.md) · [Validation 001](docs/ADVANCED_INTELLIGENCE_VALIDATION_001.md)
+
+## Genesis Benchmark
+
+The fixed v1 suite contains 30 synthetic tasks across JavaScript, TypeScript and Python, with five reserved for evaluation. The benchmark compares literal anchors with hash-bound corrections using independently reviewed file changes and mandatory checks in the existing offline guest. The desktop inspector displays recorded checkpoints and can export the JSON evidence. [Run the benchmark](docs/GENESIS_BENCHMARK.md) · [A/B evidence](docs/SURGICAL_EDIT_COMPARISON.md)
 
 ## Develop on macOS
 

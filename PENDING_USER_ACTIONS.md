@@ -27,3 +27,7 @@ GitHub account authorization and final native interactive checks are deferred to
 ## Advanced Intelligence 0.6.0
 
 Computer Use declined access to the disposable native Goal Mode bundle. The signed production build and real provider/backend validation are available. Native workflow review can resume when access to the disposable 0.6.0 window is authorized. Focus on role progression, pause/resume, independent review and restart with no replay. No GitHub access is required.
+
+## 0.6.1 Benchmark Inspector
+
+The signed disposable validation bundle is ready. Computer Use denied native access to Continuum. Native review needs an approved interactive session. Open the Genesis Benchmark sidebar entry against a disposable copy of the checkpoint, inspect a recorded task, exercise pause/resume, and export JSON. The backend and frontend build can be verified independently. The scheduled 0.9.1 authenticated GitHub and native integration checks remain separate.

@@ -1,0 +1,55 @@
+{
+  "id": "C05",
+  "category": "compiler",
+  "difficulty": "medium",
+  "objective": "Fix the static failure. safePort should select the supplied port or the default 8080 only when undefined; explicit zero remains zero.",
+  "language": "typescript",
+  "source": {
+    "subject.mts": {
+      "text": "export function safePort(port?: number): number {\n  return port;\n}\n",
+      "sha256": "ffbdec743b85ca2fef0edea5b1f208f600162147b43ba8cf0fe04c2626c23693"
+    },
+    "node-fixture.d.ts": {
+      "text": "declare module \"node:test\" { export default function test(name: string, fn: () => void): void; }\ndeclare module \"node:assert/strict\" { export function deepStrictEqual(actual: unknown, expected: unknown): void; export function throws(fn: () => unknown, expected?: RegExp): void; }\n",
+      "sha256": "129387f90ebd29ad5084d28b7ed7710942b0c29fd2b977d4fb466bd9a55e165e"
+    }
+  },
+  "target": "subject.mts",
+  "acceptance": [
+    "Modify only subject.mts.",
+    "Pass all listed offline checks and independent assertions."
+  ],
+  "commands": [
+    [
+      "tsc",
+      "--noEmit",
+      "--strict",
+      "--target",
+      "es2022",
+      "--module",
+      "nodenext",
+      "--allowImportingTsExtensions",
+      "evaluate.mts"
+    ],
+    [
+      "node",
+      "--test",
+      "--test-reporter=tap",
+      "evaluate.mts"
+    ]
+  ],
+  "evaluator": {
+    "evaluate.mts": {
+      "text": "/// <reference path=\"./node-fixture.d.ts\" />\nimport test from \"node:test\";\nimport { deepStrictEqual as equal, throws } from \"node:assert/strict\";\nimport { safePort } from \"./subject.mts\";\ntest(\"1\", () => { equal(safePort(),8080); });\ntest(\"2\", () => { equal(safePort(0),0); });\ntest(\"3\", () => { equal(safePort(3000),3000); });\n",
+      "sha256": "1467fd4cf5414c1ef626de9e1ddb654f96e37388fd76b3ee4a92e42e8b473fd1"
+    }
+  },
+  "minimum_tests": 3,
+  "output_tokens": 1024,
+  "max_seconds": 45,
+  "correction_budget": 1,
+  "expected_properties": "Fix the static failure. safePort should select the supplied port or the default 8080 only when undefined; explicit zero remains zero.",
+  "mutations": [],
+  "line": 2,
+  "diagnostic": "TS2322"
+}

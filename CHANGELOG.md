@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.1 Alpha · Genesis Benchmark
+
+- Freeze 30 reproducible tasks and reserve a five-task holdout. Compare literal model anchors against diagnostic-bound surgical edits using exact review and the existing offline guest.
+- Add a desktop inspector, structured failure evidence and JSON/Markdown reporting backed by a dedicated SQLite checkpoint store. Application schema remains 012.
+- Record context assembly time for read-only Goal handoffs. See [Genesis Benchmark](docs/GENESIS_BENCHMARK.md) for live evidence and known limitations.
+
 ## 0.6.0 Alpha · Advanced Intelligence
 
 - Added the loaded local model registry, per-role assignment and explicit fallback, bounded inference scheduling and macOS pressure checks.

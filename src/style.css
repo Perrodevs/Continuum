@@ -275,3 +275,20 @@ details .field-grid { padding-top: 6px; }
 .goal-roles { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
 .goal-roles .card { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 900px) { .goal-roles { grid-template-columns: 1fr; } }
+
+.benchmark-panel { padding: clamp(16px, 3vw, 40px); color: #e8e7ed; background: #111318; }
+.benchmark-panel h1 { margin: 0; font-size: 25px; }
+.benchmark-panel p { margin: .55rem 0; color: #bdc1cd; overflow-wrap: anywhere; }
+.benchmark-counts, .benchmark-controls { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin: 1rem 0; }
+.benchmark-counts span, .benchmark-task, .benchmark-empty, .benchmark-controls button, .benchmark-controls select { background: #1d2028; border: 1px solid #30343f; border-radius: 8px; padding: .6rem .8rem; }
+.benchmark-controls select { margin-inline-start: .4rem; }
+.benchmark-controls button:hover:not(:disabled), .benchmark-panel summary:hover, .benchmark-counts strong { color: #a78bfa; }
+.benchmark-panel :focus-visible { outline: 2px solid #a78bfa; outline-offset: 2px; }
+.benchmark-table { overflow-x: auto; margin: 1.2rem 0; }
+.benchmark-table table { width: 100%; text-align: left; border-collapse: collapse; background: #1d2028; }
+.benchmark-table caption { text-align: left; margin-bottom: .55rem; font-weight: 600; }
+.benchmark-table th, .benchmark-table td { border-bottom: 1px solid #30343f; padding: .55rem .7rem; }
+.benchmark-task { margin: .5rem 0; }
+.benchmark-task summary { cursor: pointer; }
+.benchmark-task pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.benchmark-hash { font-family: ui-monospace, monospace; font-size: .8rem; }

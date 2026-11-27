@@ -1,0 +1,62 @@
+{
+  "id": "T01",
+  "category": "test_generation",
+  "difficulty": "medium",
+  "objective": "Write independent Node tests for terminalLabel, exercising unavailable fallback and selection when two different active states compete. Create candidate.test.mts and import the actual function from ./subject.mts. Reference ./node-fixture.d.ts with a triple-slash directive before the imports.",
+  "language": "typescript",
+  "source": {
+    "subject.mts": {
+      "text": "type State = \"running\" | \"cancelled\" | \"starting\";\nexport function terminalLabel(states: State[], available: boolean): string {\n  return states.find(s => s === \"running\" || s === \"starting\") ?? (available ? \"Idle\" : \"Setup required\");\n}\n",
+      "sha256": "52352aa9335204b9e253e6c75ca6ede1c85c1940276d82aeb94790fe18b8f758"
+    },
+    "node-fixture.d.ts": {
+      "text": "declare module \"node:test\" { export default function test(name: string, fn: () => void): void; }\ndeclare module \"node:assert/strict\" { export function deepStrictEqual(actual: unknown, expected: unknown): void; export function throws(fn: () => unknown, expected?: RegExp): void; }\n",
+      "sha256": "129387f90ebd29ad5084d28b7ed7710942b0c29fd2b977d4fb466bd9a55e165e"
+    }
+  },
+  "target": "candidate.test.mts",
+  "acceptance": [
+    "Modify only candidate.test.mts.",
+    "Pass all listed offline checks and independent assertions.",
+    "The candidate tests must detect each independently defined behavior mutation."
+  ],
+  "commands": [
+    [
+      "tsc",
+      "--noEmit",
+      "--strict",
+      "--target",
+      "es2022",
+      "--module",
+      "nodenext",
+      "--allowImportingTsExtensions",
+      "candidate.test.mts"
+    ],
+    [
+      "node",
+      "--test",
+      "--test-reporter=tap",
+      "candidate.test.mts"
+    ]
+  ],
+  "evaluator": {},
+  "minimum_tests": 2,
+  "output_tokens": 1024,
+  "max_seconds": 45,
+  "correction_budget": 1,
+  "expected_properties": "Write independent Node tests for terminalLabel, exercising unavailable fallback and selection when two different active states compete. Create candidate.test.mts and import the actual function from ./subject.mts. Reference ./node-fixture.d.ts with a triple-slash directive before the imports.",
+  "mutations": [
+    {
+      "id": "fallback",
+      "path": "subject.mts",
+      "from_text": "\"Setup required\"",
+      "to_text": "\"Offline\""
+    },
+    {
+      "id": "ordering",
+      "path": "subject.mts",
+      "from_text": "states.find",
+      "to_text": "states.slice().reverse().find"
+    }
+  ]
+}

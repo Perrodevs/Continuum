@@ -1,0 +1,43 @@
+{
+  "id": "B01",
+  "category": "behavior",
+  "difficulty": "medium",
+  "objective": "Return a sorted copy of values, ascending numerically, without mutating the original.",
+  "language": "javascript",
+  "source": {
+    "subject.mjs": {
+      "text": "export function sorted(values) {\n  return values.sort();\n}\n",
+      "sha256": "942f5e628e2618c1d860cca8451f3eb48b574bc67ffd529983365882a7bec498"
+    }
+  },
+  "target": "subject.mjs",
+  "acceptance": [
+    "Modify only subject.mjs.",
+    "Pass all listed offline checks and independent assertions."
+  ],
+  "commands": [
+    [
+      "node",
+      "--check",
+      "subject.mjs"
+    ],
+    [
+      "node",
+      "--test",
+      "--test-reporter=tap",
+      "evaluate.mjs"
+    ]
+  ],
+  "evaluator": {
+    "evaluate.mjs": {
+      "text": "import test from \"node:test\";\nimport { deepStrictEqual as equal, throws } from \"node:assert/strict\";\nimport { sorted } from \"./subject.mjs\";\ntest(\"1\", () => { const v=[10,2,-1]; equal(sorted(v),[-1,2,10]); equal(v,[10,2,-1]); });\ntest(\"2\", () => { equal(sorted([]),[]); });\n",
+      "sha256": "8f0969ef04054dd3d5aecad2dd13584645140510edd4201f9b8c346fa04e3bb8"
+    }
+  },
+  "minimum_tests": 2,
+  "output_tokens": 1024,
+  "max_seconds": 45,
+  "correction_budget": 1,
+  "expected_properties": "Return a sorted copy of values, ascending numerically, without mutating the original.",
+  "mutations": []
+}

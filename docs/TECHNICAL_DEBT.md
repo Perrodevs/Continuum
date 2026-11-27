@@ -31,3 +31,10 @@ On 2026-11-27 the project owner deferred GitHub account authorization and final 
 ## Advanced Intelligence follow-up
 
 Expand measured model routing across eligible loaded profiles, verify Ollama's live goal execution, and collect provider memory estimates and native queue measurements. The initial role chain is advisory. A future developer integration should translate proposals into the existing reviewable Agent flow with an exact diff, permissions, and fresh verification. General task DAG orchestration and parallel execution require independent resource and recovery validation. A supervised Genesis 009 remains deferred.
+
+## Genesis Benchmark constraints
+
+- Repeat matched 0.6.1 trials across resource conditions and a second authorized coding model before drawing a general reliability conclusion. One local Qwen version and short synthetic fixes cannot establish autonomous editing readiness.
+- Benchmark pause gates dispatch at a checkpoint. An interrupted guest cell remains review-only. The current implementation saves individual receipts and never replays an uncertain action, with no native worker for resuming a half-applied cell.
+- Keep read-only Goal role actions until verified coding measurements support a separate supervised design. The benchmark operates through a developer worker; native accessibility and IPC interaction require a separate authorized window check.
+- Verify candidate route calibration on the distinct labeled routing set before considering model switching. Revisit held-out stewardship before sharing the benchmark beyond the private project.

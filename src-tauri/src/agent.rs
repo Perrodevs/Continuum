@@ -2499,6 +2499,11 @@ pub fn reconcile(db: &Connection) -> Result<()> {
 mod tests {
     use super::*;
 
+    mod benchmark_runner {
+        use super::*;
+        include!("benchmark/runner.rs");
+    }
+
     fn test_prompt(
         f: &Fixture,
         run: i64,

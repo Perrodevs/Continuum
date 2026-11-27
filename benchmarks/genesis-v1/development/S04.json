@@ -1,0 +1,44 @@
+{
+  "id": "S04",
+  "category": "surgical",
+  "difficulty": "medium",
+  "objective": "Preserve explicit zero values; use the fallback only for a nullish value.",
+  "language": "javascript",
+  "source": {
+    "subject.mjs": {
+      "text": "export function total(value, fallback) {\n  return value || fallback;\n}\n",
+      "sha256": "9a9be5a783715d06d99074010c025b547c18ffb77650f64db020784afa59f82c"
+    }
+  },
+  "target": "subject.mjs",
+  "acceptance": [
+    "Modify only subject.mjs.",
+    "Pass all listed offline checks and independent assertions."
+  ],
+  "commands": [
+    [
+      "node",
+      "--check",
+      "subject.mjs"
+    ],
+    [
+      "node",
+      "--test",
+      "--test-reporter=tap",
+      "evaluate.mjs"
+    ]
+  ],
+  "evaluator": {
+    "evaluate.mjs": {
+      "text": "import test from \"node:test\";\nimport { deepStrictEqual as equal, throws } from \"node:assert/strict\";\nimport { total } from \"./subject.mjs\";\ntest(\"1\", () => { equal(total(0, 6), 0); });\ntest(\"2\", () => { equal(total(undefined, 6), 6); });\ntest(\"3\", () => { equal(total(4, 6), 4); });\n",
+      "sha256": "749994f7aacf2928bdae547cf573fa6db05a1b0ff8fbc639ae4acb3ab44450ce"
+    }
+  },
+  "minimum_tests": 3,
+  "output_tokens": 1024,
+  "max_seconds": 45,
+  "correction_budget": 1,
+  "expected_properties": "Preserve explicit zero values; use the fallback only for a nullish value.",
+  "mutations": [],
+  "line": 2
+}

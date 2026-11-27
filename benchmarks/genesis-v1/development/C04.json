@@ -1,0 +1,55 @@
+{
+  "id": "C04",
+  "category": "compiler",
+  "difficulty": "medium",
+  "objective": "Fix the invalid property access. textOf must read the exact message text and preserve empty strings.",
+  "language": "typescript",
+  "source": {
+    "subject.mts": {
+      "text": "type Message = { text: string };\nexport function textOf(message: Message): string {\n  return message.content;\n}\n",
+      "sha256": "6e250270f9b0005b9dffcc26ee5a5c1dfcffced1ed98ee7ff2e0b51b7f9f7d2a"
+    },
+    "node-fixture.d.ts": {
+      "text": "declare module \"node:test\" { export default function test(name: string, fn: () => void): void; }\ndeclare module \"node:assert/strict\" { export function deepStrictEqual(actual: unknown, expected: unknown): void; export function throws(fn: () => unknown, expected?: RegExp): void; }\n",
+      "sha256": "129387f90ebd29ad5084d28b7ed7710942b0c29fd2b977d4fb466bd9a55e165e"
+    }
+  },
+  "target": "subject.mts",
+  "acceptance": [
+    "Modify only subject.mts.",
+    "Pass all listed offline checks and independent assertions."
+  ],
+  "commands": [
+    [
+      "tsc",
+      "--noEmit",
+      "--strict",
+      "--target",
+      "es2022",
+      "--module",
+      "nodenext",
+      "--allowImportingTsExtensions",
+      "evaluate.mts"
+    ],
+    [
+      "node",
+      "--test",
+      "--test-reporter=tap",
+      "evaluate.mts"
+    ]
+  ],
+  "evaluator": {
+    "evaluate.mts": {
+      "text": "/// <reference path=\"./node-fixture.d.ts\" />\nimport test from \"node:test\";\nimport { deepStrictEqual as equal, throws } from \"node:assert/strict\";\nimport { textOf } from \"./subject.mts\";\ntest(\"1\", () => { equal(textOf({text:\"hi\"}),\"hi\"); });\ntest(\"2\", () => { equal(textOf({text:\"\"}),\"\"); });\n",
+      "sha256": "22a271676be30de1fa5892807e144cc10fbb1d4dbd500005e394b2d4cc0d42f5"
+    }
+  },
+  "minimum_tests": 2,
+  "output_tokens": 1024,
+  "max_seconds": 45,
+  "correction_budget": 1,
+  "expected_properties": "Fix the invalid property access. textOf must read the exact message text and preserve empty strings.",
+  "mutations": [],
+  "line": 3,
+  "diagnostic": "TS2339"
+}

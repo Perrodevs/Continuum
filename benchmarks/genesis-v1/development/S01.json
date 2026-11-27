@@ -1,0 +1,44 @@
+{
+  "id": "S01",
+  "category": "surgical",
+  "difficulty": "easy",
+  "objective": "Return the first running or cancelling item in input order, or 'idle' when there is none.",
+  "language": "javascript",
+  "source": {
+    "subject.mjs": {
+      "text": "export function label(states) {\n  const eligible = states.filter(s => s === 'running' || s === 'cancelling');\n  return eligible.at(-1) ?? 'idle';\n}\n",
+      "sha256": "e56fdf6320c8549c6e4979505ff457abf586d38eecf4f6b19130750ae9454a71"
+    }
+  },
+  "target": "subject.mjs",
+  "acceptance": [
+    "Modify only subject.mjs.",
+    "Pass all listed offline checks and independent assertions."
+  ],
+  "commands": [
+    [
+      "node",
+      "--check",
+      "subject.mjs"
+    ],
+    [
+      "node",
+      "--test",
+      "--test-reporter=tap",
+      "evaluate.mjs"
+    ]
+  ],
+  "evaluator": {
+    "evaluate.mjs": {
+      "text": "import test from \"node:test\";\nimport { deepStrictEqual as equal, throws } from \"node:assert/strict\";\nimport { label } from \"./subject.mjs\";\ntest(\"1\", () => { equal(label(['idle', 'running', 'cancelling']), 'running'); });\ntest(\"2\", () => { equal(label([]), 'idle'); });\ntest(\"3\", () => { equal(label(['failed', 'cancelling']), 'cancelling'); });\n",
+      "sha256": "91befa68e74b46c8cc5331108728327c69cca34216074a96a5774466f607a6bb"
+    }
+  },
+  "minimum_tests": 3,
+  "output_tokens": 1024,
+  "max_seconds": 45,
+  "correction_budget": 1,
+  "expected_properties": "Return the first running or cancelling item in input order, or 'idle' when there is none.",
+  "mutations": [],
+  "line": 3
+}

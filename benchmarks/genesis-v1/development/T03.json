@@ -1,0 +1,62 @@
+{
+  "id": "T03",
+  "category": "test_generation",
+  "difficulty": "medium",
+  "objective": "Test project-name fallback and preservation of the default when an explicit option is blank. Create candidate.test.mts and import the actual function from ./subject.mts. Reference ./node-fixture.d.ts with a triple-slash directive before the imports.",
+  "language": "typescript",
+  "source": {
+    "subject.mts": {
+      "text": "export function projectName(value: string, fallback: string): string {\n  return value.trim() || fallback;\n}\n",
+      "sha256": "5c5d6bdb1bf030a0d28a52acda1d9b1b6b0919ee326d4fac610241a232ecbd43"
+    },
+    "node-fixture.d.ts": {
+      "text": "declare module \"node:test\" { export default function test(name: string, fn: () => void): void; }\ndeclare module \"node:assert/strict\" { export function deepStrictEqual(actual: unknown, expected: unknown): void; export function throws(fn: () => unknown, expected?: RegExp): void; }\n",
+      "sha256": "129387f90ebd29ad5084d28b7ed7710942b0c29fd2b977d4fb466bd9a55e165e"
+    }
+  },
+  "target": "candidate.test.mts",
+  "acceptance": [
+    "Modify only candidate.test.mts.",
+    "Pass all listed offline checks and independent assertions.",
+    "The candidate tests must detect each independently defined behavior mutation."
+  ],
+  "commands": [
+    [
+      "tsc",
+      "--noEmit",
+      "--strict",
+      "--target",
+      "es2022",
+      "--module",
+      "nodenext",
+      "--allowImportingTsExtensions",
+      "candidate.test.mts"
+    ],
+    [
+      "node",
+      "--test",
+      "--test-reporter=tap",
+      "candidate.test.mts"
+    ]
+  ],
+  "evaluator": {},
+  "minimum_tests": 2,
+  "output_tokens": 1024,
+  "max_seconds": 45,
+  "correction_budget": 1,
+  "expected_properties": "Test project-name fallback and preservation of the default when an explicit option is blank. Create candidate.test.mts and import the actual function from ./subject.mts. Reference ./node-fixture.d.ts with a triple-slash directive before the imports.",
+  "mutations": [
+    {
+      "id": "blank",
+      "path": "subject.mts",
+      "from_text": "value.trim()",
+      "to_text": "value"
+    },
+    {
+      "id": "fallback",
+      "path": "subject.mts",
+      "from_text": "|| fallback",
+      "to_text": "|| \"unknown\""
+    }
+  ]
+}

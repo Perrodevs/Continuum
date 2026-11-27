@@ -1,0 +1,44 @@
+{
+  "id": "S02",
+  "category": "surgical",
+  "difficulty": "easy",
+  "objective": "Clamp the input inclusively between the lower and upper limits.",
+  "language": "javascript",
+  "source": {
+    "subject.mjs": {
+      "text": "export function clamp(value, low, high) {\n  return Math.min(low, Math.max(high, value));\n}\n",
+      "sha256": "4d52bfe53c1e803e8709b91b4b9fec243fd856e1781f5ffbfc0b3fb8347e9b7f"
+    }
+  },
+  "target": "subject.mjs",
+  "acceptance": [
+    "Modify only subject.mjs.",
+    "Pass all listed offline checks and independent assertions."
+  ],
+  "commands": [
+    [
+      "node",
+      "--check",
+      "subject.mjs"
+    ],
+    [
+      "node",
+      "--test",
+      "--test-reporter=tap",
+      "evaluate.mjs"
+    ]
+  ],
+  "evaluator": {
+    "evaluate.mjs": {
+      "text": "import test from \"node:test\";\nimport { deepStrictEqual as equal, throws } from \"node:assert/strict\";\nimport { clamp } from \"./subject.mjs\";\ntest(\"1\", () => { equal(clamp(-8, 0, 9), 0); });\ntest(\"2\", () => { equal(clamp(5, 0, 9), 5); });\ntest(\"3\", () => { equal(clamp(12, 0, 9), 9); });\n",
+      "sha256": "6fa6926822504d7fe54bc1ad7de783ff9b0afee88dfc909afa45a0676a5d4829"
+    }
+  },
+  "minimum_tests": 3,
+  "output_tokens": 1024,
+  "max_seconds": 45,
+  "correction_budget": 1,
+  "expected_properties": "Clamp the input inclusively between the lower and upper limits.",
+  "mutations": [],
+  "line": 2
+}

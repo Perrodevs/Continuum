@@ -1,0 +1,55 @@
+{
+  "id": "C03",
+  "category": "compiler",
+  "difficulty": "easy",
+  "objective": "Fix the static diagnostic and ensure describeEmpty returns 'No entries' for a zero count.",
+  "language": "typescript",
+  "source": {
+    "subject.mts": {
+      "text": "function summarize(n: number): string {\n  return n === 0 ? \"No entries\" : String(n);\n}\nexport function describeEmpty(): string {\n  return summarize(false);\n}\n",
+      "sha256": "31d9ec52f12c48a9f56d54c30a067dc0fc4a0ab5bdf5d8ea234fe8b61ade880b"
+    },
+    "node-fixture.d.ts": {
+      "text": "declare module \"node:test\" { export default function test(name: string, fn: () => void): void; }\ndeclare module \"node:assert/strict\" { export function deepStrictEqual(actual: unknown, expected: unknown): void; export function throws(fn: () => unknown, expected?: RegExp): void; }\n",
+      "sha256": "129387f90ebd29ad5084d28b7ed7710942b0c29fd2b977d4fb466bd9a55e165e"
+    }
+  },
+  "target": "subject.mts",
+  "acceptance": [
+    "Modify only subject.mts.",
+    "Pass all listed offline checks and independent assertions."
+  ],
+  "commands": [
+    [
+      "tsc",
+      "--noEmit",
+      "--strict",
+      "--target",
+      "es2022",
+      "--module",
+      "nodenext",
+      "--allowImportingTsExtensions",
+      "evaluate.mts"
+    ],
+    [
+      "node",
+      "--test",
+      "--test-reporter=tap",
+      "evaluate.mts"
+    ]
+  ],
+  "evaluator": {
+    "evaluate.mts": {
+      "text": "/// <reference path=\"./node-fixture.d.ts\" />\nimport test from \"node:test\";\nimport { deepStrictEqual as equal, throws } from \"node:assert/strict\";\nimport { describeEmpty } from \"./subject.mts\";\ntest(\"1\", () => { equal(describeEmpty(),\"No entries\"); });\n",
+      "sha256": "bf4317db9bfb55752ed7970097c2b7df71636d51ed77a87654f5a56e051707b9"
+    }
+  },
+  "minimum_tests": 1,
+  "output_tokens": 1024,
+  "max_seconds": 45,
+  "correction_budget": 1,
+  "expected_properties": "Fix the static diagnostic and ensure describeEmpty returns 'No entries' for a zero count.",
+  "mutations": [],
+  "line": 5,
+  "diagnostic": "TS2345"
+}

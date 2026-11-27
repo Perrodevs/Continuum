@@ -1,0 +1,52 @@
+{
+  "id": "T02",
+  "category": "test_generation",
+  "difficulty": "medium",
+  "objective": "Test toPercent on lower/upper bounds and a nonintegral percentage. Create candidate.test.mjs and import the actual function from ./subject.mjs.",
+  "language": "javascript",
+  "source": {
+    "subject.mjs": {
+      "text": "export function toPercent(value) {\n  return Math.round(Math.max(0, Math.min(1, value)) * 100);\n}\n",
+      "sha256": "e265a48e8edec977c1b9710c17fe7f1bab770262f37a35c988a7015e8ab8d7b5"
+    }
+  },
+  "target": "candidate.test.mjs",
+  "acceptance": [
+    "Modify only candidate.test.mjs.",
+    "Pass all listed offline checks and independent assertions.",
+    "The candidate tests must detect each independently defined behavior mutation."
+  ],
+  "commands": [
+    [
+      "node",
+      "--check",
+      "candidate.test.mjs"
+    ],
+    [
+      "node",
+      "--test",
+      "--test-reporter=tap",
+      "candidate.test.mjs"
+    ]
+  ],
+  "evaluator": {},
+  "minimum_tests": 2,
+  "output_tokens": 1024,
+  "max_seconds": 45,
+  "correction_budget": 1,
+  "expected_properties": "Test toPercent on lower/upper bounds and a nonintegral percentage. Create candidate.test.mjs and import the actual function from ./subject.mjs.",
+  "mutations": [
+    {
+      "id": "rounding",
+      "path": "subject.mjs",
+      "from_text": "Math.round",
+      "to_text": "Math.floor"
+    },
+    {
+      "id": "clamping",
+      "path": "subject.mjs",
+      "from_text": "Math.min(1, value)",
+      "to_text": "value"
+    }
+  ]
+}

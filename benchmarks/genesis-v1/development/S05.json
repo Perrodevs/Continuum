@@ -1,0 +1,45 @@
+{
+  "id": "S05",
+  "category": "surgical",
+  "difficulty": "easy",
+  "objective": "Return all characters except the leading prefix when present, preserving later occurrences.",
+  "language": "python",
+  "source": {
+    "subject.py": {
+      "text": "def strip_prefix(text, prefix):\n    return text.replace(prefix, \"\")\n",
+      "sha256": "0afb2a0f2dc1571d7e6960f02ceba281bb21b488512868e015577d9cdd5875a5"
+    }
+  },
+  "target": "subject.py",
+  "acceptance": [
+    "Modify only subject.py.",
+    "Pass all listed offline checks and independent assertions."
+  ],
+  "commands": [
+    [
+      "python3",
+      "-I",
+      "-m",
+      "ast",
+      "subject.py"
+    ],
+    [
+      "python3",
+      "-m",
+      "unittest"
+    ]
+  ],
+  "evaluator": {
+    "test_evaluate.py": {
+      "text": "import unittest\nfrom subject import strip_prefix\n\nclass Evaluation(unittest.TestCase):\n    def test_1(self):\n        self.assertEqual(strip_prefix(\"aa-x-aa\", \"aa\"), \"-x-aa\")\n    def test_2(self):\n        self.assertEqual(strip_prefix(\"x-aa\", \"aa\"), \"x-aa\")\n    def test_3(self):\n        self.assertEqual(strip_prefix(\"x\", \"\"), \"x\")\n",
+      "sha256": "8031efead16b4bc5c8028b87aff39982555b6672780618274f800d40eabd9e67"
+    }
+  },
+  "minimum_tests": 3,
+  "output_tokens": 1024,
+  "max_seconds": 45,
+  "correction_budget": 1,
+  "expected_properties": "Return all characters except the leading prefix when present, preserving later occurrences.",
+  "mutations": [],
+  "line": 2
+}

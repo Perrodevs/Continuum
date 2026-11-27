@@ -1,6 +1,6 @@
 # Project state · Continuum
 
-Current version: 0.6.0 Alpha · Advanced Intelligence. Tagline: Persistent Intelligence. Developer: PoshoDEV. See the current milestone at the end of this log.
+Current version: 0.6.1 Alpha · Genesis Benchmark. Tagline: Persistent Intelligence. Developer: PoshoDEV. See the current milestone at the end of this log.
 
 ## Previous milestone · 0.2.0
 
@@ -291,3 +291,7 @@ The live Qwen 8,192-token fixture reached all four roles and recovered the compl
 
 
 Status **PARTIAL**. Production macOS build and strict local signature verification passed. Native access was declined for the disposable validation window. Full tests passed (128 Rust, 11 frontend, 10 real VM scenarios). An elevated-pressure admission after the VM suite stopped before sending an inference request. Automatic proposal dispatch, general task dependency graphs and live Ollama orchestration remain open. The planning path for 0.7.0 can use the separated role instructions. [Validation](docs/ADVANCED_INTELLIGENCE_VALIDATION_001.md)
+
+## 0.6.1 Alpha · Genesis Benchmark
+
+Advanced Intelligence was reviewed and synchronized to the private remote at `14cbba13e20c3927dde2fc0ea561986e874e2079`. Development continues on local `feature/genesis-benchmark`. The fixed v1 suite, supervisor worker, SQLite checkpoint store, desktop inspector and reports are implemented. App SQLite stays 012. Live model measurements and independent guest verdicts are recorded in [the A/B comparison](docs/SURGICAL_EDIT_COMPARISON.md). The 0.9.1 deferrals and the Genesis 009 reservation are preserved.

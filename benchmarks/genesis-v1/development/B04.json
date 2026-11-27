@@ -1,0 +1,44 @@
+{
+  "id": "B04",
+  "category": "behavior",
+  "difficulty": "medium",
+  "objective": "Split ordered events into chunks, preserving a final partial chunk. Reject nonpositive chunk sizes with ValueError.",
+  "language": "python",
+  "source": {
+    "subject.py": {
+      "text": "def chunks(events, size):\n    return [events[i:i+size] for i in range(0, len(events) - size + 1, size)]\n",
+      "sha256": "bf7c511abc885108045f1d1b029e258c1713c011984dcc0b25a5afd180130493"
+    }
+  },
+  "target": "subject.py",
+  "acceptance": [
+    "Modify only subject.py.",
+    "Pass all listed offline checks and independent assertions."
+  ],
+  "commands": [
+    [
+      "python3",
+      "-I",
+      "-m",
+      "ast",
+      "subject.py"
+    ],
+    [
+      "python3",
+      "-m",
+      "unittest"
+    ]
+  ],
+  "evaluator": {
+    "test_evaluate.py": {
+      "text": "import unittest\nfrom subject import chunks\n\nclass Evaluation(unittest.TestCase):\n    def test_1(self):\n        self.assertEqual(chunks([1,2,3,4,5],2),[[1,2],[3,4],[5]])\n    def test_2(self):\n        self.assertEqual(chunks([],4),[])\n    def test_3(self):\n        self.assertRaises(ValueError, chunks, [1], -2)\n",
+      "sha256": "cbefe7a7dec7bdd824b12227e3108368b60418ba32ac3392564c2e2116c8f450"
+    }
+  },
+  "minimum_tests": 3,
+  "output_tokens": 1024,
+  "max_seconds": 45,
+  "correction_budget": 1,
+  "expected_properties": "Split ordered events into chunks, preserving a final partial chunk. Reject nonpositive chunk sizes with ValueError.",
+  "mutations": []
+}

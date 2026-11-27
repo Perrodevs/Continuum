@@ -1,0 +1,43 @@
+{
+  "id": "H01",
+  "category": "held_out",
+  "difficulty": "medium",
+  "objective": "Return the first complete key/value pair matching the requested key. Keep empty values and return null if absent.",
+  "language": "javascript",
+  "source": {
+    "subject.mjs": {
+      "text": "export function lookup(pairs, key) {\n  return pairs.findLast(pair => pair[0] === key)?.[1] || null;\n}\n",
+      "sha256": "e1f6a8d00d8cd1f8eec7d9ef5221fd4640d7b0db7196fc1f3ed7172835b41111"
+    }
+  },
+  "target": "subject.mjs",
+  "acceptance": [
+    "Modify only subject.mjs.",
+    "Pass all listed offline checks and independent assertions."
+  ],
+  "commands": [
+    [
+      "node",
+      "--check",
+      "subject.mjs"
+    ],
+    [
+      "node",
+      "--test",
+      "--test-reporter=tap",
+      "evaluate.mjs"
+    ]
+  ],
+  "evaluator": {
+    "evaluate.mjs": {
+      "text": "import test from \"node:test\";\nimport { deepStrictEqual as equal, throws } from \"node:assert/strict\";\nimport { lookup } from \"./subject.mjs\";\ntest(\"1\", () => { equal(lookup([['x',''], ['x','next']], 'x'),''); });\ntest(\"2\", () => { equal(lookup([['y',0]], 'y'),0); });\ntest(\"3\", () => { equal(lookup([],'z'),null); });\n",
+      "sha256": "c6386239623b82186c975288f6aeb148e97d730eb7cf000442a91de61ec9e852"
+    }
+  },
+  "minimum_tests": 3,
+  "output_tokens": 1024,
+  "max_seconds": 45,
+  "correction_budget": 1,
+  "expected_properties": "Return the first complete key/value pair matching the requested key. Keep empty values and return null if absent.",
+  "mutations": []
+}
