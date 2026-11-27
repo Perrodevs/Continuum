@@ -6,4 +6,4 @@ La rama `feature/continuity-engine` queda local. Su publicación y el inicio de 
 
 ## Genesis 002
 
-Desbloquear la Mac manualmente para recuperar la interfaz del perfil experimental y enviar la última corrección permitida. El benchmark ya terminó. [Estado de Genesis 002](docs/genesis/EXPERIMENT_002.md)
+No hay una acción pendiente. El último intento autorizado terminó con un rechazo por comando omitido. El diagnóstico y el checkpoint se recuperaron tras reiniciar. [Resultado](docs/genesis/EXPERIMENT_002.md)
