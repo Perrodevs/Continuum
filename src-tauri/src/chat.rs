@@ -531,7 +531,7 @@ mod tests {
         assert_eq!(messages(&db, id).unwrap().len(), 5);
     }
     #[test]
-    fn failed_compaction_rolls_back_pending_turn_and_keeps_prior_version() {
+    fn failed_compaction_keeps_original_turns_and_uses_a_bounded_fallback() {
         let db = Database::open(std::path::Path::new(":memory:")).unwrap();
         let session = create(&db, "chat", None).unwrap();
         let config = ModelConfig {
@@ -561,8 +561,9 @@ mod tests {
             db.execute("INSERT INTO messages(conversation_id,role,content,status) VALUES(?1,'user',?2,'complete')",
                 params![session,"long requirements ".repeat(500)]).unwrap();
         }
-        assert!(prepare(&db, session, Some("Next?".into()), &config).is_err());
-        assert_eq!(messages(&db, session).unwrap().len(), count + 1);
+        let response = prepare(&db, session, Some("Next?".into()), &config).unwrap();
+        assert_eq!(response.usage.stage, "fallback");
+        assert_eq!(messages(&db, session).unwrap().len(), count + 3);
         assert!(
             crate::compaction::list(&db.lock().unwrap(), session).unwrap()[0]
                 .summary

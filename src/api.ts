@@ -6,11 +6,11 @@ export const providers = { lm_studio: "LM Studio", ollama: "Ollama", compatible:
 export type ModelConfig = { provider: Provider; model: string; context_limit: number; endpoint?: string | null; output_limit?: number | null };
 export type Conversation = { id: number; title: string; mode: Mode; workspace_id: number | null; system_prompt: string };
 export type Message = { id: number; role: "user" | "assistant"; content: string; status: string; model: string | null; provider: Provider | null; created_at: string; reply_to: number | null; diagnostic: string | null };
-export type Usage = { estimated: number; limit: number; omitted: number; system: number; conversation: number; memories: number; tasks: number; summary: number; reserved: number; pressure: number; semantic_fallback: boolean; count_kind?: "estimated" | "model_specific" | "mixed"; stage: "normal" | "warning" | "prepared" | "compacted" };
-export type Thresholds = { warn: number; prepare: number; compact: number };
+export type Usage = { estimated: number; limit: number; omitted: number; system: number; conversation: number; memories: number; tasks: number; summary: number; reserved: number; pressure: number; before_compaction?: number; usable?: number; semantic_fallback: boolean; count_kind?: "estimated" | "model_specific" | "mixed"; stage: "normal" | "warning" | "prepared" | "compacted" | "fallback" | "review" };
+export type Thresholds = { warn: number; prepare: number; compact: number; automatic: boolean };
 export type ModelMetadata = { maximum: number | null; loaded_context: number | null; tools: boolean | null; family?: string | null; vocabulary_size?: number | null };
 export type ContextRun = { message_id: number; model: string; provider: Provider; created_at: string; usage: Usage; input_tokens: number | null; output_tokens: number | null; estimated_output: number | null; memory_refs: { id: number; checksum: string; pinned: boolean; method?: "pin" | "fts" | "semantic" }[]; compaction_id: number | null };
-export type Compaction = { id: number; version: number; created_at: string; summary: { excerpts: { message_id: number; role: string; section: string; text: string }[]; tasks: Task[] } | null };
+export type Compaction = { id: number; version: number; created_at: string; summary: { excerpts: { message_id: number; role: string; section: string; text: string }[]; tasks: Task[]; manual?: boolean; agent?: { objective:string; stage:string; checkpoint:number|null; requirements?:{files:string[];commands:RuntimeCommand[]}; tasks:{id:number;title:string;verified:boolean}[] } } | null };
 export type Task = { id: number; title: string; done: boolean; updated_at: string };
 export type Fingerprint = { available: boolean; git_head: string | null; git_index: string | null; files: { path: string; sha256: string | null }[] };
 export type CheckpointReview = { snapshot: { workspace: number | null; session: number | null; operation: string; tasks: Task[]; memory_ids: number[]; workspace_state: Fingerprint | null }; current: Fingerprint | null; state: "unverified" | "changed" | "matches" | "no_workspace" };
@@ -62,7 +62,7 @@ export type PlanningAttempt = {
     budget:PlanBudget|null; inspection_budget:PlanBudget|null;
     sources:SourceRef[]; memory_refs:[number,string][]; tool_results:{tool:string;bytes:number;included:boolean}[];
     stale_sources:number; reused_sources:number; input_reported:number|null; output_reported:number|null;
-    context_ms:number|null; retrieval_ms:number|null; provider_requests:number};
+    compaction_id?:number|null; history_before?:number;history_used?:number;compaction_deferred?:boolean; context_ms:number|null; retrieval_ms:number|null; provider_requests:number};
 };
 export type AgentRun = { id:number; session_id:number; workspace_id:number; objective:string; mode:"plan"|"act"; state:string;
   model:string; provider:string; iteration:number; max_iterations:number; plan:{summary:string;steps:{title:string;criteria:string}[]} | null; error:string|null; checkpoint_id:number|null; can_write:boolean; proposals:AgentProposal[]; change_sets:AgentChangeSet[]; tasks:AgentTask[]; attempts:PlanningAttempt[]; planning_recoverable:boolean };
@@ -158,6 +158,7 @@ export const api = {
   saveEmbeddingModel: (model: string) => invoke("set_embedding_model", { model }),
   setRetrieval: (enabled: boolean) => invoke("set_retrieval", { enabled }),
   contextRuns: (session: number) => invoke<ContextRun[]>("context_runs", { session }),
+  compactContext: (session:number) => invoke<Compaction[]>("compact_context",{session}),
   compactions: (session: number) => invoke<Compaction[]>("compaction_history", { session }),
   thresholds: () => invoke<Thresholds>("get_thresholds"),
   saveThresholds: (thresholds: Thresholds) => invoke("set_thresholds", { thresholds }),

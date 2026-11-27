@@ -232,6 +232,8 @@ function PlanningAttempts({run, read}: {run:AgentRun; read?:(source:SourceRef)=>
             {details.requirements.commands.map(command => <li key={JSON.stringify(command)}>Offline command <code>{JSON.stringify([command.executable, ...command.args])}</code> · approval required</li>)}
           </ul>
         </div>}
+        {details.compaction_id && <p className="subtle">Context compacted · snapshot #{details.compaction_id} · history {details.history_before?.toLocaleString()} → {details.history_used?.toLocaleString()} estimated tokens</p>}
+        {details.compaction_deferred && <p className="subtle">Compaction deferred or could not be saved. Original history remains available.</p>}
         {details.outline && stage !== "accepted" && <p className="subtle">Validated outline saved for recovery.</p>}
         {budget && <div className="stack" aria-label="Agent plan context budget">
           <strong>Agent Plan context</strong>

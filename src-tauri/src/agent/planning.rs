@@ -208,6 +208,14 @@ pub struct Details {
     pub context_ms: Option<u64>,
     pub retrieval_ms: Option<u64>,
     pub provider_requests: usize,
+    #[serde(default)]
+    pub compaction_id: Option<i64>,
+    #[serde(default)]
+    pub history_before: usize,
+    #[serde(default)]
+    pub history_used: usize,
+    #[serde(default)]
+    pub compaction_deferred: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(super) requirements: Option<super::requirements::Requirements>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

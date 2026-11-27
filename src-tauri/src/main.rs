@@ -390,6 +390,19 @@ fn compaction_history(
 }
 
 #[tauri::command]
+fn compact_context(state: State<'_, AppState>, session: i64) -> Result<Vec<compaction::Version>> {
+    state.generation.when_idle(|| {
+        state.runtime.when_idle(|| {
+            let mut db = state.db.lock()?;
+            let tx = db.transaction().map_err(sql)?;
+            let versions = compaction::manual(&tx, session)?;
+            tx.commit().map_err(sql)?;
+            Ok(versions)
+        })
+    })
+}
+
+#[tauri::command]
 fn focused_session(state: State<'_, AppState>) -> Result<Option<i64>> {
     let db = state.db.lock()?;
     continuity::focused_session(&db)
@@ -1184,6 +1197,7 @@ fn main() {
             set_retrieval,
             context_runs,
             compaction_history,
+            compact_context,
             focused_session,
             focus_session,
             list_tasks,

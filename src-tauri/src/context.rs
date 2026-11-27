@@ -12,14 +12,21 @@ pub struct Thresholds {
     pub warn: usize,
     pub prepare: usize,
     pub compact: usize,
+    #[serde(default = "automatic_enabled")]
+    pub automatic: bool,
+}
+
+fn automatic_enabled() -> bool {
+    true
 }
 
 impl Default for Thresholds {
     fn default() -> Self {
         Self {
             warn: 70,
-            prepare: 85,
-            compact: 95,
+            prepare: 80,
+            compact: 85,
+            automatic: true,
         }
     }
 }
@@ -65,6 +72,8 @@ pub struct Usage {
     pub summary: usize,
     pub reserved: usize,
     pub pressure: usize,
+    pub before_compaction: usize,
+    pub usable: usize,
     pub stage: &'static str,
     pub semantic_fallback: bool,
     pub count_kind: &'static str,
@@ -213,12 +222,13 @@ pub fn reconstruct_counted(
     let mut tail = Vec::new();
     let mut full = used;
     let settings = thresholds(db)?;
-    let allowed = max_prompt.min(
-        (limit * settings.compact / 100)
-            .saturating_sub(reserved)
-            .max(used),
-    );
+    let allowed = if settings.automatic {
+        (max_prompt * settings.prepare / 100).max(used)
+    } else {
+        max_prompt
+    };
     // Store only the suffix that can fit and count the rest without retaining its text.
+    let manual = compaction::manual_boundary(db, session, user_id)?;
     let mut omitted = 0;
     let mut through = None;
     while let Some(row) = rows.next().map_err(sql)? {
@@ -227,7 +237,7 @@ pub fn reconstruct_counted(
         let content: String = row.get(2).map_err(sql)?;
         let cost = estimate(&content);
         full += cost;
-        if omitted > 0 || used + cost > allowed {
+        if omitted > 0 || manual.is_some_and(|boundary| id <= boundary) || used + cost > allowed {
             omitted += 1;
             through.get_or_insert(id);
         } else {
@@ -236,7 +246,7 @@ pub fn reconstruct_counted(
             tail.push((id, PromptMessage { role, content }));
         }
     }
-    let pressure = ((full + reserved) * 100 / limit).min(999);
+    let pressure = (full.saturating_mul(100) / max_prompt.max(1)).min(999);
     if tail
         .last()
         .is_some_and(|(_, item)| item.role == "assistant")
@@ -250,13 +260,25 @@ pub fn reconstruct_counted(
     }
     let mut compaction = None;
     let mut new_compaction = false;
-    if pressure >= settings.prepare {
-        // Preparation creates an evidence record even when no history has been evicted yet.
-        let boundary = through.or_else(|| tail.first().map(|(id, _)| *id));
-        if let Some(boundary) = boundary {
-            let (version, created) = compaction::ensure(db, session, boundary)?;
-            new_compaction = created;
-            if let Some(version) = version.filter(|_| through.is_some()) {
+    let mut fallback = false;
+    if let Some(boundary) = through {
+        if manual.is_some() || settings.automatic && pressure >= settings.prepare {
+            let saved = if settings.automatic && pressure >= settings.prepare {
+                compaction::ensure(db, session, boundary)
+            } else {
+                compaction::latest_before(db, session, boundary).map(|version| (version, false))
+            };
+            let version = match saved {
+                Ok((version, created)) => {
+                    new_compaction = created;
+                    version
+                }
+                Err(_) => {
+                    fallback = true;
+                    compaction::latest_before(db, session, boundary).unwrap_or(None)
+                }
+            };
+            if let Some(version) = version {
                 let mut included = false;
                 for excerpt in version
                     .summary
@@ -306,8 +328,12 @@ pub fn reconstruct_counted(
     if composed > max_prompt {
         return Err("The assembled prompt exceeds the model budget. Shorten the prompt or choose a larger supported limit.".into());
     }
-    let stage = if omitted > 0 && pressure >= settings.prepare {
+    let stage = if fallback {
+        "fallback"
+    } else if new_compaction || compaction.is_some() {
         "compacted"
+    } else if pressure >= settings.compact {
+        "review"
     } else if pressure >= settings.prepare {
         "prepared"
     } else if pressure >= settings.warn {
@@ -328,6 +354,8 @@ pub fn reconstruct_counted(
             summary: summary_tokens,
             reserved,
             pressure,
+            before_compaction: full,
+            usable: max_prompt,
             stage,
             semantic_fallback: semantic.failed,
             count_kind: counter.kind(),

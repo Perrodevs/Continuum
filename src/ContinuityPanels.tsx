@@ -54,6 +54,8 @@ export function ContextInspector({ session, revision, close, memory, report }: {
   const dialog = useRef<HTMLDialogElement>(null);
   const [runs, setRuns] = useState<ContextRun[]>([]);
   const [versions, setVersions] = useState<Compaction[]>([]);
+  const [compacting,setCompacting] = useState(false);
+  const [compactStatus,setCompactStatus] = useState("");
   const [selection, setSelection] = useState<number | null>(null);
   const [failure, setFailure] = useState("");
   useEffect(() => { dialog.current?.showModal(); }, []);
@@ -84,6 +86,8 @@ export function ContextInspector({ session, revision, close, memory, report }: {
         {run.input_tokens !== null && <>{" · "}{tokenLabel(usage.count_kind)} before request: {usage.estimated.toLocaleString()} · Δ {run.input_tokens - usage.estimated}</>}
         {" · "}{run.output_tokens === null ? `Estimated visible output: ${run.estimated_output ?? "—"}` : `Reported output: ${run.output_tokens.toLocaleString()}`}
         {" · "}{Math.max(0, usage.limit - usage.estimated - usage.reserved).toLocaleString()} estimated tokens free after reserve</p>
+      {usage.before_compaction !== undefined && <p className="subtle">Estimated candidate input {usage.before_compaction.toLocaleString()} → {usage.estimated.toLocaleString()} admitted · {(usage.usable ?? usage.limit - usage.reserved).toLocaleString()} usable input tokens</p>}
+      {usage.stage === "fallback" && <p role="status">Compaction was deferred or could not be saved. Continuum used bounded history and retained the original records.</p>}
       <div className="token-chart" aria-label="Pre-request token breakdown">{categories.map(([name, tokens]) => <div key={name}>
         <span>{name}</span><progress value={tokens} max={usage.limit} aria-label={name} /><strong>{tokens.toLocaleString()}</strong>
       </div>)}</div>
@@ -92,16 +96,30 @@ export function ContextInspector({ session, revision, close, memory, report }: {
         {run.memory_refs.map((item) => <p key={item.id} className="subtle" title={item.checksum}>#{item.id} · {item.pinned ? "Pinned" : item.method === "semantic" ? "Semantic" : "Keyword"} · SHA-256 {item.checksum.slice(0, 12)}…</p>)}
         <button className="button" onClick={memory}>Open Memory Core</button>
       </details>
+    </>}
+    {session !== null && <button className="button" disabled={compacting} onClick={() => {
+      setCompacting(true); setFailure(""); setCompactStatus("");
+      void api.compactContext(session).then(versions => {
+        setVersions(versions); setCompactStatus("Context snapshot ready for the next request.");
+      }).catch(reason => setFailure(String(reason))).finally(() => setCompacting(false));
+    }}>{compacting ? "Compacting context…" : "Compact Context"}</button>}
+    {compactStatus && <p role="status">{compactStatus}</p>}
       <details><summary>Compaction history · {versions.length}</summary>
-        {versions.map((version) => <details key={version.id}><summary>Version {version.version} · {version.id === run.compaction_id ? "used in this request" : version.created_at}</summary>
+        {versions.map((version) => <details key={version.id}><summary>Version {version.version} · {version.id === run?.compaction_id ? "used in this request" : version.created_at}</summary>
           {version.summary && version.summary.tasks.length > 0 && <p className="subtle">Captured tasks: {version.summary.tasks.map((task) =>
             `${task.done ? "done" : "pending"} · ${task.title}`).join("; ")}</p>}
+          {version.summary?.agent && <section className="stack">
+            <strong>Agent continuation · {version.summary.agent.stage}</strong>
+            <p>{version.summary.agent.objective}</p>
+            {version.summary.agent.requirements?.files.map(path => <code key={path}>{path}</code>)}
+            {version.summary.agent.requirements?.commands.map(command => <code key={JSON.stringify(command)}>{JSON.stringify([command.executable,...command.args])}</code>)}
+            {version.summary.agent.tasks.map(task => <p key={task.id}>{task.verified ? "Verified" : "Pending"} · {task.title}</p>)}
+          </section>}
           {version.summary ? version.summary.excerpts.map((excerpt) => <p key={excerpt.message_id} className="source-excerpt">
             <strong>{excerpt.section} · message #{excerpt.message_id} · {excerpt.role}</strong>{excerpt.text}
           </p>) : <p className="subtle">Integrity or source validation failed.</p>}
         </details>)}
       </details>
-    </>}
   </dialog>;
 }
 
@@ -151,7 +169,7 @@ export function RecoveryDialog({ incidents, action, review }: {
 export function BackupSettings({ restored, report }: { restored: () => void; report: Report }) {
   const [embedding, setEmbedding] = useState("");
   const [policy, setPolicy] = useState<BackupPolicy>({ interval_hours: 0, keep: 7 });
-  const [thresholds, setThresholds] = useState<Thresholds>({ warn: 70, prepare: 85, compact: 95 });
+  const [thresholds, setThresholds] = useState<Thresholds>({ warn: 70, prepare: 80, compact: 85, automatic:true });
   const [history, setHistory] = useState<Backup[]>([]);
   const [selected, setSelected] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -175,9 +193,10 @@ export function BackupSettings({ restored, report }: { restored: () => void; rep
       <button className="button self-start" disabled={busy}>Save embedding model</button>
     </form>
     <form className="card stack" onSubmit={(event) => { event.preventDefault(); void run(async () => { await api.saveThresholds(thresholds); return "Context thresholds saved."; }); }}>
-      <strong>Context thresholds</strong>
+      <strong>AutoCompact</strong>
+      <label><input type="checkbox" checked={thresholds.automatic} onChange={event => setThresholds({...thresholds, automatic:event.target.checked})} /> Compact history automatically</label>
       <div className="field-grid">
-        {([["warn", "Warn (%)"], ["prepare", "Prepare (%)"], ["compact", "Compact (%)"]] as const).map(([key, label]) =>
+        {([["warn", "Warn (%)"], ["prepare", "Auto compact (%)"], ["compact", "Budget review (%)"]] as const).map(([key, label]) =>
           <label key={key}>{label}<input type="number" required min={25} max={100} value={thresholds[key]} onChange={(event) => setThresholds({ ...thresholds, [key]: Number(event.target.value) })} /></label>)}
       </div>
       <button className="button self-start" disabled={busy}>Save thresholds</button>

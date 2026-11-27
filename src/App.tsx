@@ -260,7 +260,7 @@ export default function App() {
           </button>)}
         </div>}
       </nav>
-      <div className="sidebar-foot" title="PoshoDEV · 0.4.1 Alpha"><span>PoshoDEV</span><small>0.4.1 Alpha</small></div>
+      <div className="sidebar-foot" title="PoshoDEV · 0.4.2 Alpha"><span>PoshoDEV</span><small>0.4.2 Alpha</small></div>
     </aside>
     <main className="main">
       {isChat && <header className="pagebar">
@@ -303,9 +303,9 @@ export default function App() {
       <div className="status-metrics">
         <div className="metric">
           <span><AudioLines size={14} /> {contextLabel(page === "Agent")}</span>
-          <button title="Open conversation context inspector" onClick={() => setInspector(true)}>{contextualUsage ? `≈ ${Math.round(contextualUsage.estimated * 100 / contextualUsage.limit)}%` : "Inspect"}</button>
+          <button title="Open conversation context inspector" onClick={() => setInspector(true)}>{contextualUsage ? `≈ ${Math.round(contextualUsage.estimated * 100 / (contextualUsage.usable ?? contextualUsage.limit - contextualUsage.reserved))}%` : "Inspect"}</button>
           <div className="metric-detail">
-            {contextualUsage && <progress max={contextualUsage.limit} value={contextualUsage.estimated} aria-label="Estimated context usage" />}
+            {contextualUsage && <progress max={contextualUsage.usable ?? contextualUsage.limit - contextualUsage.reserved} value={contextualUsage.estimated} aria-label="Estimated context usage" />}
             <span>{contextualUsage ? `${contextualUsage.estimated.toLocaleString()} / ${contextualUsage.limit.toLocaleString()} tokens${preview?.id === selected ? " · Preview" : ""}` : `Limit: ${config.context_limit.toLocaleString()} tokens`}</span>
           </div>
         </div>

@@ -190,3 +190,81 @@ pub(super) fn decode_stage(raw: &str, saved: &mut Option<Plan>) -> Result<Draft>
         actions,
     })
 }
+
+/// Detect explicit competing runtime names in verification descriptions. The
+/// registry still owns the executable and this heuristic grants no authority.
+pub(super) fn validate_runtime_description(
+    required: &requirements::Requirements,
+    draft: &Draft,
+) -> Result<()> {
+    let node = required
+        .commands
+        .iter()
+        .any(|command| matches!(command.executable.as_str(), "node" | "tsc"));
+    if !node {
+        return Ok(());
+    }
+    let descriptions = std::iter::once(draft.summary.as_str()).chain(
+        draft
+            .steps
+            .iter()
+            .flat_map(|step| [step.title.as_str(), step.criteria.as_str()]),
+    );
+    for description in descriptions {
+        let lower = description.to_ascii_lowercase();
+        for clause in lower.split(['.', '\n', ';']) {
+            let words: Vec<_> = clause
+                .split(|ch: char| !ch.is_ascii_alphanumeric())
+                .filter(|word| !word.is_empty())
+                .collect();
+            for (index, word) in words.iter().enumerate() {
+                if !matches!(*word, "deno" | "bun") {
+                    continue;
+                }
+                let prior = &words[index.saturating_sub(4)..index];
+                if !prior
+                    .iter()
+                    .any(|word| matches!(*word, "not" | "avoid" | "without" | "instead" | "no"))
+                {
+                    return Err(
+                        "The plan describes a runtime that conflicts with the exact user command."
+                            .into(),
+                    );
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod semantic_tests {
+    use super::*;
+    #[test]
+    fn catches_competing_runtime_and_allows_explicit_negation() {
+        let required = requirements::Requirements::extract(
+            "Propose node --test --test-reporter=tap example.mts",
+            2,
+        )
+        .unwrap();
+        for (criteria, valid) in [
+            ("Run Deno test", false),
+            ("Use Bun to check TAP", false),
+            ("Run Node without Deno", true),
+            ("Run Node TAP", true),
+        ] {
+            let draft = Draft {
+                summary: "Check the tests".into(),
+                steps: vec![Step {
+                    title: "Verify".into(),
+                    criteria: criteria.into(),
+                }],
+                actions: Vec::new(),
+            };
+            assert_eq!(
+                validate_runtime_description(&required, &draft).is_ok(),
+                valid
+            );
+        }
+    }
+}

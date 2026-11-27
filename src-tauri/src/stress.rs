@@ -221,3 +221,87 @@ fn long_sessions_remain_bounded_and_recoverable() {
     eprintln!("stress retrieval_ms={:.2} token_cold_us={:.2} token_cached_us={:.2} backup_ms={backup_ms:.2} reopen_ms={reopen_ms:.2}",
         retrieval.as_secs_f64()*1000.0,cold.as_secs_f64()*1_000_000.0,warm.as_secs_f64()*1_000_000.0);
 }
+
+#[test]
+fn auto_compact_three_windows_preserve_history_and_recover() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("history.sqlite3");
+    let db = Database::open(&path).unwrap();
+    let session = chat::create(&db, "chat", None).unwrap();
+    let counter = tokenizer::Counter::default();
+    let mut expected_rows = 0;
+    let mut cumulative = 0;
+    let mut previous = 0;
+    for cycle in 1..=3 {
+        let mut conn = db.lock().unwrap();
+        let tx = conn.transaction().unwrap();
+        for step in 0..24 {
+            let text = if cycle == 1 && step == 0 {
+                "Original objective: maintain exact workspace authorization and verify SQLite results.".into()
+            } else {
+                format!(
+                    "Requirement batch {cycle} step {step}: {}",
+                    "Keep scoped decisions, verified evidence and pending tasks together. "
+                        .repeat(15)
+                )
+            };
+            cumulative += counter.count(&text);
+            tx.execute("INSERT INTO messages(conversation_id,role,content,status) VALUES(?1,'user',?2,'complete')",params![session,text]).unwrap();
+            expected_rows += 1;
+        }
+        tx.commit().unwrap();
+        let user = conn
+            .query_row(
+                "SELECT max(id) FROM messages WHERE conversation_id=?1",
+                [session],
+                |r| r.get(0),
+            )
+            .unwrap();
+        let clock = Instant::now();
+        let prompt = context::reconstruct_counted(
+            &conn,
+            session,
+            user,
+            8192,
+            None,
+            &Default::default(),
+            &counter,
+        )
+        .unwrap();
+        assert!(prompt.new_compaction);
+        assert!(prompt.compaction.unwrap() > previous);
+        previous = prompt.compaction.unwrap();
+        assert!(prompt.usage.estimated + prompt.usage.reserved <= 8192);
+        assert!(prompt.messages.iter().any(|message| message
+            .content
+            .contains("maintain exact workspace authorization")));
+        let repeated = context::reconstruct_counted(
+            &conn,
+            session,
+            user,
+            8192,
+            None,
+            &Default::default(),
+            &counter,
+        )
+        .unwrap();
+        assert!(!repeated.new_compaction);
+        eprintln!("cycle={cycle} cumulative_estimated={cumulative} before={} after={} reserve={} elapsed_ms={:.2}",
+            prompt.usage.before_compaction,prompt.usage.estimated,prompt.usage.reserved,clock.elapsed().as_secs_f64()*1000.0);
+    }
+    assert!(cumulative >= 32768);
+    drop(db);
+    let recovered = Database::open(&path).unwrap();
+    let conn = recovered.lock().unwrap();
+    assert_eq!(crate::compaction::list(&conn, session).unwrap().len(), 3);
+    assert_eq!(
+        conn.query_row(
+            "SELECT count(*) FROM messages WHERE conversation_id=?1",
+            [session],
+            |r| r.get::<_, i64>(0)
+        )
+        .unwrap(),
+        expected_rows
+    );
+    db::verify(&conn).unwrap();
+}

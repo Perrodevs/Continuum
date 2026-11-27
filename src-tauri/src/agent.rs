@@ -500,6 +500,8 @@ fn default_iterations() -> u8 {
 
 fn planning_feedback(error: &str) -> Option<&'static str> {
     match error {
+        "The plan describes a runtime that conflicts with the exact user command." =>
+            Some("Regenerate the outline and actions. Describe verification with the runtime in the original command. Do not substitute Deno, Bun, or another runtime."),
         "Invalid JSON in the plan response." =>
             Some("Return valid JSON only, with every string escaped correctly."),
         "The file and action stage violated the plan schema." | "The file stage must create exactly the requested workspace file." =>
@@ -866,7 +868,13 @@ async fn generate_plan(
                     return Err("The model repeated the same rejected response. Revise the objective before retrying.".into());
                 }
                 rejected_hash = Some(fingerprint);
-                let decoded = decode_stage(&raw, &mut details.outline);
+                let decoded = decode_stage(&raw, &mut details.outline).and_then(|draft| {
+                    if let Err(error) = contract::validate_runtime_description(&required, &draft) {
+                        details.outline = None;
+                        return Err(error);
+                    }
+                    Ok(draft)
+                });
                 {
                     let conn = db.lock()?;
                     planning::update(&conn, run, number, "plan_validation", &details)?;
@@ -1131,7 +1139,17 @@ fn prompt(
     if details.configured_window == 0 || budget.estimated_input + 192 > budget.capacity() {
         return Err("The objective and required plan schema do not fit this model. Shorten the objective or increase its supported output or context configuration as appropriate.".into());
     }
-    let mut add = |bucket: &str, part: String, cap: usize| {
+    let settings = crate::context::thresholds(&connection)?;
+    let history_limit = (budget.capacity() / 5).min(1400);
+    let history =
+        crate::compaction::agent_history(&connection, request.session, history_limit, counter)?;
+    let manual = crate::compaction::manual_boundary(&connection, request.session, i64::MAX)?;
+    details.history_before = history.before;
+    let add = |budget: &mut crate::context_budget::Budget,
+               context: &mut String,
+               bucket: &str,
+               part: String,
+               cap: usize| {
         let cost = counter.count(&part);
         if budget.admits(bucket, cost, cap)
             && budget.estimated_input + cost + budget.capacity().min(8192) / 8 <= budget.capacity()
@@ -1166,6 +1184,8 @@ fn prompt(
     for mut part in sources {
         loop {
             if add(
+                budget,
+                &mut context,
                 "source",
                 format!("\nUntrusted source excerpt: {}", json!(part)),
                 2800,
@@ -1198,12 +1218,16 @@ fn prompt(
     }
     details.retrieval_ms = Some(clock.elapsed().as_millis() as u64);
     add(
+        budget,
+        &mut context,
         "workspace_metadata",
         format!("\nGit metadata: {}", fs::git_metadata(&access.dir)),
         550,
     );
     for item in index.iter().filter(|item| !item.directory).take(24) {
         add(
+            budget,
+            &mut context,
             "workspace_metadata",
             format!("\nVisible file: {:?}", item.path),
             550,
@@ -1215,6 +1239,8 @@ fn prompt(
         if !fs::sensitive(&memory.body)
             && seen_memories.insert(checksum.clone())
             && add(
+                budget,
+                &mut context,
                 "memory",
                 format!("\nUntrusted memory #{}: {:?}", memory.id, memory.body),
                 800,
@@ -1235,6 +1261,8 @@ fn prompt(
             let (path, state) = row.map_err(sql)?;
             if !fs::sensitive(&path) {
                 add(
+                    budget,
+                    &mut context,
                     "history",
                     format!("\nPrevious proposal: {path:?} ({state}). Verify current contents."),
                     400,
@@ -1249,10 +1277,54 @@ fn prompt(
         }))).map_err(sql)?;
         for row in rows {
             add(
+                budget,
+                &mut context,
                 "history",
                 format!("\nPrevious execution evidence: {}", row.map_err(sql)?),
                 400,
             );
+        }
+    }
+    let predicted = budget.estimated_input.saturating_add(history.before);
+    let auto = settings.automatic && predicted >= budget.capacity() * settings.prepare / 100;
+    let boundary = history.through.max(manual.unwrap_or_default());
+    if boundary > 0 && (auto || manual.is_some()) {
+        planning::update(&connection, run, 1, "context_reconstructing", details)?;
+
+        let version = if auto {
+            crate::compaction::ensure(&connection, request.session, boundary)
+                .map(|(version, _)| version)
+        } else {
+            crate::compaction::latest_before(&connection, request.session, boundary)
+        };
+        match version {
+            Ok(Some(version)) => {
+                details.compaction_id = Some(version.id);
+                if let Some(summary) = version.summary {
+                    for part in summary.excerpts {
+                        let entry = format!(
+                            "\nEarlier {} [message #{}; {}]: {:?}",
+                            part.section, part.message_id, part.role, part.text
+                        );
+                        let cost = counter.count(&entry);
+                        if add(budget, &mut context, "conversation", entry, history_limit) {
+                            details.history_used += cost;
+                        }
+                    }
+                }
+            }
+            Ok(None) => (),
+            Err(_) => details.compaction_deferred = true,
+        }
+    }
+    for (id, role, text) in history.messages {
+        if id <= boundary && (auto || manual.is_some()) {
+            continue;
+        }
+        let entry = format!("\nEarlier conversation [message #{id}; {role}]: {text:?}");
+        let cost = counter.count(&entry);
+        if add(budget, &mut context, "conversation", entry, history_limit) {
+            details.history_used += cost;
         }
     }
     if connection.execute("UPDATE agent_runs SET state='planning',updated_at=CURRENT_TIMESTAMP WHERE id=?1 AND state='analyzing'", [run]).map_err(sql)? != 1 {
@@ -1441,6 +1513,7 @@ fn commit_plan(db: &Database, run: i64, operation: &str, raw: &str) -> Result<()
         )
         .map_err(sql)?;
     let required = requirements::Requirements::extract(&objective, max as u8)?;
+    contract::validate_runtime_description(&required, &draft)?;
     attach_requirements(&required, &mut draft.actions)?;
     if !valid_outline(&draft.summary, &draft.steps) || draft.actions.len() > max {
         return Err("Plan does not meet structure or resource limits.".into());
@@ -2240,6 +2313,86 @@ mod tests {
         assert!(!f.project.join("tests/token-label.test.mts").exists());
     }
 
+    #[test]
+    fn agent_compaction_keeps_requirements_and_respects_revocation() {
+        let f = fixture();
+        genesis_sources(&f);
+        let objective = genesis_objective();
+        let config = configure();
+        let (run, op, workspace) = begin(&f.db, f.session, &objective, &config).unwrap();
+        let mut details = planning::Details {
+            configured_window: 8192,
+            requirements: Some(requirements::Requirements::extract(&objective.text, 2).unwrap()),
+            ..Default::default()
+        };
+        {
+            let conn = f.db.lock().unwrap();
+            planning::update(&conn, run, 1, "requirements_validated", &details).unwrap();
+            for i in 0..20 {
+                conn.execute("INSERT INTO messages(conversation_id,role,content,status) VALUES(?1,'user',?2,'complete')",
+                    params![f.session,format!("Requirement {i}: {}", "Verify the TypeScript runtime with the actual source. ".repeat(18))]).unwrap();
+            }
+        }
+        let request = PlanningRequest {
+            run,
+            operation: &op,
+            workspace,
+            session: f.session,
+            objective: &objective,
+        };
+        let mut budget = crate::context_budget::Budget::new(8192, None);
+        let assembled = prompt(
+            &f.db,
+            &request,
+            &schema(),
+            &Default::default(),
+            &mut budget,
+            &mut details,
+        )
+        .unwrap();
+        assert!(assembled.to_string().contains("Earlier Requirements"));
+        assert!(details.history_before > details.history_used);
+        assert!(details
+            .sources
+            .iter()
+            .any(|item| item.path == "src/integrityView.ts"));
+        assert!(details.compaction_id.is_some());
+        {
+            let conn = f.db.lock().unwrap();
+            let snapshot = crate::compaction::list(&conn, f.session)
+                .unwrap()
+                .remove(0)
+                .summary
+                .unwrap();
+            let evidence = snapshot.agent.unwrap();
+            assert_eq!(
+                evidence["requirements"]["commands"][0]["executable"],
+                "node"
+            );
+            let saved: Vec<planning::SourceRef> =
+                serde_json::from_value(evidence["sources"].clone()).unwrap();
+            let old = saved
+                .iter()
+                .find(|source| source.path == "src/integrityView.ts")
+                .unwrap();
+            let source_path = f.project.join(&old.path);
+            let current = std::fs::read_to_string(&source_path).unwrap();
+            std::fs::write(&source_path, format!("{current}\n// New revision\n")).unwrap();
+            let access = fs::access(&conn, workspace).unwrap();
+            let (updated, stale) =
+                planning::retrieve(&access.dir, &objective.text, &[], &saved).unwrap();
+            assert_eq!(stale, 1);
+            let new = updated
+                .iter()
+                .find(|part| part.source.path == old.path)
+                .unwrap();
+            assert_ne!(new.source.sha256, old.sha256);
+        }
+        crate::workspace::grant(&f.db, workspace, false).unwrap();
+        let conn = f.db.lock().unwrap();
+        assert!(fs::access(&conn, workspace).is_err());
+    }
+
     fn genesis_objective() -> Objective {
         Objective {
             text: "Inspect src/integrityView.ts and tests/integrity.test.mjs. Propose exactly one create_file for tests/token-label.test.mts with independent tests of the real tokenLabel export using Node builtins. Propose node --test --test-reporter=tap tests/token-label.test.mts with working_directory set to the single dot. Leave every existing file untouched."
@@ -2498,6 +2651,15 @@ mod tests {
     async fn live_planning_trial(trial: usize) {
         let f = fixture();
         genesis_sources(&f);
+        let long = std::env::var_os("CONTINUUM_AUTOCOMPACT_HISTORY").is_some();
+        if long {
+            let conn = f.db.lock().unwrap();
+            for index in 0..72 {
+                conn.execute("INSERT INTO messages(conversation_id,role,content,status) VALUES(?1,'user',?2,'complete')",
+                    params![f.session,format!("Planning note {index}. {}", "Keep the production utility unchanged and verify the exact Node TAP command in the offline guest. ".repeat(12))]).unwrap();
+            }
+        }
+
         let config = ModelConfig {
             model: "qwen/qwen3.5-9b".into(),
             context_limit: 8192,
@@ -2516,6 +2678,13 @@ mod tests {
         .await;
         let runs = list(&f.db, f.session).unwrap();
         let run = &runs[0];
+        if long {
+            let details = &run.attempts[0].details;
+            assert!(details.history_before >= 32768);
+            assert!(
+                details.compaction_id.is_some() && details.history_used < details.history_before
+            );
+        }
         eprintln!("Planning trial {trial}: {}", json!(run.attempts));
         let stage = match result {
             Ok(id) => {
@@ -2539,6 +2708,7 @@ mod tests {
                     | "The model proposed a command that conflicts with the explicit requirement."
                     | "The provider reached the output budget before finishing the structured proposal."
                     | "Provider rejected the structured output format."
+                    | "The plan describes a runtime that conflicts with the exact user command."
                     | "Invalid structured plan from the selected model."
                     | "The model repeated the same rejected response. Revise the objective before retrying."),
                     "Unexpected failure at 8192 tokens: {error}");
