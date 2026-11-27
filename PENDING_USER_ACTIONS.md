@@ -22,5 +22,6 @@ No physical macOS action is pending. Genesis 005 used all three correction itera
 
 ## Connected Intelligence 0.5.1
 
-- Authorize a single read-only GitHub repository from the native Plugin Manager. Create a short-lived, fine-grained token with **Contents: Read** for the chosen repository and enter it yourself in **Authorize with Keychain**. See [GitHub setup](docs/GITHUB_INTEGRATION.md). Verification B remains blocked until consent and an authenticated read.
-- Allow Computer Use access to the disposable **Continuum Connected Validation** bundle, or complete the native Agent walk-through manually. Tool Intelligence Validation 002 exercised the real backend via Rust because the window access request was rejected. Native screenshots remain pending.
+1. Open the signed **Continuum Connected Validation** app. Approve Computer Use access to that disposable window when prompted. The access request was rejected during the final validation attempt.
+2. In **Plugin Manager → GitHub**, enter `Perrodevs/Continuum` and select **GitHub REST**. Create a short-lived, fine-grained token for that one repository with **Contents: Read-only** and **Metadata: Read-only**. Enter it yourself in **Authorize with Keychain** and select **Test and connect**. Report only the connection status. [GitHub setup](docs/GITHUB_INTEGRATION.md)
+3. Validate the official GitHub MCP transport separately after completing REST and obtaining separate consent for that endpoint. The supported integration remains blocked until authorization and the native Agent checks are complete.

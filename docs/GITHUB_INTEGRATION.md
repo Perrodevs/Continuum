@@ -12,3 +12,8 @@
 Continuum offers no write actions. Other repositories, paths and endpoints cannot be supplied in tool arguments. Repository file text, issues, pull requests, account name and account-wide repository discovery are outside this profile. GitHub's authorization and repository policies still apply. Account authorization is required for private repository validation. No real account is connected in Validation 002.
 
 [GitHub token scope and expiry](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens) · [GitHub REST branches](https://docs.github.com/en/rest/branches/branches) · [GitHub REST commits](https://docs.github.com/en/rest/commits/commits) · [Official MCP read-only endpoint](https://github.com/github/github-mcp-server/blob/main/docs/remote-server.md#remote-mcp-toolsets)
+
+
+## Final validation handoff
+
+Use the signed **Continuum Connected Validation** bundle with its disposable profile. Start with **GitHub REST** for `Perrodevs/Continuum`. Select **Contents: Read-only** and confirm **Metadata: Read-only** in GitHub's fine-grained token settings. Enter the token directly in Continuum's native Keychain dialog and select **Test and connect**. Report only the connection status. The MCP pass requires its own consent to the separate HTTPS destination. After finishing REST, revoke the local connection and configure the official MCP preset with a separate short-lived token if authorized.

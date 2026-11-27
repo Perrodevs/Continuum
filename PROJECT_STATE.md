@@ -272,3 +272,8 @@ The native validation profile used Qwen3.5 9B at 8,192 tokens to verify the natu
 Status **PARTIAL**. The private 0.5.0 baseline is synchronized at `fa087ec181069927f732b504f4c478bd68038dea`. Continue on local `feature/connected-intelligence`. SQLite remains at schema 011. Credentials and reusable permissions remain outside the tool journal. Exact local authorization uses Keychain for one GitHub repository and HTTPS transport.
 
 Validation 002 passed the real Qwen backend, controlled MCP, credential round-trip and permission regressions. Native application access and real GitHub authorization remain pending. Generic OAuth, unrestricted third-party process isolation and model-assisted external ambiguity resolution remain development work. Genesis is paused and the recorded experimental surgical correction status is unchanged. [Validation](docs/TOOL_INTELLIGENCE_VALIDATION_002.md)
+
+
+### Final integration validation checkpoint
+
+On 2026-11-27 the signed version 0.5.1 bundle and the disposable validation bundle passed strict signature verification. The targeted SQLite schema 011 restoration check passed. The native access request was rejected and a manual authorization handoff was issued before any credential was handled. The supported validation is **BLOCKED** pending this handoff. The broader milestone remains **PARTIAL**. [Handoff](PENDING_USER_ACTIONS.md) · [Validation 002](docs/TOOL_INTELLIGENCE_VALIDATION_002.md)

@@ -17,3 +17,6 @@ Keep Genesis paused. Reserve Genesis 009 for a controlled comparison of the same
 ## Connected Intelligence follow-up
 
 Complete the native Agent sequence and validate a real, explicitly authorized GitHub account. Deliver generic MCP OAuth with maintained discovery/PKCE and issuer/resource checks. Third-party stdio requires an independently verified process boundary. External ranking still needs grounded model assistance, and explicit bounded evidence consumption needs further validation before autonomous follow-up.
+
+
+The 0.5.1 closure is gated on the first authenticated repository read and the interactive Agent/permission/restart sequence. The backend regression and signed bundle can be reused for the next attempt. [Final integration checkpoint](TOOL_INTELLIGENCE_VALIDATION_002.md#051-final-integration-validation--2026-11-27)

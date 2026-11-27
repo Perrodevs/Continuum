@@ -5,7 +5,7 @@
 - Added repository- and transport-bound GitHub credentials in macOS Keychain, with read-only REST and official MCP presets.
 - Added a bundled stdio fixture, bounded catalog ranking with clarification, exact scoped session read grants and a workspace Agent inspector.
 - Added budgeted tool receipt references for resumed planning. SQLite remains at schema 011.
-- Validated the real model/backend path, synthetic Keychain records and MCP transcripts. User account authorization and interactive native review remain pending.
+- Validated the real model/backend path, synthetic Keychain records and MCP transcripts. Final validation remains blocked on user authorization and access to the disposable native window.
 
 ## 0.5.0 Alpha · Developer Tools & MCP
 
