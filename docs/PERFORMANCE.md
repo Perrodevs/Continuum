@@ -110,3 +110,16 @@ Apple Silicon macOS, separate native profile, Qwen3.5 9B, LM Studio, 8,192-token
 The selector reads compact metadata. The inspector estimated 21 tokens for the read schema and 46 for the mutation schema. Both schemas and response bodies stayed outside the model inputs. Local prompt estimates were 65 and 229 tokens for the respective Chat turns. LM Studio reported input/output totals of 28/39 and 98/459 tokens. Those counts describe the conversation turns, including their accumulated history. They are not tool overhead measurements.
 
 The existing regression VM suite completed 10 scenarios in 126.30 s. The macOS release bundle measured approximately 31 MiB. Incremental startup, registry resident memory, HTTP latency percentiles, and reconstruction time were not isolated in this run.
+
+## 0.5.1 · Tool Intelligence Validation 002
+
+Apple Silicon macOS, debug Rust test, 60 paired ambiguous/specific probes for each synthetic catalog. The measurements cover local catalog ranking from already-loaded descriptors. They exclude discovery, network, schema parsing and model inference.
+
+| Catalog size | Median | p95 |
+| ---: | ---: | ---: |
+| 10 | 11 µs | 14 µs |
+| 50 | 36 µs | 39 µs |
+| 100 | 68 µs | 106 µs |
+| 500 | 363 µs | 461 µs |
+
+The ranking pass added zero schemas to the model prompt. The live backend plan with Qwen3.5 9B and 8,192 tokens took 6.44 s. This includes model inference and planning validation. The final signed-binary stdio smoke runs took 291.90, 8.33 and 8.44 ms, including subprocess startup and JSON-RPC exchange. The operating-system Keychain round-trip fixture took about 50 ms. Native Plugin Manager startup, authenticated network latency, and memory overhead were not isolated. These fixtures differ from Validation 001 and do not establish a before/after speedup.

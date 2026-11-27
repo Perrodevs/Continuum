@@ -7,3 +7,7 @@
 5. Open a tool entry to inspect its input schema. Disconnect, disable or remove the integration to invalidate pending approvals. Reconnecting requires new approvals.
 
 Connections are lazy and must be established again after restart or restore. A configured entry by itself is disconnected. HTTP authentication responses are displayed as authentication required. Neither secrets nor account sign-in are exposed for this release. GitHub, Figma, Browser and Documents have no native adapters.
+
+## 0.5.1 connections
+
+The manager also shows the bundled stdio fixture and GitHub REST or official GitHub MCP. GitHub first requires explicit repository-scoped authorization in a separate native dialog. Test Connection performs actual discovery before marking the integration connected. Disconnect drops the live binding. Revoke local credential also removes the app's Keychain entry. [GitHub setup](GITHUB_INTEGRATION.md)

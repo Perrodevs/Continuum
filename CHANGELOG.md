@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.1 Alpha · Connected Intelligence
+
+- Added repository- and transport-bound GitHub credentials in macOS Keychain, with read-only REST and official MCP presets.
+- Added a bundled stdio fixture, bounded catalog ranking with clarification, exact scoped session read grants and a workspace Agent inspector.
+- Added budgeted tool receipt references for resumed planning. SQLite remains at schema 011.
+- Validated the real model/backend path, synthetic Keychain records and MCP transcripts. User account authorization and interactive native review remain pending.
+
 ## 0.5.0 Alpha · Developer Tools & MCP
 
 - Added a unified registry, scoped intent ranking, @mention autocomplete, exact approval review, Plugin Manager and Tool Inspector.

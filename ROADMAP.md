@@ -82,8 +82,12 @@ Project Genesis — Final Validation will exercise every mandatory release funct
 
 Implemented local Streamable HTTP discovery and individually reviewed calls, a reference fixture, Plugin Manager, @mentions, intent ranking and a persistent Tool Inspector. Third-party stdio and authenticated remote integrations require additional isolation and credential work. [Tool validation](docs/TOOL_INTELLIGENCE_VALIDATION.md)
 
+## 0.5.1 · Connected Intelligence
+
+Keychain-backed GitHub presets, bundled stdio, scoped session permissions and catalog ranking. Full native Agent and authenticated account validation remain open. [Validation 002](docs/TOOL_INTELLIGENCE_VALIDATION_002.md)
+
 ## 0.6.0 · Advanced Intelligence
 
-Planned work includes Model Routing across general-purpose, coding-specialized and reasoning-specialized models, capability-aware selection, resource-aware loading, specialized subagents, bounded Goal Mode and multi-agent orchestration. Compare local models in a fixed supervised workflow before expanding permissions or autonomy.
+Planned work includes Model Routing across general-purpose, coding-specialized and reasoning-specialized models, capability-aware selection, resource-aware loading, Architect, Developer, Tester and Reviewer subagents, bounded Goal Mode, multi-agent orchestration and persistent agent task state. Compare local models in a fixed supervised workflow before expanding permissions or autonomy.
 
 Project Genesis remains paused. Reserve Genesis 009 for future controlled validation and Project Genesis — Final Validation for 0.9.1 Security & Stability.

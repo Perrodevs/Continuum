@@ -1,6 +1,6 @@
 # Project state · Continuum
 
-Current version: 0.5.0 Alpha · Developer Tools & MCP. Tagline: Persistent Intelligence. Developer: PoshoDEV. See the current milestone at the end of this log.
+Current version: 0.5.1 Alpha · Connected Intelligence. Tagline: Persistent Intelligence. Developer: PoshoDEV. See the current milestone at the end of this log.
 
 ## Previous milestone · 0.2.0
 
@@ -265,3 +265,10 @@ See [validation evidence](docs/TOOL_INTELLIGENCE_VALIDATION.md), [MCP transport]
 
 
 The native validation profile used Qwen3.5 9B at 8,192 tokens to verify the natural-language reference recommendation and keyboard-selected explicit tool. The read and controlled mutation each used a separate approval and their history survived restart. The private branch is verified at the 0.4.5 reference, and the 0.5.0 commits remain local. Completion is partial within the transport, authentication and routing limitations documented above.
+
+
+## 0.5.1 Alpha · Connected Intelligence
+
+Status **PARTIAL**. The private 0.5.0 baseline is synchronized at `fa087ec181069927f732b504f4c478bd68038dea`. Continue on local `feature/connected-intelligence`. SQLite remains at schema 011. Credentials and reusable permissions remain outside the tool journal. Exact local authorization uses Keychain for one GitHub repository and HTTPS transport.
+
+Validation 002 passed the real Qwen backend, controlled MCP, credential round-trip and permission regressions. Native application access and real GitHub authorization remain pending. Generic OAuth, unrestricted third-party process isolation and model-assisted external ambiguity resolution remain development work. Genesis is paused and the recorded experimental surgical correction status is unchanged. [Validation](docs/TOOL_INTELLIGENCE_VALIDATION_002.md)

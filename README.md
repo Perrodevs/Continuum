@@ -2,7 +2,7 @@
 
 # Continuum
 
-**Persistent Intelligence** · PoshoDEV · **0.5.0 Alpha · Developer Tools & MCP**
+**Persistent Intelligence** · PoshoDEV · **0.5.1 Alpha · Connected Intelligence**
 
 AutoCompact keeps long Chat and Agent sessions usable by rebuilding a bounded context from versioned snapshots and original records. Agent snapshots retain explicit requirements and execution evidence for inspection. Genesis 003 verified one supervised contribution with Qwen3.5 9B at 8,192 tokens. Continuum supplied context, validation, and the approval workflow, while the model generated the test. [AutoCompact](docs/AUTO_COMPACT.md) · [Genesis 003](docs/genesis/EXPERIMENT_003.md)
 
@@ -25,7 +25,7 @@ Focused validation adds local Node declaration discovery and measured output res
 | Integrations | Plugin Manager, connected local Streamable HTTP MCP tools, @mentions, exact approvals and tool history. |
 | Persistence | SQLite, project-scoped memory, full-text search, checkpoints, recovery review and verified backup restoration. |
 
-Structured planning is still experimental. Models can return incorrect changes or fail validation. The supervisor must review each proposal and its actual results. Remote authenticated MCP, arbitrary stdio servers and Rust guest execution are unavailable.
+Structured planning is still experimental. Models can return incorrect changes or fail validation. The supervisor must review each proposal and its actual results. Generic MCP OAuth, arbitrary stdio servers and Rust guest execution are unavailable.
 
 ## Architecture
 
@@ -49,6 +49,8 @@ The model suggests changes. The host validates scope, binds each approval to exa
 Open **Plugin Manager** to connect the bundled reference or an already-running local MCP server such as `http://127.0.0.1:8765/mcp`. Use `@` in the Chat or Agent composer to prioritize an available tool. Straightforward workspace and memory requests are ranked without a mention. Review and approve the exact arguments in **Tool Inspector** before invocation. External output is displayed as inert text and never becomes a model instruction. [Setup](docs/PLUGIN_MANAGER.md) · [Tool lifecycle diagram](docs/TOOL_ARCHITECTURE.md) · [MCP compatibility](docs/MCP_INTEGRATION.md) · [Tool security](docs/TOOL_SECURITY.md)
 
 ![Plugin Manager connected to Continuum Reference in the native validation profile](docs/images/tool-validation-001.jpg)
+
+Connected Intelligence adds macOS Keychain storage, repository-scoped GitHub reads, a bundled stdio fixture, bounded catalog ranking and revocable session read grants. GitHub authorization is user initiated. The real private-account test remains pending. [GitHub setup](docs/GITHUB_INTEGRATION.md) · [Validation 002](docs/TOOL_INTELLIGENCE_VALIDATION_002.md)
 
 ## Develop on macOS
 

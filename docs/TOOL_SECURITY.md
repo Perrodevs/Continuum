@@ -7,3 +7,9 @@
 - The wire response limit is 128 KiB. MCP request deadlines are 12 seconds, arguments are limited to 4 KiB, and the inert result preview is limited to 8 KiB. Secret-shaped MCP arguments are rejected and recognizable secret-shaped MCP output is redacted. Raw arguments and result bodies are never stored in tool evidence. Users must review the contents they enter. Token heuristics cannot identify arbitrary secret values.
 - Restart expires pending proposals and flags interrupted calls as outcome unknown. A timeout or disconnect cannot prove remote cancellation. Continuum never automatically retries an invocation. Restore clears live tool bindings and requires reconnection.
 - The existing offline guest retains its independent filesystem, network and execution restrictions. Integrations do not get guest access or a host shell.
+
+## 0.5.1 permissions and credential scope
+
+GitHub and the bundled counter read support explicit, exact read grants tied to the current session for up to ten minutes. The binding includes the current integration revision and GitHub repository. Reconnect, disconnect, revocation, restore and restart remove the relevant grants. The inspector still requires an explicit run action and allocates a fresh operation receipt for each call. Arbitrary MCP tools and mutations require individual approvals, even when a remote annotation claims read-only behavior.
+
+The production credential path uses macOS Keychain through Rust. The local transport cannot receive an authentication header. The official GitHub MCP preset and REST use fixed HTTPS audiences and separate Keychain bindings. Unknown external effects still require review after transport loss. [Credential management](CREDENTIAL_MANAGEMENT.md)

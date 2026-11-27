@@ -13,3 +13,7 @@ Keep Genesis paused. Reserve Genesis 009 for a controlled comparison of the same
 - Extend MCP pagination, catalog notifications, resources, prompts and supported transport extensions.
 - Improve ambiguity handling and assess model-assisted ranking without sending confidential tool arguments or enabling arbitrary external invocation.
 - Consider checkpointed output references only with deliberate retention and data-redaction policy. Current tool evidence retains status and size, while raw output is ephemeral.
+
+## Connected Intelligence follow-up
+
+Complete the native Agent sequence and validate a real, explicitly authorized GitHub account. Deliver generic MCP OAuth with maintained discovery/PKCE and issuer/resource checks. Third-party stdio requires an independently verified process boundary. External ranking still needs grounded model assistance, and explicit bounded evidence consumption needs further validation before autonomous follow-up.
