@@ -7,7 +7,7 @@ use std::{
 
 pub type Result<T> = std::result::Result<T, String>;
 
-pub const SCHEMA: usize = 10;
+pub const SCHEMA: usize = 11;
 pub struct Database(Mutex<Option<Connection>>);
 
 pub struct DatabaseGuard<'a>(MutexGuard<'a, Option<Connection>>);
@@ -78,6 +78,7 @@ impl Database {
         let recovery = connection.transaction().map_err(sql)?;
         crate::continuity::reconcile(&recovery)?;
         crate::journal::reconcile(&recovery)?;
+        crate::tools::reconcile(&recovery)?;
         crate::agent::reconcile(&recovery)?;
         crate::execution::runtime::reconcile(&recovery)?;
         recovery.commit().map_err(sql)?;
@@ -196,6 +197,7 @@ fn migrate_until(connection: &mut Connection, target: usize) -> rusqlite::Result
         include_str!("../migrations/008_runtime_expansion.sql"),
         include_str!("../migrations/009_planning_attempts.sql"),
         include_str!("../migrations/010_verification_evidence.sql"),
+        include_str!("../migrations/011_tool_intelligence.sql"),
     ];
     let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let version: usize = transaction.pragma_query_value(None, "user_version", |row| row.get(0))?;
@@ -245,6 +247,45 @@ mod tests {
     use super::*;
 
     #[test]
+    fn tools_upgrade_backs_up_schema_ten_and_restores_existing_records() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("primary.sqlite3");
+        let backups = temp.path().join("backups");
+        let old = Database::open(&path).unwrap();
+        crate::memory::save(
+            &old,
+            None,
+            None,
+            "Synthetic requirements from schema ten",
+            false,
+        )
+        .unwrap();
+        {
+            let connection = old.lock().unwrap();
+            connection.execute_batch("DROP TABLE tool_invocations; DROP TABLE tool_selections; DROP TABLE tool_integrations; PRAGMA user_version=10;").unwrap();
+            verify_schema(&connection, 10).unwrap();
+            verify(&connection).unwrap();
+        }
+        drop(old);
+        let latest = Database::open_managed(&path, &backups).unwrap();
+        let connection = latest.lock().unwrap();
+        assert_eq!(schema_version(&connection).unwrap(), 11);
+        verify(&connection).unwrap();
+        drop(connection);
+        let backup = crate::backups::list(&backups).unwrap().remove(0);
+        assert_eq!(backup.schema, Some(10));
+        crate::backups::validate(&backups, &backup.name).unwrap();
+        crate::backups::restore(&latest, &backups, &backup.name, true).unwrap();
+        assert_eq!(
+            crate::memory::list(&latest, None, "Synthetic")
+                .unwrap()
+                .len(),
+            1
+        );
+        verify(&latest.lock().unwrap()).unwrap();
+    }
+
+    #[test]
     fn verification_upgrade_preserves_legacy_evidence_without_inventing_a_receipt() {
         let folder = tempfile::tempdir().unwrap();
         let primary = folder.path().join("primary.sqlite3");
@@ -256,7 +297,7 @@ mod tests {
         }
         let migrated = Database::open_managed(&primary, &safety).unwrap();
         let migrated = migrated.lock().unwrap();
-        assert_eq!(schema_version(&migrated).unwrap(), 10);
+        assert_eq!(schema_version(&migrated).unwrap(), SCHEMA);
         verify(&migrated).unwrap();
         let result: (bool, Option<String>) = migrated
             .query_row(

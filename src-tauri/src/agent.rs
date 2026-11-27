@@ -904,7 +904,18 @@ async fn generate_plan(
                 planning::update(&conn, run, 1, "source_retrieval", &inspection)?;
             }
             details.provider_requests += 1;
-            let calls = providers.native_reads(config, messages, tools).await?;
+            let allowed = tools
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|tool| tool["function"]["name"].as_str().map(str::to_owned))
+                .collect::<HashSet<_>>();
+            let calls = providers
+                .native_reads(config, messages, tools)
+                .await?
+                .into_iter()
+                .filter(|call| allowed.contains(&call.name))
+                .collect();
             append_native_results(
                 db,
                 session,
@@ -1110,12 +1121,7 @@ fn native_request(
     limit: usize,
     details: &planning::Details,
 ) -> Result<Option<(Value, Value, crate::context_budget::Budget)>> {
-    let tools = registry()["read_tools"].as_array().ok_or("Invalid read registry.")?
-        .iter().filter(|tool| matches!(tool["name"].as_str(),
-            Some("read_file" | "read_source_range" | "search_code" | "get_file_metadata")))
-        .map(|tool| json!({"type":"function","function":{"name":tool["name"],"description":tool["description"],"parameters":tool["input_schema"]}}))
-        .collect::<Vec<_>>();
-    let tools = json!(tools);
+    let tools = crate::tools::native_workspace_schemas(&request.objective.text);
     let system = "You are a read-only workspace inspector. Request only missing evidence. Prefer a single bounded line range in a known file. Never ask to read excluded paths.";
     let objective = format!(
         "{}\nAlready retrieved paths: {}",
@@ -1201,10 +1207,7 @@ fn append_native_results(
         } else {
             &call.name
         };
-        if !matches!(
-            name,
-            "read_source_range" | "search_code" | "get_file_metadata"
-        ) {
+        if !crate::tools::native_workspace_tool(name) {
             continue;
         }
         let output = read_tool(db, session, name, native_args)

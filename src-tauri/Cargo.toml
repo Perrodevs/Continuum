@@ -1,6 +1,6 @@
 [package]
 name = "continuum"
-version = "0.4.5"
+version = "0.5.0"
 edition = "2021"
 authors = ["PoshoDEV"]
 description = "Local-first AI client with persistent project context"
@@ -34,3 +34,5 @@ libc = "0.2"
 diffy = "0.5.2"
 tree-sitter = "0.25"
 tree-sitter-typescript = "0.23"
+rmcp = { version = "3.12", default-features = false, features = ["client"] }
+jsonschema = { version = "0.63", default-features = false }

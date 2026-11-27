@@ -96,6 +96,7 @@ pub fn grant(db: &Database, id: i64, enabled: bool) -> Result<()> {
     }
     if !enabled {
         crate::agent::invalidate_approvals(&transaction, id)?;
+        crate::tools::revoke_workspace(&transaction, id)?;
     }
     transaction.execute("INSERT INTO audit(workspace_id,operation,outcome) VALUES(?1,'workspace.read.permission',?2)",
         params![id, if enabled { "granted" } else { "revoked" }]).map_err(sql)?;

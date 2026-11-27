@@ -258,3 +258,16 @@ details .field-grid { padding-top: 6px; }
 .agent-code .added { color: #a1e7b8; }
 .agent-code .removed { color: #efa2a2; }
 .agent-split { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px; }
+
+.tool-composer { position: relative; min-width: 0; }
+.tool-composer > textarea { width: 100%; }
+.agent-core .tool-composer > textarea { background: #16181f; color: #e2e0ec; border: 1px solid #363844; border-radius: 6px; padding: 8px; }
+.mention-menu { position: absolute; z-index: 5; bottom: 100%; left: 0; width: min(100%, 420px); padding: 6px; max-height: 270px; overflow: auto; color: #eeedf4; background: #1d2028; border: 1px solid #363844; border-radius: 8px; box-shadow: 0 5px 24px #0008; }
+.mention-menu button { display: flex; width: 100%; gap: 9px; align-items: center; text-align: left; padding: 8px; border-radius: 5px; }
+.mention-menu button[aria-selected="true"], .mention-menu button:hover { background: #30274a; }
+.mention-menu small, .tool-history span { display: block; color: #b9b6c6; }
+.tool-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 7px; border: 1px solid #644d88; border-radius: 15px; color: #d5c5ff; }
+.task-drawer.tool-inspector[open] { flex: 0 0 auto; max-height: none; overflow: visible; }
+.tool-inspector-content { max-height: min(34vh, 330px); overflow: auto; overscroll-behavior: contain; }
+.tool-json { max-height: 210px; overflow: auto; overflow-wrap: anywhere; white-space: pre-wrap; background: #111318; border: 1px solid #363844; padding: 8px; border-radius: 6px; font-size: 12px; }
+.tool-history { display: grid; gap: 4px; padding: 7px 0; overflow-wrap: anywhere; }

@@ -11,12 +11,13 @@ import { CheckpointsPanel, MemoryPanel, ModelsPanel, PermissionsPanel, SettingsP
 import AgentCore from "./AgentCore";
 import { ContextInspector, RecoveryDialog, TasksPanel } from "./ContinuityPanels";
 import { IntegrityPanel } from "./IntegrityPanels";
+import { PluginManager, ToolComposer, ToolInspector } from "./ToolPanels";
 import mark from "./mark.svg";
 
 const MarkdownBody = lazy(() => import("./MarkdownBody"));
 
 const modes = [["Chat", MessageSquare], ["Agent", Terminal]] as const;
-const system = [["Memory Core", Brain], ["Checkpoints", History], ["Models", Layers3], ["MCP Servers", Blocks], ["Permissions", ShieldCheck], ["Diagnostics", Activity], ["Settings", Settings]] as const;
+const system = [["Memory Core", Brain], ["Checkpoints", History], ["Models", Layers3], ["Plugin Manager", Blocks], ["Permissions", ShieldCheck], ["Diagnostics", Activity], ["Settings", Settings]] as const;
 type Page = "Workspaces" | (typeof modes | typeof system)[number][0];
 type Connection = "unchecked" | "checking" | "online" | "offline";
 const defaultConfig: ModelConfig = { provider: "lm_studio", model: "", context_limit: 8192 };
@@ -260,7 +261,7 @@ export default function App() {
           </button>)}
         </div>}
       </nav>
-      <div className="sidebar-foot" title="PoshoDEV · 0.4.5 Alpha"><span>PoshoDEV</span><small>0.4.5 Alpha</small></div>
+      <div className="sidebar-foot" title="PoshoDEV · 0.5.0 Alpha"><span>PoshoDEV</span><small>0.5.0 Alpha</small></div>
     </aside>
     <main className="main">
       {isChat && <header className="pagebar">
@@ -288,7 +289,7 @@ export default function App() {
       {page === "Checkpoints" && <CheckpointsPanel conversations={convos} selected={selected} initial={checkpointFocus} refresh={refreshSafe} report={report}
         openSession={openSession} />}
       {page === "Models" && <ModelsPanel config={config} setConfig={switchModel} report={report} setConnection={setConnection} selected={selected} refresh={refreshSafe} />}
-      {page === "MCP Servers" && <section className="panel"><h1>MCP Servers</h1><p className="subtle">Model Context Protocol</p><div className="empty-card"><Blocks size={24} /><strong>MCP server configuration is planned</strong><p>Continuum Alpha has no MCP transport or server connections.</p></div></section>}
+      {page === "Plugin Manager" && <PluginManager />}
       {page === "Permissions" && <PermissionsPanel workspaces={workspaces} refresh={refreshSafe} report={report} />}
       {page === "Diagnostics" && <IntegrityPanel config={config} report={report} />}
       {page === "Settings" && <SettingsPanel status={status} refresh={refreshSafe} report={report} restored={restored} />}
@@ -434,14 +435,14 @@ function ChatView({ mode, selected, current, revision, active, usage, workspace,
         {visibleStream && <MessageCard role="assistant" text={visibleStream.text} status="streaming" model={null} />}
       </div>}
     </div>
+    {selected !== null && <ToolInspector key={selected} session={selected} revision={revision} objective={messages.filter(message => message.role === "user").at(-1)?.content} />}
     <div className="composer-wrap">
       {usage?.stage === "warning" && <p className="context-note">Context is approaching its configured warning threshold.</p>}
       {usage?.stage === "prepared" && <p className="context-note">A source-linked compaction is ready for later requests.</p>}
       {usage && usage.omitted > 0 && <p className="context-note">{usage.omitted} older messages are outside this request’s context budget. They remain in history.</p>}
       <form className="composer" onSubmit={(event) => void submit(event)}>
-        <textarea ref={input} aria-label={agent ? "Describe your task" : "Message Continuum"} rows={2} value={draft}
-          onChange={(event) => setDraft(event.target.value)} placeholder={agent ? "Describe what you want to build…" : "Message Continuum…"}
-          onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void submit(); } }} />
+        <ToolComposer session={selected} inputRef={input} label={agent ? "Describe your task" : "Message Continuum"} value={draft}
+          onChange={setDraft} placeholder={agent ? "Describe what you want to build…" : "Message Continuum…"} onSubmit={() => void submit()} />
         <div className="composer-tools">
           <button type="button" className="soft-button" onClick={models}><Layers3 size={15} /> Model <ChevronDown size={12} /></button>
           {messages.some((message) => message.role === "user") && <button type="button" className="soft-button" disabled={!!active || !canSend} onClick={() => void send(null)}>

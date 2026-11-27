@@ -25,6 +25,7 @@ mod semantic;
 #[cfg(test)]
 mod stress;
 mod tokenizer;
+mod tools;
 mod verification;
 mod workspace;
 
@@ -44,6 +45,7 @@ struct AppState {
     generation: chat::Generation,
     sandbox: execution::sandbox::Manager,
     runtime: execution::runtime::Manager,
+    tools: tools::Manager,
     data: PathBuf,
     _instance: File,
 }
@@ -80,6 +82,9 @@ async fn generate(
     config: ModelConfig,
     events: Channel<chat::Event>,
 ) -> Result<String> {
+    if let Some(text) = &input {
+        state.tools.select(&state.db, Some(id), text, 4, true)?;
+    }
     chat::generate(
         &state.db,
         &state.providers,
@@ -537,7 +542,9 @@ async fn restore_backup(
 ) -> Result<String> {
     state.runtime.when_idle(|| {
         let path = state.generation.when_idle(|| {
-            backups::restore(&state.db, &state.data.join("backups"), &name, confirmed)
+            state.tools.reset_after_restore(|| {
+                backups::restore(&state.db, &state.data.join("backups"), &name, confirmed)
+            })
         })?;
         state.sandbox.revoke(None)?;
         Ok(path.to_string_lossy().into_owned())
@@ -809,6 +816,9 @@ async fn agent_plan(
     objective: agent::Objective,
     config: ModelConfig,
 ) -> Result<i64> {
+    state
+        .tools
+        .select(&state.db, Some(session), &objective.text, 4, true)?;
     agent::plan(
         &state.db,
         &state.providers,
@@ -1073,6 +1083,100 @@ async fn agent_read_tool(
     agent::read_tool(&state.db, session, &name, args)
 }
 
+#[tauri::command]
+fn tool_integrations(state: State<'_, AppState>) -> Result<Vec<tools::Integration>> {
+    state.tools.integrations(&state.db)
+}
+
+#[tauri::command]
+fn tool_catalog(
+    state: State<'_, AppState>,
+    session: Option<i64>,
+) -> Result<Vec<tools::Descriptor>> {
+    let mut catalog = state.tools.catalog(&state.db, session)?;
+    for tool in &mut catalog {
+        tool.schema = serde_json::Value::Null;
+    }
+    Ok(catalog)
+}
+
+#[tauri::command]
+fn tool_schema(
+    state: State<'_, AppState>,
+    session: Option<i64>,
+    id: &str,
+) -> Result<serde_json::Value> {
+    state.tools.schema(&state.db, session, id)
+}
+
+#[tauri::command]
+fn tool_add_integration(state: State<'_, AppState>, name: &str, endpoint: &str) -> Result<String> {
+    state.tools.add(&state.db, name, endpoint)
+}
+
+#[tauri::command]
+async fn tool_integration_control(
+    state: State<'_, AppState>,
+    id: String,
+    action: String,
+) -> Result<()> {
+    if action == "connect" {
+        state.tools.connect(&state.db, &id).await
+    } else {
+        state.tools.configure(&state.db, &id, &action).await
+    }
+}
+
+#[tauri::command]
+fn tool_select(
+    state: State<'_, AppState>,
+    session: Option<i64>,
+    text: &str,
+    limit: usize,
+) -> Result<tools::Selection> {
+    state.tools.select(&state.db, session, text, limit, false)
+}
+
+#[tauri::command]
+fn tool_propose(
+    state: State<'_, AppState>,
+    session: i64,
+    tool: &str,
+    arguments: serde_json::Value,
+) -> Result<tools::Proposal> {
+    state.tools.propose(&state.db, session, tool, arguments)
+}
+
+#[tauri::command]
+fn tool_deny(state: State<'_, AppState>, id: &str) -> Result<()> {
+    state.tools.deny(&state.db, id)
+}
+
+#[tauri::command]
+async fn tool_approve_and_run(
+    state: State<'_, AppState>,
+    id: String,
+    digest: String,
+    arguments: serde_json::Value,
+) -> Result<tools::Output> {
+    state
+        .tools
+        .execute(&state.db, &id, &digest, arguments)
+        .await
+}
+
+#[tauri::command]
+fn tool_cancel(state: State<'_, AppState>, id: &str) -> Result<()> {
+    state.tools.cancel(id)
+}
+
+#[tauri::command]
+fn tool_history(state: State<'_, AppState>, session: i64) -> Result<serde_json::Value> {
+    Ok(
+        serde_json::json!({"activities":state.tools.history(&state.db,session)?, "selection":state.tools.recent_selection(&state.db,session)?}),
+    )
+}
+
 #[cfg(test)]
 #[test]
 fn integrity_reports_for_older_schemas_are_not_displayed_as_current() {
@@ -1115,6 +1219,7 @@ fn main() {
                 generation: Default::default(),
                 sandbox: Default::default(),
                 runtime: Default::default(),
+                tools: tools::Manager::new()?,
                 data,
                 _instance: instance,
             });
@@ -1145,6 +1250,17 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            tool_integrations,
+            tool_catalog,
+            tool_schema,
+            tool_add_integration,
+            tool_integration_control,
+            tool_select,
+            tool_propose,
+            tool_deny,
+            tool_approve_and_run,
+            tool_cancel,
+            tool_history,
             agent_plan,
             agent_runs,
             agent_mode,

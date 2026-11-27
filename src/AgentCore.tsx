@@ -1,6 +1,7 @@
 import { allocatedPlanTokens } from "./planningView";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ChangeSets, TaskGraph, TerminalPanel } from "./ExecutionPanels";
+import { ToolComposer } from "./ToolPanels";
 import { VerificationInspector } from "./VerificationInspector";
 import { api, type AgentProposal, type AgentRun, type ModelConfig, type SourceRef } from "./api";
 
@@ -94,11 +95,11 @@ export default function AgentCore({ session, workspace, config, changed }: {
   return <details className="agent-core task-drawer" open>
     <summary>Agent Core <span className="subtle"> · {run?.state.replaceAll("_", " ") ?? "idle"}</span></summary>
     <div className="stack drawer-content">
-      <p className="subtle">Use this drawer for plans, workspace inspection, and approvals. The conversation below has its own context and cannot run tools.</p>
+      <p className="subtle">Use this drawer for plans, workspace inspection, and approvals. The Tool Inspector below reviews individual calls in this session.</p>
       {error && <p className="error-text" role="alert">{error}</p>}
       {ready && <form className="card stack" onSubmit={(event) => void propose(event)}>
-        <label>Development objective<textarea rows={2} required maxLength={3500} value={objective} onChange={(event) => setObjective(event.target.value)}
-          placeholder="Describe the changes you want to review…" /></label>
+        <div className="stack"><span>Development objective</span><ToolComposer session={session} label="Development objective" maxLength={3500} value={objective} onChange={setObjective}
+          placeholder="Describe the changes you want to review…" /></div>
         <div className="field-grid">
           <label>Maximum proposals<input type="number" min={1} max={12} value={limit} onChange={(event) => setLimit(Number(event.target.value))} required /></label>
           {previousRun === null && <label>Planning iterations<input type="number" min={1} max={8} value={iterations} onChange={(event) => setIterations(Number(event.target.value))} required /></label>}

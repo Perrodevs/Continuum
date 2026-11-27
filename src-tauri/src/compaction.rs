@@ -23,6 +23,8 @@ pub struct Summary {
     pub tasks: Vec<crate::continuity::Task>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub agent: Option<serde_json::Value>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tool_evidence: Vec<String>,
 }
 
 #[derive(Serialize)]
@@ -89,11 +91,24 @@ pub fn validate(
     let Ok(summary) = serde_json::from_str::<Summary>(encoded) else {
         return Ok(None);
     };
-    if (summary.excerpts.is_empty() && summary.agent.is_none())
+    if (summary.excerpts.is_empty() && summary.agent.is_none() && summary.tool_evidence.is_empty())
         || summary.excerpts.len() > 18
         || summary.tasks.len() > 100
+        || summary.tool_evidence.len() > 8
     {
         return Ok(None);
+    }
+    for id in &summary.tool_evidence {
+        if !db
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM tool_invocations WHERE id=?1 AND session_id=?2)",
+                params![id, session],
+                |row| row.get::<_, bool>(0),
+            )
+            .map_err(sql)?
+        {
+            return Ok(None);
+        }
     }
     for item in &summary.excerpts {
         if item.message_id > summary.through || item.text.is_empty() {
@@ -198,7 +213,8 @@ fn save(
             });
         }
     }
-    if excerpts.is_empty() && agent.is_none() {
+    let tool_evidence = crate::tools::snapshot_refs(db, session)?;
+    if excerpts.is_empty() && agent.is_none() && tool_evidence.is_empty() {
         return Ok((None, false));
     }
     let encoded = serde_json::to_string(&Summary {
@@ -207,6 +223,7 @@ fn save(
         excerpts,
         tasks: crate::continuity::tasks(db, session)?,
         agent,
+        tool_evidence,
     })
     .map_err(|_| "Cannot encode context compaction.")?;
     let checksum = digest(&encoded);
@@ -238,7 +255,8 @@ fn save(
 pub fn safe_boundary(db: &Connection) -> Result<bool> {
     db.query_row("SELECT NOT EXISTS(SELECT 1 FROM runtime_commands WHERE state IN ('preparing','starting','running','stopping'))
         AND NOT EXISTS(SELECT 1 FROM agent_proposals WHERE state='applying')
-        AND NOT EXISTS(SELECT 1 FROM agent_change_sets WHERE state='applying')", [], |r| r.get(0)).map_err(sql)
+        AND NOT EXISTS(SELECT 1 FROM agent_change_sets WHERE state='applying')
+        AND NOT EXISTS(SELECT 1 FROM tool_invocations WHERE state='running')", [], |r| r.get(0)).map_err(sql)
 }
 
 fn agent_state(db: &Connection, session: i64) -> Result<Option<serde_json::Value>> {

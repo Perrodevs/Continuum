@@ -306,6 +306,7 @@ pub fn prepare_restore(folder: &Path, name: &str) -> Result<Connection> {
     tx.execute("DELETE FROM settings WHERE key IN ('backup_policy','include_pins','retrieve_memory','embedding_model')",[]).map_err(sql)?;
     crate::continuity::reconcile(&tx)?;
     crate::journal::reconcile(&tx)?;
+    crate::tools::reconcile(&tx)?;
     crate::agent::reconcile(&tx)?;
     crate::execution::runtime::reconcile(&tx)?;
     tx.commit().map_err(sql)?;
