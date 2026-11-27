@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.3 Alpha · Verification Engine
+
+- Require current static and runtime evidence before completing a typed coding task.
+- Add the native Verification Inspector, optional mandatory independent review, and bounded verification corrections through the existing approval flow.
+- Persist verification receipts through SQLite schema 010 and retain evidence references through AutoCompact.
+
 ## 0.4.2 Alpha · AutoCompact
 
 - Automatic and manual context compaction for Chat and Agent using versioned, verifiable SQLite snapshots. Original history remains available.

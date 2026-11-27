@@ -38,6 +38,7 @@ Coordinated edits, task dependencies, bounded manual replanning, backend diagnos
 | 0.4.0 | Continuity Engine |
 | 0.4.1 | Planning Reliability |
 | 0.4.2 | AutoCompact · Persistent Context & Semantic Reliability |
+| 0.4.3 | Verification Engine |
 | 0.5.0 | Developer Tools & MCP |
 | 0.6.0 | Advanced Intelligence |
 | 0.7.0 | Personality Engine |

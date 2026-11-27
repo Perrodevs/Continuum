@@ -1,0 +1,13 @@
+# Verification Engine
+
+A command result establishes one check. An Agent run reaches full verification only when every mandatory check passes on the reviewed inputs. For typed code this includes a strict compiler check as well as runtime tests. A passing runtime command can coexist with a failed type check.
+
+The engine derives checks from file proposals, supported commands, and recognized exact objective requirements. It validates the existing approval and operation journal records. It reconstructs the selected input hashes from the current workspace and checks them against the persisted manifest. A changed, missing, or excluded file makes evidence stale. The latest result for a proposal governs the check, including a newer failed execution. Existing records without manifests remain visible as historical evidence.
+
+Each command retains the approval binding, exact arguments, pinned guest toolchain, manifest, bounded output, execution status, exit code, duration, timestamps, journal, checkpoint and available report artifacts. Schema 010 adds receipt storage and the independent review receipt to existing tables. Lifecycle transitions and approval scope remain owned by the existing execution engine.
+
+The native Verification Inspector shows mandatory and optional checks, source locations from compiler diagnostics, correction iterations, and evidence references. An objective containing `Require independent verification` makes the independent observation mandatory. The application accepts it through an explicit review action only after machine checks pass. The observation is attached to a fingerprint of the current evidence and does not change command outcomes. It records the reviewer's work rather than executing mutation testing itself.
+
+The existing next-iteration workflow carries forward the original objective, exact commands and a bounded selection of failed-check diagnostics. Verification correction can edit only unchanged files applied by the previous run. It requires fresh diff review, command snapshots and single-use approvals. Four total planning iterations by default allow three correction iterations. Guards reject added common suppression directives, explicit `any`, common test skips or removals, and disabled strict settings. They are conservative heuristics. Independent review remains necessary to detect weakened assertions and arbitrary semantic changes.
+
+AutoCompact records small verification references and targeted diagnostics. The actual determination is recomputed from the durable evidence and live input hashes after restart. A snapshot cannot grant approval, replay a command or convert failure into success.

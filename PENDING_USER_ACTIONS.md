@@ -15,3 +15,7 @@ No manual macOS action is pending. The native Genesis 003 flow reached guest exe
 ## AutoCompact · 0.4.2 Alpha
 
 No macOS unlock or physical authorization is pending. The native Genesis 004 session and its restart were verified. The generated test stays in its disposable clone because standalone TypeScript verification found type errors. A multi-cycle live-model conversation and a 16,384-token comparison were outside the measurements completed in this pass. [Genesis 004](docs/genesis/EXPERIMENT_004.md)
+
+## Verification Engine · 0.4.3 Alpha
+
+No physical macOS action is pending. Genesis 005 used all three correction iterations and remains failed. The generated candidate and the schema 010 profile are isolated. Any fresh supervised contribution should use a new experiment after the structured correction workflow is improved. [Genesis 005](docs/genesis/EXPERIMENT_005.md)

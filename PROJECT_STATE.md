@@ -1,6 +1,6 @@
 # Project state · Continuum
 
-Current version: 0.4.2 Alpha · AutoCompact. Tagline: Persistent Intelligence. Developer: PoshoDEV. See the current milestone at the end of this log.
+Current version: 0.4.3 Alpha · Verification Engine. Tagline: Persistent Intelligence. Developer: PoshoDEV. See the current milestone at the end of this log.
 
 ## Previous milestone · 0.2.0
 
@@ -221,3 +221,13 @@ The validated 0.4.1 commits were synchronized to the private planning-reliabilit
 - SQLite remains at schema 009. The regression suite passed 75 standard Rust tests, 7 frontend tests and 8 real VM scenarios. The Qwen 8K fixture reached approval review after compacting synthetic history. Formatting, strict Clippy, and the macOS release build passed.
 - See [AutoCompact](docs/AUTO_COMPACT.md), [context lifecycle](docs/CONTEXT_LIFECYCLE.md), and [measurements](docs/PERFORMANCE.md).
 - Native Genesis 004 reached a verified offline execution after two rejected plans. Seven generated tests passed, an independent FTS mutation was detected, and task, checkpoint, snapshots, and the single execution record survived restart. The contribution has standalone TypeScript diagnostics and remains isolated. Long-session cycle counts use synthetic history. [Genesis 004](docs/genesis/EXPERIMENT_004.md)
+
+
+## Current milestone · 0.4.3 Alpha · Verification Engine
+
+- Branch `feature/verification-engine` extends the private, synchronized AutoCompact baseline `b7a0fae`.
+- Agent completion now checks current input hashes, strict static evidence and runtime evidence for typed changes. Native Verification Inspector exposes command details, failures and independent review. Verification corrections preserve the objective and existing approval boundaries.
+- Schema 010 adds evidence manifests and independent review receipts. Upgrade and restoration were checked against a disposable schema 009 backup.
+- The unchanged Genesis 004 experiment remains PARTIAL. The new isolated regression reproduces passing runtime tests with TS2694 and TS2345, refuses full verification, and succeeds on a corrected equivalent. AutoCompact and restart preserve the distinction.
+- See [Verification Engine](docs/VERIFICATION_ENGINE.md), [profiles](docs/VERIFICATION_PROFILES.md) and [measurements](docs/PERFORMANCE.md).
+- Native Genesis 005 is FAILED. It exercised the exact file and command approval paths, caught real static and Node failures, and safely exhausted three corrections. Restart recovered the failure and command history without replay. [Genesis 005](docs/genesis/EXPERIMENT_005.md)

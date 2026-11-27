@@ -76,3 +76,14 @@ The Chat regression used an 8,192-token window, 2,048 reserved output tokens, an
 | 3 | 39,499 | 39,507 | 4,788 | 5.04 ms |
 
 A separate LM Studio smoke test used Qwen3.5 9B with an 8,192-token configuration and a synthetic history estimated at 44,054 tokens. AutoCompact admitted 892 conversation tokens. The accepted plan used 3,774 estimated total input tokens. LM Studio reported 1,415 input and 566 output tokens. Planning took 13.338 s. A repeat on the final code also accepted the plan in 11.664 s, with the same input counts and 390 reported output tokens. Provider usage describes the reported request, while the estimate includes the input assembled by Continuum. No multi-turn provider consumption, peak memory, or live 16K comparison was measured for this milestone.
+
+## 0.4.3 Alpha · Verification Engine
+
+The Genesis 004 verification regression used the pinned Alpine ARM64 TypeScript guest, 1,024 MiB assigned guest memory and an Apple M5 Pro host with 24 GB of unified memory. Each measurement includes guest boot, isolation verification, the command and shutdown. There was no model call for this deterministic regression.
+
+| Fixture | Strict TypeScript | Node TAP | Report reconstruction | Compact evidence references |
+| --- | --- | --- | --- | --- |
+| Non-exported type and invalid argument | Exit 2 · 3.770 s | 1 pass · 3.267 s | 1.158 ms | 1,484 bytes |
+| Corrected equivalent | Exit 0 · 4.051 s | 1 pass · 3.255 s | 0.738 ms | 1,101 bytes |
+
+The reconstruction times measure the local report computation before serializing it for display. The byte count is compact snapshot metadata rather than model token usage. The correction prompt admits at most four unique diagnostic lines and allocates at most 520 estimated tokens for this category. The targeted regression measured 385 estimated tokens for the correction context. Command output remains in bounded runtime records. The host and guest memory peaks were not measured independently.
