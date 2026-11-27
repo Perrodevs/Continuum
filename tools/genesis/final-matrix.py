@@ -11,7 +11,7 @@ INFRASTRUCTURE = {
 TARGETING = {"anchor_mismatch", "ambiguous_anchor", "stale_source_hash", "invalid_path"}
 
 
-def verdict(cell):
+def verdict(cell, adjudication):
     attempts = cell["attempts"]
     issues = [
         label
@@ -19,6 +19,13 @@ def verdict(cell):
         for label in (item["issue"]["category"], item["issue"]["secondary"])
         if label
     ]
+    frozen_verified = cell["state"] == "verified"
+    decision = None
+    if frozen_verified and cell["task"] == "S04":
+        decision = adjudication[attempts[-1]["result_hash"]]
+        if decision == "supplementally_failed":
+            issues.append("incorrect_semantic_fix")
+    verified = frozen_verified and decision != "supplementally_failed"
     terminal = cell["state"] in {"verified", "failed"}
     valid = terminal and not (INFRASTRUCTURE & set(issues))
     measures = {
@@ -28,8 +35,10 @@ def verdict(cell):
     return {
         "terminal": terminal,
         "valid": valid,
-        "first_verified": cell["state"] == "verified" and len(attempts) == 1,
-        "verified": cell["state"] == "verified",
+        "first_verified": verified and len(attempts) == 1,
+        "verified": verified,
+        "frozen_verified": frozen_verified,
+        "supplemental_decision": decision,
         "issue_counts": dict(collections.Counter(issues)),
         "targeting_failures": sum(issue in TARGETING for issue in issues),
         "anchor_attempts": sum(attempt["anchor_dependent"] for attempt in attempts),
@@ -69,7 +78,7 @@ def summary(cells):
         totals[key] = sum(values) if values else None
     return {"registered": len(cells), "valid": len(valid),
             "first": sum(cell["first_verified"] for cell in valid), "final": successes,
-            "failed": len(valid) - successes, "variability": category, **totals}
+            "frozen_final": sum(cell["frozen_verified"] for cell in valid), "failed": len(valid) - successes, "variability": category, **totals}
 
 
 def load_run(path):
@@ -85,6 +94,15 @@ def load_run(path):
 
 
 def build(manifest):
+    decisions = {}
+    for row in json.loads(Path(manifest["s04_adjudication"]).read_text())["candidates"]:
+        key = row["candidate_sha256"]
+        status = row["status"]
+        if status not in {"supplementally_verified", "supplementally_failed"}:
+            raise ValueError(f"Invalid supplemental verdict for {key}: {status}")
+        if key in decisions and decisions[key] != status:
+            raise ValueError(f"Conflicting supplemental verdicts for {key}")
+        decisions[key] = status
     items = []
     missing = []
     for row in manifest["reports"]:
@@ -102,7 +120,7 @@ def build(manifest):
                 items.append({
                     "task": cell["task"], "run": run["id"], "configuration": row["label"],
                     "mechanism": cell["variant"], "fixture_sha256": cell["fixture_hash"],
-                    "study": row["study"], **verdict(cell),
+                    "study": row["study"], **verdict(cell, decisions),
                 })
     rows = []
     for study in dict.fromkeys(row["study"] for row in items):
@@ -141,7 +159,8 @@ def build(manifest):
 def render(document):
     lines = ["# Genesis 009 · per-task variability", "", document["panel"], "",
              "Only terminal comparable cells enter the rates. The JSON preserves attempted and excluded runs.",
-             "Each task remains one task across repeated observations.", "",
+             "Each task remains one task across repeated observations.",
+             "Final counts incorporate the separate null-case adjudication for every frozen S04 success.", "",
              "| Study | Task | Configuration | Mechanism | First / valid | Final / valid | Failed | Targeting | Semantic | Corrections | Input / output | Active s | Variability |",
              "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     show = lambda value: value if value is not None else "—"

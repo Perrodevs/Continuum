@@ -280,8 +280,7 @@
         "S08",
         "B01",
         "T01"
-      ],
-      "planned": true
+      ]
     },
     {
       "path": "docs/benchmarks/genesis-009-final-coder-2.json",
@@ -308,8 +307,7 @@
         "S08",
         "B01",
         "T01"
-      ],
-      "planned": true
+      ]
     },
     {
       "path": "docs/benchmarks/genesis-009-final-coder-3.json",
@@ -336,8 +334,7 @@
         "S08",
         "B01",
         "T01"
-      ],
-      "planned": true
+      ]
     },
     {
       "path": "docs/benchmarks/genesis-009-final-adapter-pilot.json",
@@ -351,5 +348,6 @@
         "production_diagnostic"
       ]
     }
-  ]
+  ],
+  "s04_adjudication": "docs/benchmarks/genesis-009-final-s04.json"
 }

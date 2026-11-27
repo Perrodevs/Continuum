@@ -154,3 +154,23 @@ The read-only four-role regression completed in 12.990 s with 2,043 provider inp
 SmolLM2 routed 20 controlled cases in 1.939 s, including cold start. The median first visible content was 7.5 ms, and the first request took 666 ms to visible content. It reported 1,891 input and 320 output tokens. The exact score was 4/20, while fixed deterministic rules matched all 20 designed labels. Tokens per second were not inferred from these short constrained samples.
 
 Five held-out qualification cases and two historical error reproductions ran in the pinned guest in 134.51 s. Each new case used independently approved controls, with separate fresh positive workspaces and a semantically incorrect negative. The regular guest regression suite ran ten scenarios in 127.74 s.
+
+## Genesis 009 final development comparison
+
+Apple M5 Pro, 24 GiB unified memory, LM Studio at 8,192 context tokens and a single loaded inference model and slot. The offline Alpine guest was assigned 1 GiB and one vCPU. Measurements exclude downloading, manual review and other pauses. Some older Qwen observations included a fresh compiler diagnostic guest. The new runs use the matching independently reproduced diagnostic receipt. Load comparisons span different cache conditions.
+
+| Measurement | Qwen3.5 9B MLX | Qwen2.5-Coder 7B GGUF |
+| --- | ---: | ---: |
+| Requested generations | 82 | 66 |
+| Locally estimated input tokens | 60,669 | 48,105 |
+| Provider-reported input / output | 18,924 / 4,141 | 14,695 / 2,983 |
+| Median first visible content | 270.5 ms (38 samples) | 241.0 ms (66 samples) |
+| Provider output per generation second | 42.7 tokens/s | 46.4 tokens/s |
+| Summed model request time | 96.959 s | 64.330 s |
+| Summed guest verification time | 312.502 s | 382.946 s |
+| Total active cell time | 479.206 s | 447.330 s |
+| Initial observed model load | 6.19 s | 5.35 s |
+| LM Studio displayed loaded size | 5.57 GiB | 4.36 GiB |
+| Host swap used at inference samples | 886.75–918.75 MiB | 862.75 MiB |
+
+The reported throughput divides output tokens by the full measured request duration and includes prefill and provider overhead. First visible content covers a Qwen subset because the older runs omitted that timestamp. All included inference admission samples reported normal pressure. Coder's later reloads reported 772–1,040 ms. The displayed loaded sizes, assigned VM memory and host swap are different measures. Peak unified memory and effective KV-cache allocations were unavailable. All eligible requests reported `stop` and zero reasoning tokens. Some returned syntactically incomplete source despite `stop`. [Performance JSON](benchmarks/genesis-009-final-performance.json)

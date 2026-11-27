@@ -10,6 +10,7 @@
       "valid": 3,
       "first": 0,
       "final": 0,
+      "frozen_final": 0,
       "failed": 3,
       "variability": "consistent failure",
       "targeting_failures": 0,
@@ -34,6 +35,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "incorrect_semantic_fix": 1,
             "runtime_failure": 1,
@@ -67,6 +70,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -98,6 +103,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -132,6 +139,7 @@
       "valid": 3,
       "first": 1,
       "final": 2,
+      "frozen_final": 2,
       "failed": 1,
       "variability": "intermittent",
       "targeting_failures": 0,
@@ -156,6 +164,8 @@
           "valid": true,
           "first_verified": true,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {},
           "targeting_failures": 0,
           "anchor_attempts": 0,
@@ -185,6 +195,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -216,6 +228,8 @@
           "valid": true,
           "first_verified": false,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 1
           },
@@ -250,6 +264,7 @@
       "valid": 3,
       "first": 0,
       "final": 0,
+      "frozen_final": 0,
       "failed": 3,
       "variability": "consistent failure",
       "targeting_failures": 0,
@@ -274,6 +289,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -305,6 +322,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -336,6 +355,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -370,6 +391,7 @@
       "valid": 3,
       "first": 2,
       "final": 2,
+      "frozen_final": 2,
       "failed": 1,
       "variability": "intermittent",
       "targeting_failures": 0,
@@ -394,6 +416,8 @@
           "valid": true,
           "first_verified": true,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {},
           "targeting_failures": 0,
           "anchor_attempts": 0,
@@ -423,6 +447,8 @@
           "valid": true,
           "first_verified": true,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {},
           "targeting_failures": 0,
           "anchor_attempts": 0,
@@ -452,6 +478,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 1,
             "compiler_failure": 1,
@@ -488,6 +516,7 @@
       "valid": 3,
       "first": 3,
       "final": 3,
+      "frozen_final": 3,
       "failed": 0,
       "variability": "consistent success",
       "targeting_failures": 0,
@@ -512,6 +541,8 @@
           "valid": true,
           "first_verified": true,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {},
           "targeting_failures": 0,
           "anchor_attempts": 1,
@@ -541,6 +572,8 @@
           "valid": true,
           "first_verified": true,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {},
           "targeting_failures": 0,
           "anchor_attempts": 1,
@@ -570,6 +603,8 @@
           "valid": true,
           "first_verified": true,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {},
           "targeting_failures": 0,
           "anchor_attempts": 1,
@@ -601,6 +636,7 @@
       "valid": 3,
       "first": 1,
       "final": 1,
+      "frozen_final": 1,
       "failed": 2,
       "variability": "intermittent",
       "targeting_failures": 0,
@@ -625,6 +661,8 @@
           "valid": true,
           "first_verified": true,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {},
           "targeting_failures": 0,
           "anchor_attempts": 0,
@@ -654,6 +692,8 @@
           "valid": false,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "resource_admission_rejection": 1,
             "invalid_structured_output": 1
@@ -686,6 +726,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "compiler_failure": 1,
             "runtime_failure": 1,
@@ -722,6 +764,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "compiler_failure": 2,
             "runtime_failure": 2
@@ -757,6 +801,7 @@
       "valid": 3,
       "first": 1,
       "final": 1,
+      "frozen_final": 1,
       "failed": 2,
       "variability": "intermittent",
       "targeting_failures": 0,
@@ -781,6 +826,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -812,6 +859,8 @@
           "valid": true,
           "first_verified": true,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {},
           "targeting_failures": 0,
           "anchor_attempts": 1,
@@ -841,6 +890,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -875,6 +926,7 @@
       "valid": 3,
       "first": 1,
       "final": 2,
+      "frozen_final": 2,
       "failed": 1,
       "variability": "intermittent",
       "targeting_failures": 0,
@@ -899,6 +951,8 @@
           "valid": true,
           "first_verified": true,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {},
           "targeting_failures": 0,
           "anchor_attempts": 0,
@@ -928,6 +982,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -959,6 +1015,8 @@
           "valid": true,
           "first_verified": false,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 1
           },
@@ -993,6 +1051,7 @@
       "valid": 3,
       "first": 0,
       "final": 0,
+      "frozen_final": 0,
       "failed": 3,
       "variability": "consistent failure",
       "targeting_failures": 1,
@@ -1017,6 +1076,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "anchor_mismatch": 1,
             "invalid_structured_output": 1
@@ -1049,6 +1110,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -1080,6 +1143,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -1114,6 +1179,7 @@
       "valid": 3,
       "first": 1,
       "final": 1,
+      "frozen_final": 1,
       "failed": 2,
       "variability": "intermittent",
       "targeting_failures": 0,
@@ -1138,6 +1204,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -1169,6 +1237,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -1200,6 +1270,8 @@
           "valid": true,
           "first_verified": true,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {},
           "targeting_failures": 0,
           "anchor_attempts": 0,
@@ -1231,6 +1303,7 @@
       "valid": 3,
       "first": 0,
       "final": 0,
+      "frozen_final": 0,
       "failed": 3,
       "variability": "consistent failure",
       "targeting_failures": 0,
@@ -1255,6 +1328,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -1286,6 +1361,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "incorrect_semantic_fix": 1,
             "runtime_failure": 1,
@@ -1319,6 +1396,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "incorrect_semantic_fix": 2,
             "runtime_failure": 2
@@ -1354,6 +1433,7 @@
       "valid": 3,
       "first": 1,
       "final": 2,
+      "frozen_final": 2,
       "failed": 1,
       "variability": "intermittent",
       "targeting_failures": 0,
@@ -1378,6 +1458,8 @@
           "valid": true,
           "first_verified": false,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 1
           },
@@ -1409,6 +1491,8 @@
           "valid": true,
           "first_verified": true,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {},
           "targeting_failures": 0,
           "anchor_attempts": 0,
@@ -1438,6 +1522,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 1,
             "incorrect_semantic_fix": 1,
@@ -1474,6 +1560,7 @@
       "valid": 3,
       "first": 1,
       "final": 1,
+      "frozen_final": 1,
       "failed": 2,
       "variability": "intermittent",
       "targeting_failures": 1,
@@ -1498,6 +1585,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 1,
             "anchor_mismatch": 1
@@ -1530,6 +1619,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -1561,6 +1652,8 @@
           "valid": true,
           "first_verified": true,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {},
           "targeting_failures": 0,
           "anchor_attempts": 1,
@@ -1592,6 +1685,7 @@
       "valid": 3,
       "first": 1,
       "final": 3,
+      "frozen_final": 3,
       "failed": 0,
       "variability": "consistent success",
       "targeting_failures": 0,
@@ -1616,6 +1710,8 @@
           "valid": true,
           "first_verified": false,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {
             "incorrect_semantic_fix": 1,
             "runtime_failure": 1
@@ -1648,6 +1744,8 @@
           "valid": true,
           "first_verified": true,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {},
           "targeting_failures": 0,
           "anchor_attempts": 0,
@@ -1677,6 +1775,8 @@
           "valid": true,
           "first_verified": false,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 1
           },
@@ -1711,6 +1811,7 @@
       "valid": 3,
       "first": 0,
       "final": 1,
+      "frozen_final": 1,
       "failed": 2,
       "variability": "intermittent",
       "targeting_failures": 0,
@@ -1735,6 +1836,8 @@
           "valid": true,
           "first_verified": false,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 1
           },
@@ -1766,6 +1869,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -1797,6 +1902,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -1831,6 +1938,7 @@
       "valid": 3,
       "first": 1,
       "final": 1,
+      "frozen_final": 1,
       "failed": 2,
       "variability": "intermittent",
       "targeting_failures": 0,
@@ -1855,6 +1963,8 @@
           "valid": false,
           "first_verified": false,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {
             "resource_admission_rejection": 1
           },
@@ -1886,6 +1996,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -1917,6 +2029,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 1,
             "incorrect_semantic_fix": 1,
@@ -1953,6 +2067,8 @@
           "valid": true,
           "first_verified": true,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {},
           "targeting_failures": 0,
           "anchor_attempts": 0,
@@ -1984,6 +2100,7 @@
       "valid": 3,
       "first": 1,
       "final": 1,
+      "frozen_final": 1,
       "failed": 2,
       "variability": "intermittent",
       "targeting_failures": 0,
@@ -2008,6 +2125,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -2039,6 +2158,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -2070,6 +2191,8 @@
           "valid": true,
           "first_verified": true,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {},
           "targeting_failures": 0,
           "anchor_attempts": 1,
@@ -2101,6 +2224,7 @@
       "valid": 3,
       "first": 1,
       "final": 2,
+      "frozen_final": 2,
       "failed": 1,
       "variability": "intermittent",
       "targeting_failures": 0,
@@ -2125,6 +2249,8 @@
           "valid": true,
           "first_verified": true,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {},
           "targeting_failures": 0,
           "anchor_attempts": 0,
@@ -2154,6 +2280,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -2185,6 +2313,8 @@
           "valid": true,
           "first_verified": false,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 1
           },
@@ -2219,6 +2349,7 @@
       "valid": 3,
       "first": 1,
       "final": 1,
+      "frozen_final": 1,
       "failed": 2,
       "variability": "intermittent",
       "targeting_failures": 0,
@@ -2243,6 +2374,8 @@
           "valid": true,
           "first_verified": true,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": "supplementally_verified",
           "issue_counts": {},
           "targeting_failures": 0,
           "anchor_attempts": 1,
@@ -2272,6 +2405,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -2303,6 +2438,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -2337,6 +2474,7 @@
       "valid": 3,
       "first": 1,
       "final": 1,
+      "frozen_final": 1,
       "failed": 2,
       "variability": "intermittent",
       "targeting_failures": 0,
@@ -2361,6 +2499,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -2392,6 +2532,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 1,
             "incorrect_semantic_fix": 1,
@@ -2425,6 +2567,8 @@
           "valid": true,
           "first_verified": true,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": "supplementally_verified",
           "issue_counts": {},
           "targeting_failures": 0,
           "anchor_attempts": 0,
@@ -2456,6 +2600,7 @@
       "valid": 3,
       "first": 0,
       "final": 0,
+      "frozen_final": 0,
       "failed": 3,
       "variability": "consistent failure",
       "targeting_failures": 0,
@@ -2480,6 +2625,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -2511,6 +2658,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -2542,6 +2691,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -2576,6 +2727,7 @@
       "valid": 3,
       "first": 0,
       "final": 0,
+      "frozen_final": 0,
       "failed": 3,
       "variability": "consistent failure",
       "targeting_failures": 0,
@@ -2600,6 +2752,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -2631,6 +2785,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "compiler_failure": 1,
             "runtime_failure": 2,
@@ -2664,6 +2820,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "compiler_failure": 1,
             "runtime_failure": 1,
@@ -2700,6 +2858,7 @@
       "valid": 3,
       "first": 0,
       "final": 0,
+      "frozen_final": 0,
       "failed": 3,
       "variability": "consistent failure",
       "targeting_failures": 1,
@@ -2724,6 +2883,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -2755,6 +2916,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -2786,6 +2949,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "anchor_mismatch": 1,
             "invalid_structured_output": 1
@@ -2821,6 +2986,7 @@
       "valid": 3,
       "first": 0,
       "final": 0,
+      "frozen_final": 0,
       "failed": 3,
       "variability": "consistent failure",
       "targeting_failures": 0,
@@ -2845,6 +3011,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -2876,6 +3044,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -2907,6 +3077,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -2941,6 +3113,7 @@
       "valid": 3,
       "first": 0,
       "final": 0,
+      "frozen_final": 0,
       "failed": 3,
       "variability": "consistent failure",
       "targeting_failures": 0,
@@ -2965,6 +3138,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -2996,6 +3171,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -3027,6 +3204,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -3061,6 +3240,7 @@
       "valid": 3,
       "first": 0,
       "final": 0,
+      "frozen_final": 0,
       "failed": 3,
       "variability": "consistent failure",
       "targeting_failures": 0,
@@ -3085,6 +3265,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -3116,6 +3298,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 1,
             "incorrect_semantic_fix": 1,
@@ -3149,6 +3333,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -3183,6 +3369,7 @@
       "valid": 3,
       "first": 0,
       "final": 0,
+      "frozen_final": 0,
       "failed": 3,
       "variability": "consistent failure",
       "targeting_failures": 0,
@@ -3207,6 +3394,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -3238,6 +3427,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -3269,6 +3460,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -3303,6 +3496,7 @@
       "valid": 3,
       "first": 0,
       "final": 1,
+      "frozen_final": 1,
       "failed": 2,
       "variability": "intermittent",
       "targeting_failures": 0,
@@ -3327,6 +3521,8 @@
           "valid": true,
           "first_verified": false,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 1
           },
@@ -3358,6 +3554,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -3389,6 +3587,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -3423,6 +3623,7 @@
       "valid": 3,
       "first": 1,
       "final": 2,
+      "frozen_final": 2,
       "failed": 1,
       "variability": "intermittent",
       "targeting_failures": 0,
@@ -3447,6 +3648,8 @@
           "valid": true,
           "first_verified": true,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {},
           "targeting_failures": 0,
           "anchor_attempts": 0,
@@ -3476,6 +3679,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -3507,6 +3712,8 @@
           "valid": true,
           "first_verified": false,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 1
           },
@@ -3534,6 +3741,134 @@
     },
     {
       "study": "coding",
+      "task": "C01",
+      "configuration": "Qwen2.5-Coder-7B",
+      "mechanism": "hash_bound",
+      "registered": 3,
+      "valid": 3,
+      "first": 2,
+      "final": 3,
+      "frozen_final": 3,
+      "failed": 0,
+      "variability": "consistent success",
+      "targeting_failures": 0,
+      "anchor_attempts": 0,
+      "semantic_failures": 1,
+      "runtime_attempts": 4,
+      "requests": 4,
+      "corrections": 1,
+      "estimated_input": 3997,
+      "provider_input": 1285,
+      "provider_output": 67,
+      "active_ms": 34721,
+      "runs": [
+        {
+          "task": "C01",
+          "run": "coder-qualified-1",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "hash_bound",
+          "fixture_sha256": "891cc7023ed98d7dc1e2ad5dc50c063d16660f83bc0225a6c81c54c53082bf00",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": true,
+          "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
+          "issue_counts": {},
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 0,
+          "runtime_attempts": 1,
+          "requests": 1,
+          "corrections": 0,
+          "active_ms": 9591,
+          "estimated_input": 990,
+          "first_content_ms": [
+            680
+          ],
+          "terminations": {
+            "stop": 1
+          },
+          "provider_input": 319,
+          "provider_output": 16,
+          "generation_ms": 898,
+          "verification_ms": 8689
+        },
+        {
+          "task": "C01",
+          "run": "coder-qualified-2",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "hash_bound",
+          "fixture_sha256": "891cc7023ed98d7dc1e2ad5dc50c063d16660f83bc0225a6c81c54c53082bf00",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": true,
+          "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
+          "issue_counts": {},
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 0,
+          "runtime_attempts": 1,
+          "requests": 1,
+          "corrections": 0,
+          "active_ms": 8189,
+          "estimated_input": 990,
+          "first_content_ms": [
+            276
+          ],
+          "terminations": {
+            "stop": 1
+          },
+          "provider_input": 319,
+          "provider_output": 15,
+          "generation_ms": 476,
+          "verification_ms": 7712
+        },
+        {
+          "task": "C01",
+          "run": "coder-qualified-3",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "hash_bound",
+          "fixture_sha256": "891cc7023ed98d7dc1e2ad5dc50c063d16660f83bc0225a6c81c54c53082bf00",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": false,
+          "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
+          "issue_counts": {
+            "incorrect_semantic_fix": 1,
+            "runtime_failure": 1
+          },
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 1,
+          "runtime_attempts": 2,
+          "requests": 2,
+          "corrections": 1,
+          "active_ms": 16941,
+          "estimated_input": 2017,
+          "first_content_ms": [
+            327,
+            284
+          ],
+          "terminations": {
+            "stop": 2
+          },
+          "provider_input": 647,
+          "provider_output": 36,
+          "generation_ms": 1083,
+          "verification_ms": 15856
+        }
+      ]
+    },
+    {
+      "study": "coding",
       "task": "C02",
       "configuration": "Qwen3.5 9B",
       "mechanism": "hash_bound",
@@ -3541,6 +3876,7 @@
       "valid": 3,
       "first": 2,
       "final": 2,
+      "frozen_final": 2,
       "failed": 1,
       "variability": "intermittent",
       "targeting_failures": 0,
@@ -3565,6 +3901,8 @@
           "valid": true,
           "first_verified": true,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {},
           "targeting_failures": 0,
           "anchor_attempts": 0,
@@ -3594,6 +3932,8 @@
           "valid": true,
           "first_verified": true,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {},
           "targeting_failures": 0,
           "anchor_attempts": 0,
@@ -3623,6 +3963,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 1,
             "compiler_failure": 1,
@@ -3652,6 +3994,130 @@
     },
     {
       "study": "coding",
+      "task": "C02",
+      "configuration": "Qwen2.5-Coder-7B",
+      "mechanism": "hash_bound",
+      "registered": 3,
+      "valid": 3,
+      "first": 3,
+      "final": 3,
+      "frozen_final": 3,
+      "failed": 0,
+      "variability": "consistent success",
+      "targeting_failures": 0,
+      "anchor_attempts": 0,
+      "semantic_failures": 0,
+      "runtime_attempts": 3,
+      "requests": 3,
+      "corrections": 0,
+      "estimated_input": 2721,
+      "provider_input": 909,
+      "provider_output": 57,
+      "active_ms": 26203,
+      "runs": [
+        {
+          "task": "C02",
+          "run": "coder-qualified-1",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "hash_bound",
+          "fixture_sha256": "bf555e2a8d8450c8395626fa52076845db9696de55c76347e6fb53b725db9b67",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": true,
+          "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
+          "issue_counts": {},
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 0,
+          "runtime_attempts": 1,
+          "requests": 1,
+          "corrections": 0,
+          "active_ms": 8565,
+          "estimated_input": 907,
+          "first_content_ms": [
+            319
+          ],
+          "terminations": {
+            "stop": 1
+          },
+          "provider_input": 303,
+          "provider_output": 16,
+          "generation_ms": 502,
+          "verification_ms": 8063
+        },
+        {
+          "task": "C02",
+          "run": "coder-qualified-2",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "hash_bound",
+          "fixture_sha256": "bf555e2a8d8450c8395626fa52076845db9696de55c76347e6fb53b725db9b67",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": true,
+          "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
+          "issue_counts": {},
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 0,
+          "runtime_attempts": 1,
+          "requests": 1,
+          "corrections": 0,
+          "active_ms": 8608,
+          "estimated_input": 907,
+          "first_content_ms": [
+            400
+          ],
+          "terminations": {
+            "stop": 1
+          },
+          "provider_input": 303,
+          "provider_output": 21,
+          "generation_ms": 632,
+          "verification_ms": 7975
+        },
+        {
+          "task": "C02",
+          "run": "coder-qualified-3",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "hash_bound",
+          "fixture_sha256": "bf555e2a8d8450c8395626fa52076845db9696de55c76347e6fb53b725db9b67",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": true,
+          "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
+          "issue_counts": {},
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 0,
+          "runtime_attempts": 1,
+          "requests": 1,
+          "corrections": 0,
+          "active_ms": 9030,
+          "estimated_input": 907,
+          "first_content_ms": [
+            347
+          ],
+          "terminations": {
+            "stop": 1
+          },
+          "provider_input": 303,
+          "provider_output": 20,
+          "generation_ms": 596,
+          "verification_ms": 8433
+        }
+      ]
+    },
+    {
+      "study": "coding",
       "task": "C03",
       "configuration": "Qwen3.5 9B",
       "mechanism": "hash_bound",
@@ -3659,6 +4125,7 @@
       "valid": 3,
       "first": 1,
       "final": 1,
+      "frozen_final": 1,
       "failed": 2,
       "variability": "intermittent",
       "targeting_failures": 0,
@@ -3683,6 +4150,8 @@
           "valid": true,
           "first_verified": true,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {},
           "targeting_failures": 0,
           "anchor_attempts": 0,
@@ -3712,6 +4181,8 @@
           "valid": false,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "resource_admission_rejection": 1,
             "invalid_structured_output": 1
@@ -3744,6 +4215,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "compiler_failure": 1,
             "runtime_failure": 1,
@@ -3780,6 +4253,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "compiler_failure": 2,
             "runtime_failure": 2
@@ -3808,6 +4283,133 @@
     },
     {
       "study": "coding",
+      "task": "C03",
+      "configuration": "Qwen2.5-Coder-7B",
+      "mechanism": "hash_bound",
+      "registered": 3,
+      "valid": 3,
+      "first": 2,
+      "final": 3,
+      "frozen_final": 3,
+      "failed": 0,
+      "variability": "consistent success",
+      "targeting_failures": 0,
+      "anchor_attempts": 0,
+      "semantic_failures": 0,
+      "runtime_attempts": 3,
+      "requests": 4,
+      "corrections": 1,
+      "estimated_input": 3693,
+      "provider_input": 1207,
+      "provider_output": 75,
+      "active_ms": 26226,
+      "runs": [
+        {
+          "task": "C03",
+          "run": "coder-qualified-1",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "hash_bound",
+          "fixture_sha256": "1a22edc64622bf67de6f26ec91a043c9d36e04cb09ec7f5a8d91e0f6986a988a",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": false,
+          "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
+          "issue_counts": {
+            "invalid_structured_output": 1
+          },
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 0,
+          "runtime_attempts": 1,
+          "requests": 2,
+          "corrections": 1,
+          "active_ms": 9485,
+          "estimated_input": 1861,
+          "first_content_ms": [
+            336,
+            469
+          ],
+          "terminations": {
+            "stop": 2
+          },
+          "provider_input": 607,
+          "provider_output": 40,
+          "generation_ms": 1328,
+          "verification_ms": 8155
+        },
+        {
+          "task": "C03",
+          "run": "coder-qualified-2",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "hash_bound",
+          "fixture_sha256": "1a22edc64622bf67de6f26ec91a043c9d36e04cb09ec7f5a8d91e0f6986a988a",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": true,
+          "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
+          "issue_counts": {},
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 0,
+          "runtime_attempts": 1,
+          "requests": 1,
+          "corrections": 0,
+          "active_ms": 8198,
+          "estimated_input": 916,
+          "first_content_ms": [
+            315
+          ],
+          "terminations": {
+            "stop": 1
+          },
+          "provider_input": 300,
+          "provider_output": 17,
+          "generation_ms": 514,
+          "verification_ms": 7683
+        },
+        {
+          "task": "C03",
+          "run": "coder-qualified-3",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "hash_bound",
+          "fixture_sha256": "1a22edc64622bf67de6f26ec91a043c9d36e04cb09ec7f5a8d91e0f6986a988a",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": true,
+          "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
+          "issue_counts": {},
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 0,
+          "runtime_attempts": 1,
+          "requests": 1,
+          "corrections": 0,
+          "active_ms": 8543,
+          "estimated_input": 916,
+          "first_content_ms": [
+            273
+          ],
+          "terminations": {
+            "stop": 1
+          },
+          "provider_input": 300,
+          "provider_output": 18,
+          "generation_ms": 527,
+          "verification_ms": 8015
+        }
+      ]
+    },
+    {
+      "study": "coding",
       "task": "C04",
       "configuration": "Qwen3.5 9B",
       "mechanism": "hash_bound",
@@ -3815,6 +4417,7 @@
       "valid": 3,
       "first": 1,
       "final": 2,
+      "frozen_final": 2,
       "failed": 1,
       "variability": "intermittent",
       "targeting_failures": 0,
@@ -3839,6 +4442,8 @@
           "valid": true,
           "first_verified": true,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {},
           "targeting_failures": 0,
           "anchor_attempts": 0,
@@ -3868,6 +4473,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -3899,6 +4506,8 @@
           "valid": true,
           "first_verified": false,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 1
           },
@@ -3926,6 +4535,130 @@
     },
     {
       "study": "coding",
+      "task": "C04",
+      "configuration": "Qwen2.5-Coder-7B",
+      "mechanism": "hash_bound",
+      "registered": 3,
+      "valid": 3,
+      "first": 3,
+      "final": 3,
+      "frozen_final": 3,
+      "failed": 0,
+      "variability": "consistent success",
+      "targeting_failures": 0,
+      "anchor_attempts": 0,
+      "semantic_failures": 0,
+      "runtime_attempts": 3,
+      "requests": 3,
+      "corrections": 0,
+      "estimated_input": 2613,
+      "provider_input": 849,
+      "provider_output": 45,
+      "active_ms": 25494,
+      "runs": [
+        {
+          "task": "C04",
+          "run": "coder-qualified-1",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "hash_bound",
+          "fixture_sha256": "5eff1e5fbee4cf7d495654dd53bf6bf19d0b7af3ab9cb3762f8262ae5495753d",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": true,
+          "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
+          "issue_counts": {},
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 0,
+          "runtime_attempts": 1,
+          "requests": 1,
+          "corrections": 0,
+          "active_ms": 8497,
+          "estimated_input": 871,
+          "first_content_ms": [
+            270
+          ],
+          "terminations": {
+            "stop": 1
+          },
+          "provider_input": 283,
+          "provider_output": 13,
+          "generation_ms": 435,
+          "verification_ms": 8061
+        },
+        {
+          "task": "C04",
+          "run": "coder-qualified-2",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "hash_bound",
+          "fixture_sha256": "5eff1e5fbee4cf7d495654dd53bf6bf19d0b7af3ab9cb3762f8262ae5495753d",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": true,
+          "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
+          "issue_counts": {},
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 0,
+          "runtime_attempts": 1,
+          "requests": 1,
+          "corrections": 0,
+          "active_ms": 8449,
+          "estimated_input": 871,
+          "first_content_ms": [
+            321
+          ],
+          "terminations": {
+            "stop": 1
+          },
+          "provider_input": 283,
+          "provider_output": 16,
+          "generation_ms": 505,
+          "verification_ms": 7943
+        },
+        {
+          "task": "C04",
+          "run": "coder-qualified-3",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "hash_bound",
+          "fixture_sha256": "5eff1e5fbee4cf7d495654dd53bf6bf19d0b7af3ab9cb3762f8262ae5495753d",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": true,
+          "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
+          "issue_counts": {},
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 0,
+          "runtime_attempts": 1,
+          "requests": 1,
+          "corrections": 0,
+          "active_ms": 8548,
+          "estimated_input": 871,
+          "first_content_ms": [
+            299
+          ],
+          "terminations": {
+            "stop": 1
+          },
+          "provider_input": 283,
+          "provider_output": 16,
+          "generation_ms": 503,
+          "verification_ms": 8044
+        }
+      ]
+    },
+    {
+      "study": "coding",
       "task": "C05",
       "configuration": "Qwen3.5 9B",
       "mechanism": "hash_bound",
@@ -3933,6 +4666,7 @@
       "valid": 3,
       "first": 1,
       "final": 1,
+      "frozen_final": 1,
       "failed": 2,
       "variability": "intermittent",
       "targeting_failures": 0,
@@ -3957,6 +4691,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -3988,6 +4724,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -4019,6 +4757,8 @@
           "valid": true,
           "first_verified": true,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {},
           "targeting_failures": 0,
           "anchor_attempts": 0,
@@ -4043,6 +4783,130 @@
     },
     {
       "study": "coding",
+      "task": "C05",
+      "configuration": "Qwen2.5-Coder-7B",
+      "mechanism": "hash_bound",
+      "registered": 3,
+      "valid": 3,
+      "first": 3,
+      "final": 3,
+      "frozen_final": 3,
+      "failed": 0,
+      "variability": "consistent success",
+      "targeting_failures": 0,
+      "anchor_attempts": 0,
+      "semantic_failures": 0,
+      "runtime_attempts": 3,
+      "requests": 3,
+      "corrections": 0,
+      "estimated_input": 2595,
+      "provider_input": 849,
+      "provider_output": 80,
+      "active_ms": 26079,
+      "runs": [
+        {
+          "task": "C05",
+          "run": "coder-qualified-1",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "hash_bound",
+          "fixture_sha256": "120ceffac56edfca22dbc31307018a2d6b933943d6c9909d89d5ae25e90025fa",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": true,
+          "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
+          "issue_counts": {},
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 0,
+          "runtime_attempts": 1,
+          "requests": 1,
+          "corrections": 0,
+          "active_ms": 8870,
+          "estimated_input": 865,
+          "first_content_ms": [
+            316
+          ],
+          "terminations": {
+            "stop": 1
+          },
+          "provider_input": 283,
+          "provider_output": 28,
+          "generation_ms": 710,
+          "verification_ms": 8160
+        },
+        {
+          "task": "C05",
+          "run": "coder-qualified-2",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "hash_bound",
+          "fixture_sha256": "120ceffac56edfca22dbc31307018a2d6b933943d6c9909d89d5ae25e90025fa",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": true,
+          "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
+          "issue_counts": {},
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 0,
+          "runtime_attempts": 1,
+          "requests": 1,
+          "corrections": 0,
+          "active_ms": 8647,
+          "estimated_input": 865,
+          "first_content_ms": [
+            316
+          ],
+          "terminations": {
+            "stop": 1
+          },
+          "provider_input": 283,
+          "provider_output": 30,
+          "generation_ms": 747,
+          "verification_ms": 7899
+        },
+        {
+          "task": "C05",
+          "run": "coder-qualified-3",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "hash_bound",
+          "fixture_sha256": "120ceffac56edfca22dbc31307018a2d6b933943d6c9909d89d5ae25e90025fa",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": true,
+          "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
+          "issue_counts": {},
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 0,
+          "runtime_attempts": 1,
+          "requests": 1,
+          "corrections": 0,
+          "active_ms": 8562,
+          "estimated_input": 865,
+          "first_content_ms": [
+            339
+          ],
+          "terminations": {
+            "stop": 1
+          },
+          "provider_input": 283,
+          "provider_output": 22,
+          "generation_ms": 611,
+          "verification_ms": 7950
+        }
+      ]
+    },
+    {
+      "study": "coding",
       "task": "C06",
       "configuration": "Qwen3.5 9B",
       "mechanism": "hash_bound",
@@ -4050,6 +4914,7 @@
       "valid": 3,
       "first": 1,
       "final": 2,
+      "frozen_final": 2,
       "failed": 1,
       "variability": "intermittent",
       "targeting_failures": 0,
@@ -4074,6 +4939,8 @@
           "valid": true,
           "first_verified": false,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 1
           },
@@ -4105,6 +4972,8 @@
           "valid": true,
           "first_verified": true,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {},
           "targeting_failures": 0,
           "anchor_attempts": 0,
@@ -4134,6 +5003,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 1,
             "incorrect_semantic_fix": 1,
@@ -4163,6 +5034,130 @@
     },
     {
       "study": "coding",
+      "task": "C06",
+      "configuration": "Qwen2.5-Coder-7B",
+      "mechanism": "hash_bound",
+      "registered": 3,
+      "valid": 3,
+      "first": 3,
+      "final": 3,
+      "frozen_final": 3,
+      "failed": 0,
+      "variability": "consistent success",
+      "targeting_failures": 0,
+      "anchor_attempts": 0,
+      "semantic_failures": 0,
+      "runtime_attempts": 3,
+      "requests": 3,
+      "corrections": 0,
+      "estimated_input": 2547,
+      "provider_input": 813,
+      "provider_output": 61,
+      "active_ms": 25686,
+      "runs": [
+        {
+          "task": "C06",
+          "run": "coder-qualified-1",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "hash_bound",
+          "fixture_sha256": "c4743e199b01cfa1f7ef3358dfedfc253464b2915e8a32ac7d0bfae487259baa",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": true,
+          "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
+          "issue_counts": {},
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 0,
+          "runtime_attempts": 1,
+          "requests": 1,
+          "corrections": 0,
+          "active_ms": 8552,
+          "estimated_input": 849,
+          "first_content_ms": [
+            266
+          ],
+          "terminations": {
+            "stop": 1
+          },
+          "provider_input": 271,
+          "provider_output": 19,
+          "generation_ms": 536,
+          "verification_ms": 8015
+        },
+        {
+          "task": "C06",
+          "run": "coder-qualified-2",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "hash_bound",
+          "fixture_sha256": "c4743e199b01cfa1f7ef3358dfedfc253464b2915e8a32ac7d0bfae487259baa",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": true,
+          "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
+          "issue_counts": {},
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 0,
+          "runtime_attempts": 1,
+          "requests": 1,
+          "corrections": 0,
+          "active_ms": 8586,
+          "estimated_input": 849,
+          "first_content_ms": [
+            318
+          ],
+          "terminations": {
+            "stop": 1
+          },
+          "provider_input": 271,
+          "provider_output": 21,
+          "generation_ms": 589,
+          "verification_ms": 7996
+        },
+        {
+          "task": "C06",
+          "run": "coder-qualified-3",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "hash_bound",
+          "fixture_sha256": "c4743e199b01cfa1f7ef3358dfedfc253464b2915e8a32ac7d0bfae487259baa",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": true,
+          "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
+          "issue_counts": {},
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 0,
+          "runtime_attempts": 1,
+          "requests": 1,
+          "corrections": 0,
+          "active_ms": 8548,
+          "estimated_input": 849,
+          "first_content_ms": [
+            315
+          ],
+          "terminations": {
+            "stop": 1
+          },
+          "provider_input": 271,
+          "provider_output": 21,
+          "generation_ms": 587,
+          "verification_ms": 7960
+        }
+      ]
+    },
+    {
+      "study": "coding",
       "task": "S01",
       "configuration": "Qwen3.5 9B",
       "mechanism": "hash_bound",
@@ -4170,6 +5165,7 @@
       "valid": 3,
       "first": 1,
       "final": 3,
+      "frozen_final": 3,
       "failed": 0,
       "variability": "consistent success",
       "targeting_failures": 0,
@@ -4194,6 +5190,8 @@
           "valid": true,
           "first_verified": false,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {
             "incorrect_semantic_fix": 1,
             "runtime_failure": 1
@@ -4226,6 +5224,8 @@
           "valid": true,
           "first_verified": true,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {},
           "targeting_failures": 0,
           "anchor_attempts": 0,
@@ -4255,6 +5255,8 @@
           "valid": true,
           "first_verified": false,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 1
           },
@@ -4282,6 +5284,133 @@
     },
     {
       "study": "coding",
+      "task": "S01",
+      "configuration": "Qwen2.5-Coder-7B",
+      "mechanism": "hash_bound",
+      "registered": 3,
+      "valid": 3,
+      "first": 2,
+      "final": 3,
+      "frozen_final": 3,
+      "failed": 0,
+      "variability": "consistent success",
+      "targeting_failures": 0,
+      "anchor_attempts": 0,
+      "semantic_failures": 0,
+      "runtime_attempts": 3,
+      "requests": 4,
+      "corrections": 1,
+      "estimated_input": 2549,
+      "provider_input": 791,
+      "provider_output": 126,
+      "active_ms": 23480,
+      "runs": [
+        {
+          "task": "S01",
+          "run": "coder-qualified-1",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "hash_bound",
+          "fixture_sha256": "5df7eeb77fa911b29b2b0ac1972ecab8f6242c104103bc8a98ede4b50b38f158",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": true,
+          "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
+          "issue_counts": {},
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 0,
+          "runtime_attempts": 1,
+          "requests": 1,
+          "corrections": 0,
+          "active_ms": 7575,
+          "estimated_input": 630,
+          "first_content_ms": [
+            248
+          ],
+          "terminations": {
+            "stop": 1
+          },
+          "provider_input": 196,
+          "provider_output": 25,
+          "generation_ms": 574,
+          "verification_ms": 7000
+        },
+        {
+          "task": "S01",
+          "run": "coder-qualified-2",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "hash_bound",
+          "fixture_sha256": "5df7eeb77fa911b29b2b0ac1972ecab8f6242c104103bc8a98ede4b50b38f158",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": true,
+          "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
+          "issue_counts": {},
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 0,
+          "runtime_attempts": 1,
+          "requests": 1,
+          "corrections": 0,
+          "active_ms": 7402,
+          "estimated_input": 630,
+          "first_content_ms": [
+            270
+          ],
+          "terminations": {
+            "stop": 1
+          },
+          "provider_input": 196,
+          "provider_output": 23,
+          "generation_ms": 540,
+          "verification_ms": 6861
+        },
+        {
+          "task": "S01",
+          "run": "coder-qualified-3",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "hash_bound",
+          "fixture_sha256": "5df7eeb77fa911b29b2b0ac1972ecab8f6242c104103bc8a98ede4b50b38f158",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": false,
+          "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
+          "issue_counts": {
+            "invalid_structured_output": 1
+          },
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 0,
+          "runtime_attempts": 1,
+          "requests": 2,
+          "corrections": 1,
+          "active_ms": 8503,
+          "estimated_input": 1289,
+          "first_content_ms": [
+            247,
+            227
+          ],
+          "terminations": {
+            "stop": 2
+          },
+          "provider_input": 399,
+          "provider_output": 78,
+          "generation_ms": 1639,
+          "verification_ms": 6863
+        }
+      ]
+    },
+    {
+      "study": "coding",
       "task": "S02",
       "configuration": "Qwen3.5 9B",
       "mechanism": "hash_bound",
@@ -4289,6 +5418,7 @@
       "valid": 3,
       "first": 1,
       "final": 1,
+      "frozen_final": 1,
       "failed": 2,
       "variability": "intermittent",
       "targeting_failures": 0,
@@ -4313,6 +5443,8 @@
           "valid": false,
           "first_verified": false,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {
             "resource_admission_rejection": 1
           },
@@ -4344,6 +5476,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -4375,6 +5509,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 1,
             "incorrect_semantic_fix": 1,
@@ -4411,6 +5547,8 @@
           "valid": true,
           "first_verified": true,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {},
           "targeting_failures": 0,
           "anchor_attempts": 0,
@@ -4435,6 +5573,133 @@
     },
     {
       "study": "coding",
+      "task": "S02",
+      "configuration": "Qwen2.5-Coder-7B",
+      "mechanism": "hash_bound",
+      "registered": 3,
+      "valid": 3,
+      "first": 2,
+      "final": 3,
+      "frozen_final": 3,
+      "failed": 0,
+      "variability": "consistent success",
+      "targeting_failures": 0,
+      "anchor_attempts": 0,
+      "semantic_failures": 0,
+      "runtime_attempts": 3,
+      "requests": 4,
+      "corrections": 1,
+      "estimated_input": 2337,
+      "provider_input": 691,
+      "provider_output": 110,
+      "active_ms": 23248,
+      "runs": [
+        {
+          "task": "S02",
+          "run": "coder-qualified-1",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "hash_bound",
+          "fixture_sha256": "dd23ca017680e24de7920a1d4eb9d4728a0ecbc823ad1fb71d65896fef9997f5",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": true,
+          "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
+          "issue_counts": {},
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 0,
+          "runtime_attempts": 1,
+          "requests": 1,
+          "corrections": 0,
+          "active_ms": 7464,
+          "estimated_input": 577,
+          "first_content_ms": [
+            238
+          ],
+          "terminations": {
+            "stop": 1
+          },
+          "provider_input": 171,
+          "provider_output": 24,
+          "generation_ms": 544,
+          "verification_ms": 6919
+        },
+        {
+          "task": "S02",
+          "run": "coder-qualified-2",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "hash_bound",
+          "fixture_sha256": "dd23ca017680e24de7920a1d4eb9d4728a0ecbc823ad1fb71d65896fef9997f5",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": false,
+          "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
+          "issue_counts": {
+            "invalid_structured_output": 1
+          },
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 0,
+          "runtime_attempts": 1,
+          "requests": 2,
+          "corrections": 1,
+          "active_ms": 8630,
+          "estimated_input": 1183,
+          "first_content_ms": [
+            239,
+            240
+          ],
+          "terminations": {
+            "stop": 2
+          },
+          "provider_input": 349,
+          "provider_output": 59,
+          "generation_ms": 1287,
+          "verification_ms": 7341
+        },
+        {
+          "task": "S02",
+          "run": "coder-qualified-3",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "hash_bound",
+          "fixture_sha256": "dd23ca017680e24de7920a1d4eb9d4728a0ecbc823ad1fb71d65896fef9997f5",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": true,
+          "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
+          "issue_counts": {},
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 0,
+          "runtime_attempts": 1,
+          "requests": 1,
+          "corrections": 0,
+          "active_ms": 7154,
+          "estimated_input": 577,
+          "first_content_ms": [
+            216
+          ],
+          "terminations": {
+            "stop": 1
+          },
+          "provider_input": 171,
+          "provider_output": 27,
+          "generation_ms": 594,
+          "verification_ms": 6559
+        }
+      ]
+    },
+    {
+      "study": "coding",
       "task": "S03",
       "configuration": "Qwen3.5 9B",
       "mechanism": "hash_bound",
@@ -4442,6 +5707,7 @@
       "valid": 3,
       "first": 1,
       "final": 2,
+      "frozen_final": 2,
       "failed": 1,
       "variability": "intermittent",
       "targeting_failures": 0,
@@ -4466,6 +5732,8 @@
           "valid": true,
           "first_verified": true,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {},
           "targeting_failures": 0,
           "anchor_attempts": 0,
@@ -4495,6 +5763,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -4526,6 +5796,8 @@
           "valid": true,
           "first_verified": false,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 1
           },
@@ -4553,6 +5825,142 @@
     },
     {
       "study": "coding",
+      "task": "S03",
+      "configuration": "Qwen2.5-Coder-7B",
+      "mechanism": "hash_bound",
+      "registered": 3,
+      "valid": 3,
+      "first": 0,
+      "final": 1,
+      "frozen_final": 1,
+      "failed": 2,
+      "variability": "intermittent",
+      "targeting_failures": 0,
+      "anchor_attempts": 0,
+      "semantic_failures": 0,
+      "runtime_attempts": 6,
+      "requests": 6,
+      "corrections": 3,
+      "estimated_input": 3471,
+      "provider_input": 978,
+      "provider_output": 139,
+      "active_ms": 37124,
+      "runs": [
+        {
+          "task": "S03",
+          "run": "coder-qualified-1",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "hash_bound",
+          "fixture_sha256": "b5613dc81926963b1a0564a7b1ce600c6963bba9cf94cd6cf87526c9d43f2a83",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": false,
+          "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
+          "issue_counts": {
+            "compiler_failure": 2,
+            "runtime_failure": 2
+          },
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 0,
+          "runtime_attempts": 2,
+          "requests": 2,
+          "corrections": 1,
+          "active_ms": 12469,
+          "estimated_input": 1157,
+          "first_content_ms": [
+            203,
+            168
+          ],
+          "terminations": {
+            "stop": 2
+          },
+          "provider_input": 326,
+          "provider_output": 48,
+          "generation_ms": 1090,
+          "verification_ms": 11379
+        },
+        {
+          "task": "S03",
+          "run": "coder-qualified-2",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "hash_bound",
+          "fixture_sha256": "b5613dc81926963b1a0564a7b1ce600c6963bba9cf94cd6cf87526c9d43f2a83",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": false,
+          "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
+          "issue_counts": {
+            "compiler_failure": 1,
+            "runtime_failure": 1
+          },
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 0,
+          "runtime_attempts": 2,
+          "requests": 2,
+          "corrections": 1,
+          "active_ms": 12248,
+          "estimated_input": 1157,
+          "first_content_ms": [
+            165,
+            169
+          ],
+          "terminations": {
+            "stop": 2
+          },
+          "provider_input": 326,
+          "provider_output": 49,
+          "generation_ms": 1069,
+          "verification_ms": 11177
+        },
+        {
+          "task": "S03",
+          "run": "coder-qualified-3",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "hash_bound",
+          "fixture_sha256": "b5613dc81926963b1a0564a7b1ce600c6963bba9cf94cd6cf87526c9d43f2a83",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": false,
+          "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
+          "issue_counts": {
+            "compiler_failure": 2,
+            "runtime_failure": 2
+          },
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 0,
+          "runtime_attempts": 2,
+          "requests": 2,
+          "corrections": 1,
+          "active_ms": 12407,
+          "estimated_input": 1157,
+          "first_content_ms": [
+            165,
+            170
+          ],
+          "terminations": {
+            "stop": 2
+          },
+          "provider_input": 326,
+          "provider_output": 42,
+          "generation_ms": 953,
+          "verification_ms": 11453
+        }
+      ]
+    },
+    {
+      "study": "coding",
       "task": "S04",
       "configuration": "Qwen3.5 9B",
       "mechanism": "hash_bound",
@@ -4560,6 +5968,7 @@
       "valid": 3,
       "first": 1,
       "final": 1,
+      "frozen_final": 1,
       "failed": 2,
       "variability": "intermittent",
       "targeting_failures": 0,
@@ -4584,6 +5993,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -4615,6 +6026,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 1,
             "incorrect_semantic_fix": 1,
@@ -4648,6 +6061,8 @@
           "valid": true,
           "first_verified": true,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": "supplementally_verified",
           "issue_counts": {},
           "targeting_failures": 0,
           "anchor_attempts": 0,
@@ -4672,6 +6087,139 @@
     },
     {
       "study": "coding",
+      "task": "S04",
+      "configuration": "Qwen2.5-Coder-7B",
+      "mechanism": "hash_bound",
+      "registered": 3,
+      "valid": 3,
+      "first": 0,
+      "final": 0,
+      "frozen_final": 2,
+      "failed": 3,
+      "variability": "consistent failure",
+      "targeting_failures": 0,
+      "anchor_attempts": 0,
+      "semantic_failures": 2,
+      "runtime_attempts": 2,
+      "requests": 5,
+      "corrections": 2,
+      "estimated_input": 2903,
+      "provider_input": 839,
+      "provider_output": 111,
+      "active_ms": 16706,
+      "runs": [
+        {
+          "task": "S04",
+          "run": "coder-qualified-1",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "hash_bound",
+          "fixture_sha256": "eb852208c8af650cf24828ff2125bb5222f03e960149384421aaf1aa16869c9f",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": false,
+          "verified": false,
+          "frozen_verified": true,
+          "supplemental_decision": "supplementally_failed",
+          "issue_counts": {
+            "invalid_structured_output": 1,
+            "incorrect_semantic_fix": 1
+          },
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 1,
+          "runtime_attempts": 1,
+          "requests": 2,
+          "corrections": 1,
+          "active_ms": 7996,
+          "estimated_input": 1167,
+          "first_content_ms": [
+            208,
+            250
+          ],
+          "terminations": {
+            "stop": 2
+          },
+          "provider_input": 337,
+          "provider_output": 41,
+          "generation_ms": 963,
+          "verification_ms": 7032
+        },
+        {
+          "task": "S04",
+          "run": "coder-qualified-2",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "hash_bound",
+          "fixture_sha256": "eb852208c8af650cf24828ff2125bb5222f03e960149384421aaf1aa16869c9f",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": false,
+          "verified": false,
+          "frozen_verified": true,
+          "supplemental_decision": "supplementally_failed",
+          "issue_counts": {
+            "incorrect_semantic_fix": 1
+          },
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 1,
+          "runtime_attempts": 1,
+          "requests": 1,
+          "corrections": 0,
+          "active_ms": 7445,
+          "estimated_input": 569,
+          "first_content_ms": [
+            242
+          ],
+          "terminations": {
+            "stop": 1
+          },
+          "provider_input": 165,
+          "provider_output": 26,
+          "generation_ms": 586,
+          "verification_ms": 6859
+        },
+        {
+          "task": "S04",
+          "run": "coder-qualified-3",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "hash_bound",
+          "fixture_sha256": "eb852208c8af650cf24828ff2125bb5222f03e960149384421aaf1aa16869c9f",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": false,
+          "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
+          "issue_counts": {
+            "invalid_structured_output": 2
+          },
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 0,
+          "runtime_attempts": 0,
+          "requests": 2,
+          "corrections": 1,
+          "active_ms": 1265,
+          "estimated_input": 1167,
+          "first_content_ms": [
+            338,
+            348
+          ],
+          "terminations": {
+            "stop": 2
+          },
+          "provider_input": 337,
+          "provider_output": 44,
+          "generation_ms": 1265,
+          "verification_ms": null
+        }
+      ]
+    },
+    {
+      "study": "coding",
       "task": "S05",
       "configuration": "Qwen3.5 9B",
       "mechanism": "hash_bound",
@@ -4679,6 +6227,7 @@
       "valid": 3,
       "first": 0,
       "final": 0,
+      "frozen_final": 0,
       "failed": 3,
       "variability": "consistent failure",
       "targeting_failures": 0,
@@ -4703,6 +6252,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -4734,6 +6285,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "compiler_failure": 1,
             "runtime_failure": 2,
@@ -4767,6 +6320,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "compiler_failure": 1,
             "runtime_failure": 1,
@@ -4796,6 +6351,137 @@
     },
     {
       "study": "coding",
+      "task": "S05",
+      "configuration": "Qwen2.5-Coder-7B",
+      "mechanism": "hash_bound",
+      "registered": 3,
+      "valid": 3,
+      "first": 1,
+      "final": 2,
+      "frozen_final": 2,
+      "failed": 1,
+      "variability": "intermittent",
+      "targeting_failures": 0,
+      "anchor_attempts": 0,
+      "semantic_failures": 0,
+      "runtime_attempts": 3,
+      "requests": 5,
+      "corrections": 2,
+      "estimated_input": 2954,
+      "provider_input": 818,
+      "provider_output": 132,
+      "active_ms": 19410,
+      "runs": [
+        {
+          "task": "S05",
+          "run": "coder-qualified-1",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "hash_bound",
+          "fixture_sha256": "ccb6ad259433a8da835dae7bc11930d7bf54f4bef951779e05754e691904582a",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": false,
+          "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
+          "issue_counts": {
+            "compiler_failure": 1,
+            "runtime_failure": 1
+          },
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 0,
+          "runtime_attempts": 2,
+          "requests": 2,
+          "corrections": 1,
+          "active_ms": 12224,
+          "estimated_input": 1182,
+          "first_content_ms": [
+            166,
+            167
+          ],
+          "terminations": {
+            "stop": 2
+          },
+          "provider_input": 328,
+          "provider_output": 45,
+          "generation_ms": 995,
+          "verification_ms": 11227
+        },
+        {
+          "task": "S05",
+          "run": "coder-qualified-2",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "hash_bound",
+          "fixture_sha256": "ccb6ad259433a8da835dae7bc11930d7bf54f4bef951779e05754e691904582a",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": true,
+          "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
+          "issue_counts": {},
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 0,
+          "runtime_attempts": 1,
+          "requests": 1,
+          "corrections": 0,
+          "active_ms": 5844,
+          "estimated_input": 581,
+          "first_content_ms": [
+            166
+          ],
+          "terminations": {
+            "stop": 1
+          },
+          "provider_input": 161,
+          "provider_output": 23,
+          "generation_ms": 514,
+          "verification_ms": 5330
+        },
+        {
+          "task": "S05",
+          "run": "coder-qualified-3",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "hash_bound",
+          "fixture_sha256": "ccb6ad259433a8da835dae7bc11930d7bf54f4bef951779e05754e691904582a",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": false,
+          "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
+          "issue_counts": {
+            "invalid_structured_output": 2
+          },
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 0,
+          "runtime_attempts": 0,
+          "requests": 2,
+          "corrections": 1,
+          "active_ms": 1342,
+          "estimated_input": 1191,
+          "first_content_ms": [
+            167,
+            166
+          ],
+          "terminations": {
+            "stop": 2
+          },
+          "provider_input": 329,
+          "provider_output": 64,
+          "generation_ms": 1340,
+          "verification_ms": null
+        }
+      ]
+    },
+    {
+      "study": "coding",
       "task": "S06",
       "configuration": "Qwen3.5 9B",
       "mechanism": "hash_bound",
@@ -4803,6 +6489,7 @@
       "valid": 3,
       "first": 0,
       "final": 0,
+      "frozen_final": 0,
       "failed": 3,
       "variability": "consistent failure",
       "targeting_failures": 0,
@@ -4827,6 +6514,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -4858,6 +6547,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -4889,6 +6580,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -4916,6 +6609,130 @@
     },
     {
       "study": "coding",
+      "task": "S06",
+      "configuration": "Qwen2.5-Coder-7B",
+      "mechanism": "hash_bound",
+      "registered": 3,
+      "valid": 3,
+      "first": 3,
+      "final": 3,
+      "frozen_final": 3,
+      "failed": 0,
+      "variability": "consistent success",
+      "targeting_failures": 0,
+      "anchor_attempts": 0,
+      "semantic_failures": 0,
+      "runtime_attempts": 3,
+      "requests": 3,
+      "corrections": 0,
+      "estimated_input": 1815,
+      "provider_input": 531,
+      "provider_output": 76,
+      "active_ms": 22623,
+      "runs": [
+        {
+          "task": "S06",
+          "run": "coder-qualified-1",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "hash_bound",
+          "fixture_sha256": "e7fd3b6945060b6d7392db12d658fed19cc3bd1e4622d36a41253fd701aa38bb",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": true,
+          "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
+          "issue_counts": {},
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 0,
+          "runtime_attempts": 1,
+          "requests": 1,
+          "corrections": 0,
+          "active_ms": 7440,
+          "estimated_input": 605,
+          "first_content_ms": [
+            205
+          ],
+          "terminations": {
+            "stop": 1
+          },
+          "provider_input": 177,
+          "provider_output": 23,
+          "generation_ms": 510,
+          "verification_ms": 6930
+        },
+        {
+          "task": "S06",
+          "run": "coder-qualified-2",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "hash_bound",
+          "fixture_sha256": "e7fd3b6945060b6d7392db12d658fed19cc3bd1e4622d36a41253fd701aa38bb",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": true,
+          "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
+          "issue_counts": {},
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 0,
+          "runtime_attempts": 1,
+          "requests": 1,
+          "corrections": 0,
+          "active_ms": 7477,
+          "estimated_input": 605,
+          "first_content_ms": [
+            215
+          ],
+          "terminations": {
+            "stop": 1
+          },
+          "provider_input": 177,
+          "provider_output": 27,
+          "generation_ms": 601,
+          "verification_ms": 6875
+        },
+        {
+          "task": "S06",
+          "run": "coder-qualified-3",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "hash_bound",
+          "fixture_sha256": "e7fd3b6945060b6d7392db12d658fed19cc3bd1e4622d36a41253fd701aa38bb",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": true,
+          "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
+          "issue_counts": {},
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 0,
+          "runtime_attempts": 1,
+          "requests": 1,
+          "corrections": 0,
+          "active_ms": 7706,
+          "estimated_input": 605,
+          "first_content_ms": [
+            215
+          ],
+          "terminations": {
+            "stop": 1
+          },
+          "provider_input": 177,
+          "provider_output": 26,
+          "generation_ms": 573,
+          "verification_ms": 7131
+        }
+      ]
+    },
+    {
+      "study": "coding",
       "task": "S07",
       "configuration": "Qwen3.5 9B",
       "mechanism": "hash_bound",
@@ -4923,6 +6740,7 @@
       "valid": 3,
       "first": 0,
       "final": 0,
+      "frozen_final": 0,
       "failed": 3,
       "variability": "consistent failure",
       "targeting_failures": 0,
@@ -4947,6 +6765,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -4978,6 +6798,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 1,
             "incorrect_semantic_fix": 1,
@@ -5011,6 +6833,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -5038,6 +6862,143 @@
     },
     {
       "study": "coding",
+      "task": "S07",
+      "configuration": "Qwen2.5-Coder-7B",
+      "mechanism": "hash_bound",
+      "registered": 3,
+      "valid": 3,
+      "first": 0,
+      "final": 0,
+      "frozen_final": 0,
+      "failed": 3,
+      "variability": "consistent failure",
+      "targeting_failures": 0,
+      "anchor_attempts": 0,
+      "semantic_failures": 2,
+      "runtime_attempts": 2,
+      "requests": 6,
+      "corrections": 3,
+      "estimated_input": 3663,
+      "provider_input": 1041,
+      "provider_output": 276,
+      "active_ms": 19477,
+      "runs": [
+        {
+          "task": "S07",
+          "run": "coder-qualified-1",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "hash_bound",
+          "fixture_sha256": "27956ee1d6aa272a462e7874a1f0bbefb97b9dc8be9df218e85738310c0587cd",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": false,
+          "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
+          "issue_counts": {
+            "invalid_structured_output": 1,
+            "incorrect_semantic_fix": 1,
+            "runtime_failure": 1
+          },
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 1,
+          "runtime_attempts": 1,
+          "requests": 2,
+          "corrections": 1,
+          "active_ms": 8808,
+          "estimated_input": 1221,
+          "first_content_ms": [
+            211,
+            217
+          ],
+          "terminations": {
+            "stop": 2
+          },
+          "provider_input": 347,
+          "provider_output": 91,
+          "generation_ms": 1833,
+          "verification_ms": 6973
+        },
+        {
+          "task": "S07",
+          "run": "coder-qualified-2",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "hash_bound",
+          "fixture_sha256": "27956ee1d6aa272a462e7874a1f0bbefb97b9dc8be9df218e85738310c0587cd",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": false,
+          "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
+          "issue_counts": {
+            "invalid_structured_output": 1,
+            "incorrect_semantic_fix": 1,
+            "runtime_failure": 1
+          },
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 1,
+          "runtime_attempts": 1,
+          "requests": 2,
+          "corrections": 1,
+          "active_ms": 8576,
+          "estimated_input": 1221,
+          "first_content_ms": [
+            213,
+            231
+          ],
+          "terminations": {
+            "stop": 2
+          },
+          "provider_input": 347,
+          "provider_output": 80,
+          "generation_ms": 1672,
+          "verification_ms": 6903
+        },
+        {
+          "task": "S07",
+          "run": "coder-qualified-3",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "hash_bound",
+          "fixture_sha256": "27956ee1d6aa272a462e7874a1f0bbefb97b9dc8be9df218e85738310c0587cd",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": false,
+          "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
+          "issue_counts": {
+            "invalid_structured_output": 2
+          },
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 0,
+          "runtime_attempts": 0,
+          "requests": 2,
+          "corrections": 1,
+          "active_ms": 2093,
+          "estimated_input": 1221,
+          "first_content_ms": [
+            214,
+            214
+          ],
+          "terminations": {
+            "stop": 2
+          },
+          "provider_input": 347,
+          "provider_output": 105,
+          "generation_ms": 2092,
+          "verification_ms": null
+        }
+      ]
+    },
+    {
+      "study": "coding",
       "task": "S08",
       "configuration": "Qwen3.5 9B",
       "mechanism": "hash_bound",
@@ -5045,6 +7006,7 @@
       "valid": 3,
       "first": 0,
       "final": 1,
+      "frozen_final": 1,
       "failed": 2,
       "variability": "intermittent",
       "targeting_failures": 0,
@@ -5069,6 +7031,8 @@
           "valid": true,
           "first_verified": false,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 1
           },
@@ -5100,6 +7064,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -5131,6 +7097,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -5158,6 +7126,134 @@
     },
     {
       "study": "coding",
+      "task": "S08",
+      "configuration": "Qwen2.5-Coder-7B",
+      "mechanism": "hash_bound",
+      "registered": 3,
+      "valid": 3,
+      "first": 2,
+      "final": 2,
+      "frozen_final": 2,
+      "failed": 1,
+      "variability": "intermittent",
+      "targeting_failures": 0,
+      "anchor_attempts": 0,
+      "semantic_failures": 0,
+      "runtime_attempts": 4,
+      "requests": 4,
+      "corrections": 1,
+      "estimated_input": 2257,
+      "provider_input": 622,
+      "provider_output": 65,
+      "active_ms": 24196,
+      "runs": [
+        {
+          "task": "S08",
+          "run": "coder-qualified-1",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "hash_bound",
+          "fixture_sha256": "504e19bfd61174c94b872cd738b61578ace929ef3e163290eb7ce5879ea480d1",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": false,
+          "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
+          "issue_counts": {
+            "compiler_failure": 2,
+            "runtime_failure": 2
+          },
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 0,
+          "runtime_attempts": 2,
+          "requests": 2,
+          "corrections": 1,
+          "active_ms": 11989,
+          "estimated_input": 1139,
+          "first_content_ms": [
+            166,
+            185
+          ],
+          "terminations": {
+            "stop": 2
+          },
+          "provider_input": 314,
+          "provider_output": 29,
+          "generation_ms": 721,
+          "verification_ms": 11266
+        },
+        {
+          "task": "S08",
+          "run": "coder-qualified-2",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "hash_bound",
+          "fixture_sha256": "504e19bfd61174c94b872cd738b61578ace929ef3e163290eb7ce5879ea480d1",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": true,
+          "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
+          "issue_counts": {},
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 0,
+          "runtime_attempts": 1,
+          "requests": 1,
+          "corrections": 0,
+          "active_ms": 6082,
+          "estimated_input": 559,
+          "first_content_ms": [
+            174
+          ],
+          "terminations": {
+            "stop": 1
+          },
+          "provider_input": 154,
+          "provider_output": 20,
+          "generation_ms": 462,
+          "verification_ms": 5619
+        },
+        {
+          "task": "S08",
+          "run": "coder-qualified-3",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "hash_bound",
+          "fixture_sha256": "504e19bfd61174c94b872cd738b61578ace929ef3e163290eb7ce5879ea480d1",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": true,
+          "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
+          "issue_counts": {},
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 0,
+          "runtime_attempts": 1,
+          "requests": 1,
+          "corrections": 0,
+          "active_ms": 6125,
+          "estimated_input": 559,
+          "first_content_ms": [
+            165
+          ],
+          "terminations": {
+            "stop": 1
+          },
+          "provider_input": 154,
+          "provider_output": 16,
+          "generation_ms": 383,
+          "verification_ms": 5741
+        }
+      ]
+    },
+    {
+      "study": "coding",
       "task": "B01",
       "configuration": "Qwen3.5 9B",
       "mechanism": "standard",
@@ -5165,6 +7261,7 @@
       "valid": 3,
       "first": 3,
       "final": 3,
+      "frozen_final": 3,
       "failed": 0,
       "variability": "consistent success",
       "targeting_failures": 0,
@@ -5189,6 +7286,8 @@
           "valid": true,
           "first_verified": true,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {},
           "targeting_failures": 0,
           "anchor_attempts": 0,
@@ -5220,6 +7319,8 @@
           "valid": true,
           "first_verified": true,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {},
           "targeting_failures": 0,
           "anchor_attempts": 0,
@@ -5251,6 +7352,8 @@
           "valid": true,
           "first_verified": true,
           "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
           "issue_counts": {},
           "targeting_failures": 0,
           "anchor_attempts": 0,
@@ -5275,6 +7378,130 @@
     },
     {
       "study": "coding",
+      "task": "B01",
+      "configuration": "Qwen2.5-Coder-7B",
+      "mechanism": "standard",
+      "registered": 3,
+      "valid": 3,
+      "first": 3,
+      "final": 3,
+      "frozen_final": 3,
+      "failed": 0,
+      "variability": "consistent success",
+      "targeting_failures": 0,
+      "anchor_attempts": 0,
+      "semantic_failures": 0,
+      "runtime_attempts": 3,
+      "requests": 3,
+      "corrections": 0,
+      "estimated_input": 1623,
+      "provider_input": 459,
+      "provider_output": 116,
+      "active_ms": 22779,
+      "runs": [
+        {
+          "task": "B01",
+          "run": "coder-qualified-1",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "standard",
+          "fixture_sha256": "166298cd8f5c432165ffccba21bd8aaf522016621fe588a3cefa9e93ce27d0fd",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": true,
+          "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
+          "issue_counts": {},
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 0,
+          "runtime_attempts": 1,
+          "requests": 1,
+          "corrections": 0,
+          "active_ms": 7674,
+          "estimated_input": 541,
+          "first_content_ms": [
+            213
+          ],
+          "terminations": {
+            "stop": 1
+          },
+          "provider_input": 153,
+          "provider_output": 38,
+          "generation_ms": 783,
+          "verification_ms": 6890
+        },
+        {
+          "task": "B01",
+          "run": "coder-qualified-2",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "standard",
+          "fixture_sha256": "166298cd8f5c432165ffccba21bd8aaf522016621fe588a3cefa9e93ce27d0fd",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": true,
+          "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
+          "issue_counts": {},
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 0,
+          "runtime_attempts": 1,
+          "requests": 1,
+          "corrections": 0,
+          "active_ms": 7412,
+          "estimated_input": 541,
+          "first_content_ms": [
+            210
+          ],
+          "terminations": {
+            "stop": 1
+          },
+          "provider_input": 153,
+          "provider_output": 39,
+          "generation_ms": 798,
+          "verification_ms": 6613
+        },
+        {
+          "task": "B01",
+          "run": "coder-qualified-3",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "standard",
+          "fixture_sha256": "166298cd8f5c432165ffccba21bd8aaf522016621fe588a3cefa9e93ce27d0fd",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": true,
+          "verified": true,
+          "frozen_verified": true,
+          "supplemental_decision": null,
+          "issue_counts": {},
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 0,
+          "runtime_attempts": 1,
+          "requests": 1,
+          "corrections": 0,
+          "active_ms": 7693,
+          "estimated_input": 541,
+          "first_content_ms": [
+            213
+          ],
+          "terminations": {
+            "stop": 1
+          },
+          "provider_input": 153,
+          "provider_output": 39,
+          "generation_ms": 803,
+          "verification_ms": 6890
+        }
+      ]
+    },
+    {
+      "study": "coding",
       "task": "T01",
       "configuration": "Qwen3.5 9B",
       "mechanism": "standard",
@@ -5282,6 +7509,7 @@
       "valid": 3,
       "first": 0,
       "final": 0,
+      "frozen_final": 0,
       "failed": 3,
       "variability": "consistent failure",
       "targeting_failures": 0,
@@ -5306,6 +7534,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "compiler_failure": 2,
             "runtime_failure": 1,
@@ -5342,6 +7572,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "incorrect_semantic_fix": 2,
             "runtime_failure": 1,
@@ -5378,6 +7610,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "compiler_failure": 2,
             "missing_declaration": 1,
@@ -5406,6 +7640,143 @@
       ]
     },
     {
+      "study": "coding",
+      "task": "T01",
+      "configuration": "Qwen2.5-Coder-7B",
+      "mechanism": "standard",
+      "registered": 3,
+      "valid": 3,
+      "first": 0,
+      "final": 0,
+      "frozen_final": 0,
+      "failed": 3,
+      "variability": "consistent failure",
+      "targeting_failures": 0,
+      "anchor_attempts": 0,
+      "semantic_failures": 3,
+      "runtime_attempts": 6,
+      "requests": 6,
+      "corrections": 3,
+      "estimated_input": 6367,
+      "provider_input": 2013,
+      "provider_output": 1447,
+      "active_ms": 73878,
+      "runs": [
+        {
+          "task": "T01",
+          "run": "coder-qualified-1",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "standard",
+          "fixture_sha256": "774f47c824bd3197f158e13af46e6f3b95915d07232caa2a25ab8b55cf7132e5",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": false,
+          "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
+          "issue_counts": {
+            "compiler_failure": 2,
+            "incorrect_semantic_fix": 1,
+            "runtime_failure": 1
+          },
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 1,
+          "runtime_attempts": 2,
+          "requests": 2,
+          "corrections": 1,
+          "active_ms": 21762,
+          "estimated_input": 2142,
+          "first_content_ms": [
+            269,
+            373
+          ],
+          "terminations": {
+            "stop": 2
+          },
+          "provider_input": 679,
+          "provider_output": 334,
+          "generation_ms": 6434,
+          "verification_ms": 15326
+        },
+        {
+          "task": "T01",
+          "run": "coder-qualified-2",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "standard",
+          "fixture_sha256": "774f47c824bd3197f158e13af46e6f3b95915d07232caa2a25ab8b55cf7132e5",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": false,
+          "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
+          "issue_counts": {
+            "compiler_failure": 2,
+            "incorrect_semantic_fix": 2
+          },
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 2,
+          "runtime_attempts": 2,
+          "requests": 2,
+          "corrections": 1,
+          "active_ms": 28340,
+          "estimated_input": 2142,
+          "first_content_ms": [
+            400,
+            411
+          ],
+          "terminations": {
+            "stop": 2
+          },
+          "provider_input": 679,
+          "provider_output": 666,
+          "generation_ms": 12482,
+          "verification_ms": 15857
+        },
+        {
+          "task": "T01",
+          "run": "coder-qualified-3",
+          "configuration": "Qwen2.5-Coder-7B",
+          "mechanism": "standard",
+          "fixture_sha256": "774f47c824bd3197f158e13af46e6f3b95915d07232caa2a25ab8b55cf7132e5",
+          "study": "coding",
+          "terminal": true,
+          "valid": true,
+          "first_verified": false,
+          "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
+          "issue_counts": {
+            "compiler_failure": 2,
+            "runtime_failure": 2
+          },
+          "targeting_failures": 0,
+          "anchor_attempts": 0,
+          "semantic_failures": 0,
+          "runtime_attempts": 2,
+          "requests": 2,
+          "corrections": 1,
+          "active_ms": 23776,
+          "estimated_input": 2083,
+          "first_content_ms": [
+            271,
+            368
+          ],
+          "terminations": {
+            "stop": 2
+          },
+          "provider_input": 655,
+          "provider_output": 447,
+          "generation_ms": 8451,
+          "verification_ms": 15323
+        }
+      ]
+    },
+    {
       "study": "pilot",
       "task": "C01",
       "configuration": "Qwen3.5 9B",
@@ -5414,6 +7785,7 @@
       "valid": 1,
       "first": 0,
       "final": 0,
+      "frozen_final": 0,
       "failed": 1,
       "variability": "single valid observation",
       "targeting_failures": 0,
@@ -5438,6 +7810,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -5472,6 +7846,7 @@
       "valid": 1,
       "first": 0,
       "final": 0,
+      "frozen_final": 0,
       "failed": 1,
       "variability": "single valid observation",
       "targeting_failures": 0,
@@ -5496,6 +7871,8 @@
           "valid": true,
           "first_verified": false,
           "verified": false,
+          "frozen_verified": false,
+          "supplemental_decision": null,
           "issue_counts": {
             "invalid_structured_output": 2
           },
@@ -5522,11 +7899,7 @@
       ]
     }
   ],
-  "missing_planned_reports": [
-    "docs/benchmarks/genesis-009-final-coder-1.json",
-    "docs/benchmarks/genesis-009-final-coder-2.json",
-    "docs/benchmarks/genesis-009-final-coder-3.json"
-  ],
+  "missing_planned_reports": [],
   "coding_observed": {
     "Qwen3.5 9B": {
       "unique_tasks": 16,
@@ -5534,6 +7907,7 @@
       "valid": 48,
       "first": 14,
       "final": 21,
+      "frozen_final": 21,
       "failed": 27,
       "variability": "intermittent",
       "targeting_failures": 0,
@@ -5548,63 +7922,66 @@
       "active_ms": 479206
     },
     "Qwen2.5-Coder-7B": {
-      "unique_tasks": 0,
-      "registered": 0,
-      "valid": 0,
-      "first": 0,
-      "final": 0,
-      "failed": 0,
-      "variability": "unavailable",
-      "targeting_failures": null,
-      "anchor_attempts": null,
-      "semantic_failures": null,
-      "runtime_attempts": null,
-      "requests": null,
-      "corrections": null,
-      "estimated_input": null,
-      "provider_input": null,
-      "provider_output": null,
-      "active_ms": null
+      "unique_tasks": 16,
+      "registered": 48,
+      "valid": 48,
+      "first": 29,
+      "final": 35,
+      "frozen_final": 37,
+      "failed": 13,
+      "variability": "intermittent",
+      "targeting_failures": 0,
+      "anchor_attempts": 0,
+      "semantic_failures": 8,
+      "runtime_attempts": 54,
+      "requests": 66,
+      "corrections": 18,
+      "estimated_input": 48105,
+      "provider_input": 14695,
+      "provider_output": 2983,
+      "active_ms": 447330
     }
   },
   "coding_matched": {
     "Qwen3.5 9B": {
-      "unique_tasks": 0,
-      "registered": 0,
-      "valid": 0,
-      "first": 0,
-      "final": 0,
-      "failed": 0,
-      "variability": "unavailable",
-      "targeting_failures": null,
-      "anchor_attempts": null,
-      "semantic_failures": null,
-      "runtime_attempts": null,
-      "requests": null,
-      "corrections": null,
-      "estimated_input": null,
-      "provider_input": null,
-      "provider_output": null,
-      "active_ms": null
+      "unique_tasks": 16,
+      "registered": 48,
+      "valid": 48,
+      "first": 14,
+      "final": 21,
+      "frozen_final": 21,
+      "failed": 27,
+      "variability": "intermittent",
+      "targeting_failures": 0,
+      "anchor_attempts": 0,
+      "semantic_failures": 9,
+      "runtime_attempts": 39,
+      "requests": 82,
+      "corrections": 34,
+      "estimated_input": 60669,
+      "provider_input": 18924,
+      "provider_output": 4141,
+      "active_ms": 479206
     },
     "Qwen2.5-Coder-7B": {
-      "unique_tasks": 0,
-      "registered": 0,
-      "valid": 0,
-      "first": 0,
-      "final": 0,
-      "failed": 0,
-      "variability": "unavailable",
-      "targeting_failures": null,
-      "anchor_attempts": null,
-      "semantic_failures": null,
-      "runtime_attempts": null,
-      "requests": null,
-      "corrections": null,
-      "estimated_input": null,
-      "provider_input": null,
-      "provider_output": null,
-      "active_ms": null
+      "unique_tasks": 16,
+      "registered": 48,
+      "valid": 48,
+      "first": 29,
+      "final": 35,
+      "frozen_final": 37,
+      "failed": 13,
+      "variability": "intermittent",
+      "targeting_failures": 0,
+      "anchor_attempts": 0,
+      "semantic_failures": 8,
+      "runtime_attempts": 54,
+      "requests": 66,
+      "corrections": 18,
+      "estimated_input": 48105,
+      "provider_input": 14695,
+      "provider_output": 2983,
+      "active_ms": 447330
     }
   }
 }

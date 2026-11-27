@@ -1,0 +1,218 @@
+{
+  "Qwen3.5 9B": {
+    "observed": {
+      "unique_tasks": 16,
+      "registered": 50,
+      "valid": 48,
+      "first": 14,
+      "final": 21,
+      "frozen_final": 21,
+      "failed": 27,
+      "variability": "intermittent",
+      "targeting_failures": 0,
+      "anchor_attempts": 0,
+      "semantic_failures": 9,
+      "runtime_attempts": 39,
+      "requests": 82,
+      "corrections": 34,
+      "estimated_input": 60669,
+      "provider_input": 18924,
+      "provider_output": 4141,
+      "active_ms": 479206
+    },
+    "matched": {
+      "unique_tasks": 16,
+      "registered": 48,
+      "valid": 48,
+      "first": 14,
+      "final": 21,
+      "frozen_final": 21,
+      "failed": 27,
+      "variability": "intermittent",
+      "targeting_failures": 0,
+      "anchor_attempts": 0,
+      "semantic_failures": 9,
+      "runtime_attempts": 39,
+      "requests": 82,
+      "corrections": 34,
+      "estimated_input": 60669,
+      "provider_input": 18924,
+      "provider_output": 4141,
+      "active_ms": 479206
+    },
+    "failures_including_secondary": {
+      "invalid_structured_output": 43,
+      "compiler_failure": 11,
+      "runtime_failure": 14,
+      "incorrect_semantic_fix": 9,
+      "missing_declaration": 2
+    },
+    "supplemental_S04": {
+      "supplementally_verified": 1
+    },
+    "first_content_ms": {
+      "observations": 38,
+      "min": 210,
+      "median": 270.5,
+      "max": 1305
+    },
+    "swap_bytes": {
+      "min": 929824768,
+      "max": 963379200
+    },
+    "pressure": {
+      "normal": 82
+    },
+    "provider_tokens_per_active_generation_second": 42.708773811611096,
+    "generation_ms": 96959,
+    "verification_ms": 312502,
+    "termination": {
+      "stop": 82
+    },
+    "reported_reasoning": {
+      "0": 82
+    },
+    "provider_usage_samples": 82,
+    "execution_receipts": 94,
+    "load_observations": [
+      {
+        "phase": "base-load",
+        "load_ms": 6190.0,
+        "displayed_gib": 5.57
+      },
+      {
+        "phase": "base-load2",
+        "load_ms": 4370.0,
+        "displayed_gib": 5.57
+      }
+    ],
+    "operating_conditions": {
+      "model_runtime": "MLX NAX Metal 1.15.2",
+      "context": 8192,
+      "parallel": 1,
+      "guest_allocated_mib": 1024,
+      "peak_unified_memory_measured": false,
+      "kv_cache_usage_measured": false
+    }
+  },
+  "Qwen2.5-Coder-7B": {
+    "observed": {
+      "unique_tasks": 16,
+      "registered": 48,
+      "valid": 48,
+      "first": 29,
+      "final": 35,
+      "frozen_final": 37,
+      "failed": 13,
+      "variability": "intermittent",
+      "targeting_failures": 0,
+      "anchor_attempts": 0,
+      "semantic_failures": 8,
+      "runtime_attempts": 54,
+      "requests": 66,
+      "corrections": 18,
+      "estimated_input": 48105,
+      "provider_input": 14695,
+      "provider_output": 2983,
+      "active_ms": 447330
+    },
+    "matched": {
+      "unique_tasks": 16,
+      "registered": 48,
+      "valid": 48,
+      "first": 29,
+      "final": 35,
+      "frozen_final": 37,
+      "failed": 13,
+      "variability": "intermittent",
+      "targeting_failures": 0,
+      "anchor_attempts": 0,
+      "semantic_failures": 8,
+      "runtime_attempts": 54,
+      "requests": 66,
+      "corrections": 18,
+      "estimated_input": 48105,
+      "provider_input": 14695,
+      "provider_output": 2983,
+      "active_ms": 447330
+    },
+    "failures_including_secondary": {
+      "incorrect_semantic_fix": 8,
+      "runtime_failure": 14,
+      "invalid_structured_output": 12,
+      "compiler_failure": 14
+    },
+    "supplemental_S04": {
+      "supplementally_failed": 2
+    },
+    "first_content_ms": {
+      "observations": 66,
+      "min": 165,
+      "median": 241.0,
+      "max": 680
+    },
+    "swap_bytes": {
+      "min": 904658944,
+      "max": 904658944
+    },
+    "pressure": {
+      "normal": 66
+    },
+    "provider_tokens_per_active_generation_second": 46.37027825275921,
+    "generation_ms": 64330,
+    "verification_ms": 382946,
+    "termination": {
+      "stop": 66
+    },
+    "reported_reasoning": {
+      "0": 66
+    },
+    "provider_usage_samples": 66,
+    "execution_receipts": 108,
+    "load_observations": [
+      {
+        "phase": "initial-installed-artifact-load",
+        "load_ms": 5350,
+        "displayed_gib": 4.36
+      },
+      {
+        "phase": "coder-load-1-first",
+        "load_ms": 775.0,
+        "displayed_gib": 4.36
+      },
+      {
+        "phase": "coder-load-1-second",
+        "load_ms": 1040.0,
+        "displayed_gib": 4.36
+      },
+      {
+        "phase": "coder-load-2-first",
+        "load_ms": 772.0,
+        "displayed_gib": 4.36
+      },
+      {
+        "phase": "coder-load-2-second",
+        "load_ms": 787.0,
+        "displayed_gib": 4.36
+      },
+      {
+        "phase": "coder-load-3-first",
+        "load_ms": 773.0,
+        "displayed_gib": 4.36
+      },
+      {
+        "phase": "coder-load-3-second",
+        "load_ms": 787.0,
+        "displayed_gib": 4.36
+      }
+    ],
+    "operating_conditions": {
+      "model_runtime": "llama.cpp Metal 2.83.0",
+      "context": 8192,
+      "parallel": 1,
+      "guest_allocated_mib": 1024,
+      "peak_unified_memory_measured": false,
+      "kv_cache_usage_measured": false
+    }
+  }
+}

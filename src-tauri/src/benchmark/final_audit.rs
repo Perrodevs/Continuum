@@ -205,6 +205,14 @@ pub(super) fn task_receipt<'a>(report: &'a Value, task: &suite::Entry) -> Result
     Ok(found)
 }
 
+#[derive(Deserialize)]
+struct S04Candidate {
+    run: String,
+    strategy: String,
+    replacement: String,
+    expected_hash: String,
+}
+
 #[test]
 #[ignore = "rechecks the preserved historical S04 candidate in the offline guest"]
 fn offline_genesis_historical_s04() {
@@ -218,8 +226,8 @@ fn offline_genesis_historical_s04() {
     evaluator.sha256 = digest(&evaluator.text);
     task.minimum_tests += 1;
     let assets = PathBuf::from(std::env::var_os("CONTINUUM_RUNTIME_DATA").unwrap());
-    // The replacement lines were recovered from the supervisor's exact diff reviews.
-    for (run, strategy, replacement, expected) in [
+    // The reference source remains independent of the supervisor's exact diff reviews.
+    let mut candidates = [
         (
             "genesis-061-development",
             "anchored",
@@ -227,22 +235,41 @@ fn offline_genesis_historical_s04() {
             "ad7763d71d5f3d1fb65f1824ddd6096fd47fa329433bf36c1decbdc521744427",
         ),
         (
-            "genesis-009-final-ab",
+            "qwen-ab-final",
             "hash_bound",
             "return value ?? fallback;",
             "f46e83ac06a37084414be82733d6388f05f9694a88888b6b2b79909c0935281e",
         ),
-    ] {
-        let candidate = audited_candidate(&task, replacement).unwrap();
-        let hash = digest(&candidate);
-        assert_eq!(hash, expected);
+    ]
+    .into_iter()
+    .map(|(run, strategy, replacement, expected_hash)| S04Candidate {
+        run: run.into(),
+        strategy: strategy.into(),
+        replacement: replacement.into(),
+        expected_hash: expected_hash.into(),
+    })
+    .collect::<Vec<_>>();
+    if let Some(path) = std::env::var_os("CONTINUUM_FINAL_S04_CANDIDATES") {
+        let copied: Vec<S04Candidate> =
+            serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+        assert!(copied.len() <= 6);
+        candidates.extend(copied);
+    }
+    for candidate in candidates {
+        let content = audited_candidate(&task, &candidate.replacement).unwrap();
+        let hash = digest(&content);
+        assert_eq!(hash, candidate.expected_hash);
         let mut verification = Attempt::default();
-        evaluate(&task, &candidate, &assets, &mut verification, &mut |_| {
-            Ok(())
-        })
-        .unwrap();
-        let result = json!({"task":"S04","historical_run":run,"strategy":strategy,
-            "candidate_sha256":hash,"status":"supplementally_verified","evidence":verification.evidence});
-        eprintln!("ADJUDICATION {result}");
+        let result = evaluate(&task, &content, &assets, &mut verification, &mut |_| Ok(()));
+        let outcome = match result {
+            Ok(()) => "supplementally_verified",
+            Err(error) if error.category == Failure::IncorrectSemanticFix => {
+                "supplementally_failed"
+            }
+            Err(error) => panic!("Supplemental verification unavailable: {error:?}"),
+        };
+        let receipt = json!({"task":"S04","historical_run":candidate.run,"strategy":candidate.strategy,
+            "candidate_sha256":hash,"status":outcome,"evidence":verification.evidence});
+        eprintln!("ADJUDICATION {receipt}");
     }
 }

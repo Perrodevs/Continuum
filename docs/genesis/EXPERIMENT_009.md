@@ -1,6 +1,6 @@
 # Genesis 009 · Supervised model comparison
 
-Status **PARTIAL**. The independent evaluator audit and third matched Qwen trial are complete. The separate Coder deployment comparison is pending. The installed SmolLM2 was evaluated separately for routing only.
+Status **COMPLETE** for the final Genesis 009 evaluation. The independent evaluator audit, third matched Qwen trial and balanced deployment comparison are complete. The SmolLM2 result remains a separate routing evaluation.
 
 The worker retained the original developmental fixtures, exact Qwen weight SHA-256, 4-bit MLX, 8,192 loaded context, single-slot dispatch, approval binding and verifier settings. Alternative configurations require their own model and backend provenance. Keep coding and routing outcomes separate and never apply experimental changes to the production checkout.
 
@@ -14,7 +14,7 @@ The v1.1 standard strategy verified 2/5 at its first attempt and 2/5 after the b
 
 ## Final evaluation checkpoint · 2026-11-27
 
-The owner authorized the official Qwen2.5-Coder-7B-Instruct Q4_K_M artifact. The earlier authorization blocker above records the prior checkpoint. The independent evaluator audit qualified 16 frozen development evaluators with reference and negative controls. The audit made 80 distinct guest executions, including the compiler diagnostic and supplemental controls. Both preserved passing S04 candidate hashes also passed a separately added null-case test. Original evidence and holdout definitions remain frozen. [Method](GENESIS_009_FINAL_METHOD.md) · [Audit JSON](../benchmarks/genesis-009-final-audit.json) · [S04 adjudication](../benchmarks/genesis-009-final-s04.json)
+The owner authorized the official Qwen2.5-Coder-7B-Instruct Q4_K_M artifact. The independent evaluator audit qualified 16 frozen development evaluators with reference and negative controls. The audit made 80 distinct guest executions, including the compiler diagnostic and supplemental controls. Both preserved passing S04 candidate hashes also passed a separately added null-case test. Original evidence and holdout definitions remain frozen. [Method](GENESIS_009_FINAL_METHOD.md) · [Audit JSON](../benchmarks/genesis-009-final-audit.json) · [S04 adjudication](../benchmarks/genesis-009-final-s04.json)
 
 | Matched Qwen run | Literal first | Literal final | Hash-bound first | Hash-bound final |
 | --- | ---: | ---: | ---: | ---: |
@@ -31,8 +31,21 @@ Most failed attempts involved invalid structured output (19 literal, 15 hash-bou
 
 The development worker reopened the 28 terminal A/B cells with the identical report SHA-256 `5d2e59c4ac3c4de823c2943c3a0eb758dbdacd1335c588e51120fe3b00f83105` and the identical set of 32 distinct guest receipts. SQLite integrity and foreign-key checks passed. Application schema support remains 012 and this evaluation adds no migration or production changes. [Third run](../benchmarks/genesis-009-final-ab.md)
 
-### Coding deployment comparison checkpoint
+### Coding deployment comparison
 
-Qwen3.5 9B provisionally covers all 16 qualified tasks with 48 clean observations, 14/48 first-attempt verifications and 21/48 final verifications. B01 passed 3/3 and T01 passed 0/3. The Coder arm needs the verified official file before inference. The frozen study compares complete deployments, since model weights, tokenization, 4-bit representation and MLX versus llama.cpp differ. The benchmark does not estimate an architecture-only effect. [Coverage](../benchmarks/genesis-009-final-matrix.md)
+Both configurations completed three clean observations per task across the same 16 qualified development tasks. The unit of coverage is a task. The denominators count its repeated observations. The table reports first-attempt and final verified outcomes after separate S04 adjudication.
 
-The official Apache-2.0 GGUF is pinned to Hugging Face repository revision `13fb94bfda8c8cf22497dc57b78f391a9acb426a`, size 4,683,073,536 bytes, and expected SHA-256 `509287f78cb4d4cf6b3843734733b914b2c158e43e22a7f4bf5e963800894d3c`. LM Studio has a llama.cpp Metal backend available. The artifact is checked against both size and hash before loading. No additional model is needed. [Official model card](https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct-GGUF) · [Pinned artifact](https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct-GGUF/blob/13fb94bfda8c8cf22497dc57b78f391a9acb426a/qwen2.5-coder-7b-instruct-q4_k_m.gguf)
+| Configuration | First | Final | Compiler corrections | Surgical edits | Behavior | Test generation |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Qwen3.5 9B · 4-bit MLX | 14/48 | 21/48 | 10/18 | 8/24 | 3/3 | 0/3 |
+| Qwen2.5-Coder 7B · Q4_K_M GGUF | 29/48 | 35/48 | 18/18 | 14/24 | 3/3 | 0/3 |
+
+Coder's frozen result was 30/48 first and 37/48 final. Two exact S04 candidates passed the original evaluator and failed the independent null assertion. Both used the fallback only for undefined. The raw runs remain intact. The adjudication removes two final successes from Coder and one first-attempt success. Qwen3.5's recorded passes survived this check. The original correction budget was frozen before measurement. No extra correction was run for a candidate accepted by the original evaluator. Excluding S04 entirely as a sensitivity check gives 20/45 for Qwen3.5 and 35/45 for Coder. [Adjudication](../benchmarks/genesis-009-final-s04.json) · [Per-task matrix](../benchmarks/genesis-009-final-matrix.md) · [Machine-readable matrix](../benchmarks/genesis-009-final-matrix.json)
+
+Coder made 66 requests with 18 corrections. Qwen3.5 made 82 requests with 34 corrections. Across all attempts and secondary indicators, 43 Qwen3.5 and 12 Coder attempts produced invalid structured output. Compiler failures were 11 and 14 respectively. Semantic failure counts were 9 and 8, including the two supplemental S04 reversals for Coder. Secondary labels can overlap. T01 remained 0/3 for both. Coder adopted the referenced declaration in its test proposals, while imports, syntax and substantive assertions still failed. Two incomplete Coder test sources were reported as provider `stop`; the compiler identified unterminated strings. Such cases are distinct from an observed output-budget stop. The independent T01 reference caught both mutations. [Coder reports](../benchmarks/genesis-009-final-coder-1.md) · [Second repetition](../benchmarks/genesis-009-final-coder-2.md) · [Third repetition](../benchmarks/genesis-009-final-coder-3.md) · [Performance and failure data](../benchmarks/genesis-009-final-performance.json)
+
+The official Apache-2.0 GGUF was downloaded from the pinned repository revision `13fb94bfda8c8cf22497dc57b78f391a9acb426a` and checked at 4,683,073,536 bytes with observed SHA-256 `509287f78cb4d4cf6b3843734733b914b2c158e43e22a7f4bf5e963800894d3c`. LM Studio confirmed Q4_K_M and 8,192 loaded context tokens with a single slot. It used llama.cpp Metal 2.83.0. The baseline used MLX NAX Metal 1.15.2. Weights, tokenizers, quantization formats, runtime and run chronology prevent attribution to model intelligence alone. The evidence supports Coder as a candidate for supervised compiler fixes in this setting. It establishes no held-out or generalization gain. [Official card](https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct-GGUF) · [Pinned artifact](https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct-GGUF/blob/13fb94bfda8c8cf22497dc57b78f391a9acb426a/qwen2.5-coder-7b-instruct-q4_k_m.gguf)
+
+All three Coder checkpoint reports survived cold worker reopen byte-for-byte, with the same total of 108 guest receipts. All observed guest operations in the Coder reports recorded cleanup. The benchmark SQLite passed integrity and foreign-key checks. LM Studio ended with neither benchmark model loaded and its saved runtime settings were not changed. The development-only evidence leaves Continuum at 0.6.2 and its application schema at 012. No Genesis holdout, deterministic routing policy, or autonomous write permissions changed.
+
+[Performance notes](../PERFORMANCE.md) · [Technical summary for Boardy](GENESIS_009_BOARDY_SUMMARY.md)

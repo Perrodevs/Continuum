@@ -8,7 +8,7 @@ The signed Alpine guest checked both a known-correct and an independently incorr
 
 S04's frozen tests permitted an incorrect undefined-only fallback because they lacked an explicit null case. A supplemental test in a copied evaluator accepted the reference and rejected that probe. The passing proposals from the original trial and third trial were reconstructed from their recorded diffs and matched their recorded SHA-256 values. Both passed the supplemental test. Keep its original verification evidence, the frozen suite and this adjudication separate. No qualification claim extends to v1 tasks outside the 16-task study.
 
-The per-task matrix preserves raw rows. A row with resource rejection, timeout, provider failure, unavailable verification or permission denial is not counted as a clean model observation. This includes the previous S02 hash-bound work interrupted by memory pressure and the previous C03 hash-bound attempt stopped before inference. Comparability means the same frozen evaluator and edit mechanism. The supplemental S04 result remains evidence about that specific checked candidate.
+The per-task matrix preserves raw rows. A row with resource rejection, timeout, provider failure, unavailable verification or permission denial is not counted as a clean model observation. This includes the previous S02 hash-bound work interrupted by memory pressure and the previous C03 hash-bound attempt stopped before inference. Comparability means the same frozen evaluator and edit mechanism. The supplemental S04 check is repeated for every exact candidate that was recorded as verified. The raw reports retain their frozen verdicts. The separate adjudication changes a final comparison outcome only when the supplemental check fails. A post-run correction is outside the original capped trial.
 
 ## Execution and recovery
 
@@ -27,3 +27,5 @@ python3 tools/genesis/final-matrix.py docs/benchmarks/genesis-009-final-manifest
 ```
 
 The manifest pins the task and weight hashes. Its planned comparison entries are listed separately if no corresponding report exists. The balanced table uses only task repetitions present for both configurations. The observed table retains coverage and outcome counts for each configuration independently.
+
+In the coding deployment comparison, the Qwen3.5 series reuses qualified historical hash-bound observations and its final development repeats. The Coder series runs later, in three task orders across the same panel. Date, request order and earlier diagnostic guest startups are additional sources of variation. Load time, provider-reported tokens and effective token throughput are reported separately from VM verification duration. Warm reloads and initial loads are labeled separately where observed.
