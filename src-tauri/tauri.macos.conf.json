@@ -1,0 +1,6 @@
+{
+  "bundle": {
+    "externalBin": ["binaries/continuum-audio"],
+    "macOS": { "entitlements": "../tools/voice/macos-audio.entitlements" }
+  }
+}

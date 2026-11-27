@@ -477,6 +477,10 @@ pub fn resolve(db: &Connection, scope: Scope) -> Result<Selection> {
 }
 
 impl Selection {
+    pub(crate) fn profile_id(&self) -> &str {
+        &self.profile.id
+    }
+
     pub(crate) fn instruction(&self) -> String {
         self.profile.definition.instruction()
     }

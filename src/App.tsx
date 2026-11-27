@@ -3,7 +3,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEven
 import { open } from "@tauri-apps/plugin-dialog";
 import {
   Activity, FlaskConical, ArrowDown, ArrowRight, ArrowUp, AudioLines, Blocks, Brain, ChevronDown, CircleHelp,
-  Clock3, Cpu, Database, Ellipsis, FolderClosed, FolderOpen, GitBranch, History, Layers3, MessageSquare,
+  Clock3, Cpu, Database, Ellipsis, FolderClosed, FolderOpen, GitBranch, History, Layers3, MessageSquare, Mic,
   PanelLeftClose, PanelLeftOpen, Plus, Settings, ShieldCheck, Sparkles, Square, Terminal, Workflow, X,
 } from "lucide-react";
 import { api, providers, type Conversation, type Incident, type Message, type Mode, type ModelConfig, type Status, type Usage, type Workspace } from "./api";
@@ -13,6 +13,9 @@ import { ContextInspector, RecoveryDialog, TasksPanel } from "./ContinuityPanels
 import { IntegrityPanel } from "./IntegrityPanels";
 import { PluginManager, ToolComposer, ToolInspector } from "./ToolPanels";
 import mark from "./mark.svg";
+import VoicePanel from "./VoicePanel";
+import VoiceSettingsPanel from "./VoiceSettingsPanel";
+import type { VoiceSend } from "./voiceApi";
 import PersonalityStudio, { ProfilePicker } from "./PersonalityStudio";
 import { personalityApi, type Profile, type Selection } from "./personalityApi";
 
@@ -20,7 +23,7 @@ const BenchmarkPanel = lazy(() => import("./BenchmarkPanel"));
 const MarkdownBody = lazy(() => import("./MarkdownBody"));
 
 const modes = [["Chat", MessageSquare], ["Agent", Terminal]] as const;
-const system = [["Memory Core", Brain], ["Checkpoints", History], ["Models", Layers3], ["Personality Studio", Sparkles], ["Plugin Manager", Blocks], ["Permissions", ShieldCheck], ["Diagnostics", Activity], ["Genesis Benchmark", FlaskConical], ["Settings", Settings]] as const;
+const system = [["Memory Core", Brain], ["Checkpoints", History], ["Models", Layers3], ["Personality Studio", Sparkles], ["Voice Settings", AudioLines], ["Plugin Manager", Blocks], ["Permissions", ShieldCheck], ["Diagnostics", Activity], ["Genesis Benchmark", FlaskConical], ["Settings", Settings]] as const;
 type Page = "Workspaces" | (typeof modes | typeof system)[number][0];
 type Connection = "unchecked" | "checking" | "online" | "offline";
 const defaultConfig: ModelConfig = { provider: "lm_studio", model: "", context_limit: 8192 };
@@ -205,12 +208,14 @@ export default function App() {
     } catch (reason) { report(reason); }
   }
 
-  async function send(input: string | null) {
-    if (busy.current || !booted || !config.model) return false;
+  async function send(input: string | null, voice?: VoiceSend) {
+    if (voice?.signal.aborted || busy.current || !booted || !config.model) return false;
     busy.current = true;
     setError(""); setPreview(null);
     let id = selected;
     let started = false;
+    let assistant: number | null = null;
+    let cancel: (() => void) | undefined;
     try {
       if (id === null) {
         if (input === null) return false;
@@ -218,11 +223,19 @@ export default function App() {
         setSelected(id);
         refreshSafe();
       }
+      if (voice?.signal.aborted) return false;
       const conversationId = id;
+      if (voice) {
+        cancel = () => { void api.stop(conversationId).catch(report); };
+        voice.signal.addEventListener("abort", cancel, { once: true });
+      }
       setActive({ id, started: false, text: "" });
-      await api.generate(id, input, config, (event) => {
+      const outcome = await api.generate(id, input, config, (event) => {
         if (event.type === "started") {
           started = true;
+          assistant = event.assistant_id;
+          if (voice?.signal.aborted) cancel?.();
+          else voice?.started();
           setActive({ id: conversationId, started: true, text: "" });
           setUsage({ id: conversationId, value: event.usage });
           setRevision((value) => value + 1);
@@ -231,11 +244,13 @@ export default function App() {
         setActive((previous) => previous?.id === conversationId ? { ...previous, text: previous.text + event.text } : previous);
       });
       setConnection("online");
+      if (outcome === "complete" && assistant !== null && !voice?.signal.aborted) voice?.completed(assistant);
       return true;
     } catch (reason) {
       report(reason);
       return started;
     } finally {
+      if (cancel) voice?.signal.removeEventListener("abort", cancel);
       await refresh().catch(report);
       setActive(null);
       setRevision((value) => value + 1);
@@ -296,7 +311,7 @@ export default function App() {
           </button>)}
         </div>}
       </nav>
-      <div className="sidebar-foot" title="PoshoDEV · 0.7.0 Alpha"><span>PoshoDEV</span><small>0.7.0 Alpha</small></div>
+      <div className="sidebar-foot" title="PoshoDEV · 0.8.0 Alpha"><span>PoshoDEV</span><small>0.8.0 Alpha</small></div>
     </aside>
     <main className="main">
       {isChat && <header className="pagebar">
@@ -323,7 +338,8 @@ export default function App() {
       {isChat && <ChatView key={page} mode={mode} selected={selected} current={current} revision={revision} active={active}
         usage={currentUsage} workspace={newProject} workspaces={workspaces} setScope={mode === "agent" ? setScope : setChatProject} canSend={booted && !!config.model}
         send={send} stop={() => active && void api.stop(active.id).catch(report)} models={() => navigate("Models")}
-        report={report} />}
+        report={report} model={config.model} voiceSettings={() => navigate("Voice Settings")}
+        voiceProfile={personality ? { id: personality.profile.id, name: personality.profile.definition.name } : null} />}
       {page === "Workspaces" && <WorkspacesPanel workspaces={workspaces} selected={openWorkspace} setSelected={setOpenWorkspace} addWorkspace={addWorkspace} report={report} />}
       {page === "Memory Core" && <MemoryPanel workspaces={workspaces} refresh={refreshSafe} report={report} context={() => setInspector(true)} checkpoints={() => navigate("Checkpoints")} diagnostics={() => navigate("Diagnostics")} />}
       {page === "Checkpoints" && <CheckpointsPanel conversations={convos} selected={selected} initial={checkpointFocus} refresh={refreshSafe} report={report}
@@ -332,6 +348,7 @@ export default function App() {
       {page === "Personality Studio" && <PersonalityStudio profiles={profiles} workspaces={workspaces} conversations={convos}
         session={selected} project={current?.workspace_id ?? openWorkspace ?? newProject} config={config}
         refresh={personalityChanged} onDirty={setStudioDirty} />}
+      {page === "Voice Settings" && <VoiceSettingsPanel profiles={profiles} />}
       {page === "Plugin Manager" && <PluginManager />}
       {page === "Permissions" && <PermissionsPanel workspaces={workspaces} refresh={refreshSafe} report={report} />}
       {page === "Genesis Benchmark" && <Suspense fallback={<p>Loading benchmark…</p>}><BenchmarkPanel /></Suspense>}
@@ -400,11 +417,13 @@ type ChatProps = {
   mode: Mode; selected: number | null; current?: Conversation; revision: number;
   active: { id: number; started: boolean; text: string } | null; usage?: Usage;
   workspace: number | null; workspaces: Workspace[]; setScope: (id: number | null) => void; canSend: boolean;
-  send: (input: string | null) => Promise<boolean>; stop: () => void; models: () => void; report: (reason: unknown) => void;
+  model: string; voiceProfile: { id: string; name: string } | null; voiceSettings: () => void;
+  send: (input: string | null, voice?: VoiceSend) => Promise<boolean>; stop: () => void; models: () => void; report: (reason: unknown) => void;
 };
 
-function ChatView({ mode, selected, current, revision, active, usage, workspace, workspaces, setScope, canSend, send, stop, models, report }: ChatProps) {
+function ChatView({ mode, selected, current, revision, active, usage, workspace, workspaces, setScope, canSend, send, stop, models, report, model, voiceProfile, voiceSettings }: ChatProps) {
   const [draft, setDraft] = useState("");
+  const [showVoice, setShowVoice] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(false);
   const scroll = useRef<HTMLDivElement>(null);
@@ -481,6 +500,9 @@ function ChatView({ mode, selected, current, revision, active, usage, workspace,
     </div>
     {selected !== null && (!agent || current?.workspace_id == null) && <ToolInspector key={selected} session={selected} revision={revision} objective={messages.filter(message => message.role === "user").at(-1)?.content} />}
     <div className="composer-wrap">
+      {!agent && showVoice && <VoicePanel model={model} profile={voiceProfile} session={selected} chatBusy={!!active}
+        settings={voiceSettings} close={() => setShowVoice(false)} send={send}
+        insert={(text) => { setDraft((value) => value ? `${value} ${text}` : text); setShowVoice(false); input.current?.focus(); }} />}
       {usage?.stage === "warning" && <p className="context-note">Context is approaching its configured warning threshold.</p>}
       {usage?.stage === "prepared" && <p className="context-note">A source-linked compaction is ready for later requests.</p>}
       {usage && usage.omitted > 0 && <p className="context-note">{usage.omitted} older messages are outside this request’s context budget. They remain in history.</p>}
@@ -489,6 +511,7 @@ function ChatView({ mode, selected, current, revision, active, usage, workspace,
           onChange={setDraft} placeholder={agent ? "Describe what you want to build…" : "Message Continuum…"} onSubmit={() => void submit()} />
         <div className="composer-tools">
           <button type="button" className="soft-button" onClick={models}><Layers3 size={15} /> Model <ChevronDown size={12} /></button>
+          {!agent && <button type="button" className="soft-button" aria-expanded={showVoice} onClick={() => setShowVoice(!showVoice)}><Mic size={15} /> Voice Mode</button>}
           {messages.some((message) => message.role === "user") && <button type="button" className="soft-button" disabled={!!active || !canSend} onClick={() => void send(null)}>
             <History size={14} /> Regenerate
           </button>}

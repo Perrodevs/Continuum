@@ -1,0 +1,123 @@
+use std::path::{Path, PathBuf};
+
+pub const IDENTIFIER: &str = "dev.posho.continuum.voicevalidation";
+pub const MARKER: &str = ".continuum-voice-validation";
+const PRODUCTION: &str = "dev.posho.continuum";
+
+// Call before the instance lock, recovery, migrations, or background diagnostics.
+pub fn check(
+    identifier: &str,
+    platform_root: &Path,
+    resolved: &Path,
+    requested: bool,
+) -> crate::db::Result<Option<PathBuf>> {
+    if identifier != IDENTIFIER {
+        return if requested {
+            Err("Validation requires its separate application identifier.".into())
+        } else {
+            Ok(None)
+        };
+    }
+    let dedicated = platform_root.join(IDENTIFIER);
+    if platform_root.join(PRODUCTION) == resolved
+        || resolved != dedicated
+        || !platform_root.is_absolute()
+    {
+        return Err("Validation profile resolved outside its dedicated directory.".into());
+    }
+    let metadata = dedicated
+        .symlink_metadata()
+        .map_err(|_| "Prepare the disposable validation profile first.")?;
+    if !metadata.is_dir() {
+        return Err("Validation profile must be a real directory.".into());
+    }
+    let base = platform_root
+        .canonicalize()
+        .map_err(|_| "Cannot verify validation data root.")?;
+    let actual = dedicated
+        .canonicalize()
+        .map_err(|_| "Cannot verify validation profile.")?;
+    if actual != base.join(IDENTIFIER) {
+        return Err("Validation profile did not resolve to its own canonical directory.".into());
+    }
+    for name in [
+        MARKER,
+        "continuum.sqlite3",
+        "continuum.sqlite3-journal",
+        "continuum.sqlite3-shm",
+        "continuum.sqlite3-wal",
+        "instance.lock",
+        "backups",
+        "tokenizers",
+    ] {
+        match actual.join(name).symlink_metadata() {
+            Ok(meta) if matches!(name, "backups" | "tokenizers") && meta.is_dir() => {}
+            Ok(meta)
+                if !matches!(name, "backups" | "tokenizers")
+                    && meta.is_file()
+                    && single_link(&meta) => {}
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound && name != MARKER => {}
+            _ => {
+                return Err(
+                    "Validation profile contains an unsafe file or lacks its marker.".into(),
+                )
+            }
+        }
+    }
+    if std::fs::read(actual.join(MARKER))
+        .is_ok_and(|bytes| bytes == b"continuum-voice-validation-v1\n")
+    {
+        Ok(Some(actual))
+    } else {
+        Err("Validation profile marker does not match.".into())
+    }
+}
+
+fn single_link(meta: &std::fs::Metadata) -> bool {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        meta.nlink() == 1
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = meta;
+        false
+    }
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rejects_normal_directory_identifier_links_and_unprepared_validation() {
+        let temp = tempfile::tempdir().unwrap();
+        let normal = temp.path().join(PRODUCTION);
+        let validation = temp.path().join(IDENTIFIER);
+        std::fs::create_dir(&normal).unwrap();
+        std::fs::write(normal.join("continuum.sqlite3"), b"untouched").unwrap();
+        assert!(check(PRODUCTION, temp.path(), &normal, true).is_err());
+        assert!(check(IDENTIFIER, temp.path(), &normal, false).is_err());
+        assert!(check(IDENTIFIER, temp.path(), &validation, false).is_err());
+        std::os::unix::fs::symlink(&normal, &validation).unwrap();
+        assert!(check(IDENTIFIER, temp.path(), &validation, false).is_err());
+        std::fs::remove_file(&validation).unwrap();
+        std::fs::create_dir(&validation).unwrap();
+        std::fs::write(validation.join(MARKER), b"continuum-voice-validation-v1\n").unwrap();
+        assert_eq!(
+            check(IDENTIFIER, temp.path(), &validation, false).unwrap(),
+            Some(validation.canonicalize().unwrap())
+        );
+        std::fs::hard_link(
+            normal.join("continuum.sqlite3"),
+            validation.join("continuum.sqlite3"),
+        )
+        .unwrap();
+        assert!(check(IDENTIFIER, temp.path(), &validation, false).is_err());
+        assert_eq!(
+            std::fs::read(normal.join("continuum.sqlite3")).unwrap(),
+            b"untouched"
+        );
+    }
+}

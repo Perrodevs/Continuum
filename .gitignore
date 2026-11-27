@@ -55,3 +55,16 @@ __pycache__/
 continuum-guest-*/
 sandbox-toolchains/
 screenshots/
+
+# Local speech packages and generated native audio executable
+/src-tauri/binaries/continuum-audio-*
+/voice-models/
+ggml-*.bin
+
+# Raw audio and transient validation media
+*.wav
+*.aiff
+*.aif
+*.pcm
+*.m4a
+*.flac

@@ -1,6 +1,6 @@
 [package]
 name = "continuum"
-version = "0.7.0"
+version = "0.8.0"
 edition = "2021"
 authors = ["PoshoDEV"]
 description = "Local-first AI client with persistent project context"
@@ -37,6 +37,7 @@ tree-sitter-typescript = "0.23"
 rmcp = { version = "3.12", default-features = false, features = ["client"] }
 jsonschema = { version = "0.63", default-features = false }
 zeroize = "1"
+base64 = "0.22"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 security-framework = "3.7"

@@ -30,7 +30,9 @@ mod semantic;
 mod stress;
 mod tokenizer;
 mod tools;
+mod validation_profile;
 mod verification;
+mod voice;
 mod workspace;
 
 use db::{sql, Database, Result};
@@ -49,11 +51,90 @@ struct AppState {
     generation: chat::Generation,
     goals: intelligence::Scheduler,
     personality_preview: personality::preview::Preview,
+    voice: voice::Manager,
     sandbox: execution::sandbox::Manager,
     runtime: execution::runtime::Manager,
     tools: tools::Manager,
     data: PathBuf,
     _instance: File,
+}
+
+impl AppState {
+    fn voice_services(&self) -> voice::Services<'_> {
+        voice::Services {
+            db: &self.db,
+            data: &self.data,
+            scheduler: &self.goals,
+            generation: &self.generation,
+            runtime: &self.runtime,
+        }
+    }
+}
+
+#[tauri::command]
+async fn voice_inventory(state: State<'_, AppState>) -> Result<voice::Inventory> {
+    Ok(voice::inventory(&state.data).await)
+}
+
+#[tauri::command]
+fn voice_settings(state: State<'_, AppState>) -> Result<voice::Settings> {
+    voice::load(&state.db)
+}
+
+#[tauri::command]
+fn voice_save(state: State<'_, AppState>, config: voice::Settings) -> Result<()> {
+    voice::save(&state.db, &config)?;
+    if !config.enabled {
+        state.voice.cancel_active();
+    }
+    Ok(())
+}
+
+#[tauri::command]
+async fn voice_record(
+    state: State<'_, AppState>,
+    id: i64,
+    events: Channel<voice::Event>,
+) -> Result<Option<voice::Transcript>> {
+    state
+        .voice
+        .record(state.voice_services(), id, |event| {
+            events
+                .send(event)
+                .map_err(|_| "The voice window disconnected.".into())
+        })
+        .await
+}
+
+#[tauri::command]
+fn voice_stop(state: State<'_, AppState>, id: i64, cancel: bool) -> Result<()> {
+    state.voice.stop(id, cancel)
+}
+
+#[tauri::command]
+async fn voice_speak(
+    state: State<'_, AppState>,
+    id: i64,
+    preview: bool,
+    response: Option<i64>,
+    profile: Option<String>,
+    events: Channel<voice::Event>,
+) -> Result<bool> {
+    state
+        .voice
+        .speak(
+            state.voice_services(),
+            id,
+            preview,
+            response,
+            profile.as_deref(),
+            |event| {
+                events
+                    .send(event)
+                    .map_err(|_| "The voice window disconnected.".into())
+            },
+        )
+        .await
 }
 
 #[tauri::command]
@@ -1457,12 +1538,21 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
-            let data = app.path().app_data_dir()?;
+            let resolved = app.path().app_data_dir()?;
+            let root = app.path().data_dir()?;
+            let requested = std::env::args_os().any(|arg| arg == "--continuum-validation");
+            let validated =
+                validation_profile::check(&app.config().identifier, &root, &resolved, requested)?;
             #[cfg(debug_assertions)]
-            let data = std::env::var_os("CONTINUUM_TEST_DATA_DIR")
-                .map(PathBuf::from)
-                .filter(|path| path.is_absolute() && path.is_dir())
-                .unwrap_or(data);
+            let resolved = if validated.is_none() {
+                std::env::var_os("CONTINUUM_TEST_DATA_DIR")
+                    .map(PathBuf::from)
+                    .filter(|path| path.is_absolute() && path.is_dir())
+                    .unwrap_or(resolved)
+            } else {
+                resolved
+            };
+            let data = validated.unwrap_or(resolved);
             std::fs::create_dir_all(&data)?;
             let instance = OpenOptions::new()
                 .create(true)
@@ -1480,6 +1570,7 @@ fn main() {
                 generation: Default::default(),
                 goals: Default::default(),
                 personality_preview: Default::default(),
+                voice: Default::default(),
                 sandbox: Default::default(),
                 runtime: Default::default(),
                 tools: tools::Manager::new()?,
@@ -1513,6 +1604,12 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            voice_inventory,
+            voice_settings,
+            voice_save,
+            voice_record,
+            voice_stop,
+            voice_speak,
             personality_profiles,
             personality_effective,
             personality_select,
@@ -1657,6 +1754,7 @@ fn main() {
         .run(|app, event| {
             if matches!(event, tauri::RunEvent::Exit) {
                 let state = app.state::<AppState>();
+                state.voice.cancel_active();
                 let _ = state
                     .generation
                     .when_idle(|| continuity::shutdown(&state.db));

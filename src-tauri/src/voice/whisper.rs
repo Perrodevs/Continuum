@@ -1,0 +1,227 @@
+use super::{native, Language};
+use crate::db::Result;
+use serde::Serialize;
+use sha2::{Digest, Sha256};
+use std::{
+    io::Read,
+    path::{Path, PathBuf},
+    time::Duration,
+};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio_util::sync::CancellationToken;
+use zeroize::Zeroizing;
+
+const MODEL: &str = "ggml-base.bin";
+const SIZE: u64 = 147_951_465;
+const SHA256: &str = "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe";
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SetupStatus {
+    RuntimeMissing,
+    ModelMissing,
+    ReadyToVerify,
+}
+
+pub(super) trait Recognizer {
+    async fn transcribe(
+        &self,
+        pcm: &[u8],
+        language: Language,
+        cancel: &CancellationToken,
+    ) -> Result<String>;
+}
+
+pub(super) struct Whisper {
+    runtime: PathBuf,
+    model: PathBuf,
+}
+
+fn executable() -> Option<PathBuf> {
+    if !cfg!(target_os = "macos") {
+        return None;
+    }
+    [
+        (
+            "/opt/homebrew/bin/whisper-cli",
+            "/opt/homebrew/Cellar/whisper.cpp",
+        ),
+        (
+            "/usr/local/bin/whisper-cli",
+            "/usr/local/Cellar/whisper.cpp",
+        ),
+    ]
+    .into_iter()
+    .find_map(|(binary, cellar)| {
+        let real = Path::new(binary).canonicalize().ok()?;
+        (real.starts_with(cellar) && real.is_file() && Path::new("/usr/bin/sandbox-exec").is_file())
+            .then_some(real)
+    })
+}
+
+fn model_path(data: &Path) -> Option<PathBuf> {
+    let dir = data.join("voice-models");
+    if !dir.symlink_metadata().is_ok_and(|entry| entry.is_dir()) {
+        return None;
+    }
+    let file = dir.join(MODEL);
+    let meta = file.symlink_metadata().ok()?;
+    (meta.is_file() && meta.len() == SIZE).then_some(file)
+}
+
+pub fn status(data: &Path) -> SetupStatus {
+    if executable().is_none() {
+        SetupStatus::RuntimeMissing
+    } else if model_path(data).is_none() {
+        SetupStatus::ModelMissing
+    } else {
+        SetupStatus::ReadyToVerify
+    }
+}
+
+impl Whisper {
+    pub(super) async fn verified(data: &Path) -> Result<Self> {
+        let runtime =
+            executable().ok_or("Install the supported whisper.cpp CLI before recording.")?;
+        let model =
+            model_path(data).ok_or("The approved multilingual Whisper Base model is missing.")?;
+        let source = model.clone();
+        tokio::task::spawn_blocking(move || verify_model(&source))
+            .await
+            .map_err(|_| "Cannot verify the Whisper model.")??;
+        Ok(Self { runtime, model })
+    }
+}
+
+fn verify_model(path: &Path) -> Result<()> {
+    let mut file = std::fs::File::open(path).map_err(|_| "Cannot open the local Whisper model.")?;
+    let mut hash = Sha256::new();
+    let mut buffer = [0u8; 65_536];
+    let mut total = 0;
+    loop {
+        let bytes = file
+            .read(&mut buffer)
+            .map_err(|_| "Cannot read the local Whisper model.")?;
+        if bytes == 0 {
+            break;
+        }
+        total += bytes as u64;
+        if total > SIZE {
+            return Err("Whisper model size does not match.".into());
+        }
+        hash.update(&buffer[..bytes]);
+    }
+    if total != SIZE
+        || hash
+            .finalize()
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect::<String>()
+            != SHA256
+    {
+        return Err("The local Whisper model does not match the approved SHA-256.".into());
+    }
+    Ok(())
+}
+
+fn wave_header(bytes: u32) -> Vec<u8> {
+    let mut header = b"RIFF".to_vec();
+    header.extend((bytes + 36).to_le_bytes());
+    header.extend(b"WAVEfmt ");
+    header.extend(16_u32.to_le_bytes());
+    header.extend(1_u16.to_le_bytes()); // PCM
+    header.extend(1_u16.to_le_bytes()); // mono
+    header.extend(16_000_u32.to_le_bytes());
+    header.extend(32_000_u32.to_le_bytes());
+    header.extend(2_u16.to_le_bytes());
+    header.extend(16_u16.to_le_bytes());
+    header.extend(b"data");
+    header.extend(bytes.to_le_bytes());
+    header
+}
+
+impl Recognizer for Whisper {
+    async fn transcribe(
+        &self,
+        pcm: &[u8],
+        language: Language,
+        cancel: &CancellationToken,
+    ) -> Result<String> {
+        if pcm.len() < 3200 || pcm.len() > super::MAX_PCM || !pcm.len().is_multiple_of(2) {
+            return Err("There is no usable audio to transcribe.".into());
+        }
+        let mut process = native::local_command(&self.runtime, true)
+            .args(["-m"])
+            .arg(&self.model)
+            .args([
+                "-f",
+                "-",
+                "-l",
+                language.code(),
+                "-t",
+                "4",
+                "-nt",
+                "-np",
+                "-ng",
+                "-bs",
+                "1",
+            ])
+            .spawn()
+            .map_err(|_| "Cannot start offline recognition.")?;
+        let mut input = process
+            .stdin
+            .take()
+            .ok_or("Invalid recognition input pipe.")?;
+        let stdout = process
+            .stdout
+            .take()
+            .ok_or("Invalid recognition output pipe.")?;
+        let header = wave_header(pcm.len() as u32);
+        let mut transcript = Zeroizing::new(Vec::new());
+        let result = tokio::select! {
+            biased;
+            _ = cancel.cancelled() => Err("Recognition cancelled."),
+            result = tokio::time::timeout(Duration::from_secs(60), async {
+                let send = async {
+                    input.write_all(&header).await?;
+                    input.write_all(pcm).await?;
+                    drop(input);
+                    Ok::<_, std::io::Error>(())
+                };
+                let mut bounded = stdout.take(16_385);
+                tokio::try_join!(send, bounded.read_to_end(&mut transcript))?;
+                if transcript.len() > 16_384 { return Err(std::io::Error::other("bounded transcript")); }
+                process.wait().await
+            }) => match result {
+                Ok(Ok(status)) if status.success() => Ok(()),
+                Ok(_) => Err("Offline recognition failed."),
+                Err(_) => Err("Offline recognition timed out."),
+            }
+        };
+        if let Err(error) = result {
+            native::stop(&mut process).await;
+            return Err(error.into());
+        }
+        let raw = std::str::from_utf8(&transcript).map_err(|_| "Invalid transcript encoding.")?;
+        let cleaned = raw.split_whitespace().collect::<Vec<_>>().join(" ");
+        if cleaned.is_empty() || cleaned.chars().any(char::is_control) {
+            return Err("No usable speech was recognized.".into());
+        }
+        Ok(cleaned)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn writes_bounded_mono_pcm_header_and_rejects_wrong_model() {
+        let header = wave_header(6400);
+        assert_eq!(&header[..4], b"RIFF");
+        assert_eq!(&header[24..28], &16_000_u32.to_le_bytes());
+        assert_eq!(&header[40..44], &6400_u32.to_le_bytes());
+        let unknown = tempfile::NamedTempFile::new().unwrap();
+        assert!(verify_model(unknown.path()).is_err());
+    }
+}

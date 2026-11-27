@@ -29,5 +29,37 @@ fn main() {
             .expect("codesign")
             .success());
     }
+    let audio = Path::new("../tools/voice/audio-worker.swift");
+    let audio_entitlements = Path::new("../tools/voice/macos-audio.entitlements");
+    println!("cargo:rerun-if-changed={}", audio.display());
+    println!("cargo:rerun-if-changed={}", audio_entitlements.display());
+    let target = env::var("TARGET").expect("Cargo target");
+    if let Some(arch) = target.strip_suffix("-apple-darwin") {
+        let folder = Path::new("binaries");
+        std::fs::create_dir_all(folder).expect("Audio helper directory");
+        let worker = folder.join(format!("continuum-audio-{target}"));
+        assert!(Command::new("/usr/bin/xcrun")
+            .args([
+                "swiftc",
+                "-parse-as-library",
+                "-warnings-as-errors",
+                "-O",
+                "-target"
+            ])
+            .arg(format!("{arch}-apple-macos13.0"))
+            .arg(audio)
+            .arg("-o")
+            .arg(&worker)
+            .status()
+            .expect("Swift audio compiler")
+            .success());
+        assert!(Command::new("/usr/bin/codesign")
+            .args(["--force", "--sign", "-", "--entitlements"])
+            .arg(audio_entitlements)
+            .arg(&worker)
+            .status()
+            .expect("Audio helper signature")
+            .success());
+    }
     tauri_build::build();
 }

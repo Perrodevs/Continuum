@@ -1,0 +1,10 @@
+{
+  "productName": "Continuum Voice Validation",
+  "identifier": "dev.posho.continuum.voicevalidation",
+  "app": {
+    "windows": [
+      { "label": "main", "title": "Continuum Voice Validation", "width": 1110, "height": 750,
+        "minWidth": 730, "minHeight": 540, "theme": "Dark" }
+    ]
+  }
+}
