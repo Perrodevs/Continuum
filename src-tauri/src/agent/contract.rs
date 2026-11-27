@@ -47,7 +47,7 @@ pub(super) fn review_schema(
                 Some("edit_file" | "apply_patch")
             )
         });
-        actions.push(super::precision::schema());
+        actions.push(super::precision::schema(!verification_correction));
     }
     if verification_correction || !required.files.is_empty() || !required.commands.is_empty() {
         let actions = contract["properties"]["actions"]["items"]["anyOf"]
@@ -314,6 +314,15 @@ mod correction_tests {
             .as_array()
             .unwrap();
         assert_eq!(actions.len(), 1);
+        let edits = actions[0]["properties"]["edits"]["items"]["anyOf"]
+            .as_array()
+            .unwrap();
+        assert!(edits
+            .iter()
+            .all(|edit| edit["properties"]["op"]["enum"][0] != "create_file"));
+        assert!(edits
+            .iter()
+            .any(|edit| edit["properties"]["op"]["enum"][0] == "insert_before"));
         assert!(actions
             .iter()
             .all(|action| action["properties"]["path"]["enum"][0] == "tests/check.test.mts"));

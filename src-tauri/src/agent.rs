@@ -614,16 +614,7 @@ pub async fn plan(
         planning::finish(
             &tx,
             run,
-            if token.is_cancelled() || changed == 0 {
-                "cancelled"
-            } else if error.contains("provider")
-                || error.contains("Provider")
-                || error.contains("configured time limit")
-            {
-                "infrastructure_failed"
-            } else {
-                "failed"
-            },
+            adaptive::terminal_stage(&error, token.is_cancelled() || changed == 0),
             Some(&error),
         )?;
         journal::finish(

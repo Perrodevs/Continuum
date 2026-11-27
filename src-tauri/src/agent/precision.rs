@@ -35,7 +35,7 @@ pub(super) enum Edit {
     },
 }
 
-pub(super) fn schema() -> Value {
+pub(super) fn schema(allow_creation: bool) -> Value {
     let mut choices = Vec::new();
     for (name, keys) in [
         ("replace_exact", &["anchor", "text"][..]),
@@ -45,6 +45,9 @@ pub(super) fn schema() -> Value {
         ("delete_range", &["first", "last", "anchor"]),
         ("create_file", &["text"]),
     ] {
+        if name == "create_file" && !allow_creation {
+            continue;
+        }
         let mut props = json!({"op":{"type":"string","enum":[name]}});
         for key in keys {
             props[key] = if matches!(*key, "first" | "last") {
@@ -216,7 +219,7 @@ impl Repair {
         })
     }
     pub(super) fn schema(&self) -> Value {
-        json!({"type":"object","additionalProperties":false,"required":["repairs"],"properties":{"repairs":{"type":"array","minItems":self.slots.len(),"maxItems":self.slots.len(),"items":schema()["properties"]["edits"]["items"]}}})
+        json!({"type":"object","additionalProperties":false,"required":["repairs"],"properties":{"repairs":{"type":"array","minItems":self.slots.len(),"maxItems":self.slots.len(),"items":schema(self.action["expected"] == "absent")["properties"]["edits"]["items"]}}})
     }
     pub(super) fn hint(&self) -> String {
         format!("Repair only malformed edit slots {:?} (zero-based), in order. The application retains the original target, source hash and other instructions. Return only the repairs array in its object.",self.slots)

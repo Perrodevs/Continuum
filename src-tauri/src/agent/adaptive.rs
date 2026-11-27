@@ -104,6 +104,27 @@ impl Usage {
         Ok(())
     }
 }
+pub(super) fn terminal_stage(error: &str, cancelled: bool) -> &'static str {
+    if cancelled {
+        "cancelled"
+    } else if error
+        == "The provider reached the output budget before finishing the structured proposal."
+    {
+        "output_limit"
+    } else if matches!(
+        error,
+        "Provider stream disconnected."
+            | "Provider request timed out."
+            | "Could not communicate with the local provider."
+    ) || error.starts_with("Provider returned HTTP ")
+        || error.contains("configured time limit")
+    {
+        "infrastructure_failed"
+    } else {
+        "failed"
+    }
+}
+
 pub(super) fn classify(error: &str) -> &'static str {
     if error.starts_with("Adaptive preflight allowance exhausted")
         || error.starts_with("Source preflight")
@@ -129,6 +150,21 @@ pub(super) fn mark(db: &Connection, run: i64, number: u8, kind: &str) -> Result<
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn truncated_generation_is_distinct_from_transport_or_cancellation() {
+        let truncated =
+            "The provider reached the output budget before finishing the structured proposal.";
+        assert_eq!(terminal_stage(truncated, false), "output_limit");
+        assert_eq!(
+            terminal_stage("Provider stream disconnected.", false),
+            "infrastructure_failed"
+        );
+        assert_eq!(terminal_stage(truncated, true), "cancelled");
+        assert_eq!(
+            terminal_stage("Source preflight: unknown module.", false),
+            "failed"
+        );
+    }
     #[test]
     fn smaller_policy_preserves_reserved_capacity() {
         let limits = Limits {
