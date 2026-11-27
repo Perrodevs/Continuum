@@ -162,6 +162,11 @@ impl Recognizer for Whisper {
                 "4",
                 "-nt",
                 "-np",
+                // stdin has output name "-" in whisper.cpp 1.9.5. Select
+                // its text writer explicitly so stdout carries only the result.
+                "-otxt",
+                "-of",
+                "-",
                 "-ng",
                 "-bs",
                 "1",
@@ -224,4 +229,109 @@ mod tests {
         let unknown = tempfile::NamedTempFile::new().unwrap();
         assert!(verify_model(unknown.path()).is_err());
     }
+}
+
+#[cfg(all(test, target_os = "macos"))]
+#[tokio::test]
+#[ignore = "Requires the verified model in the disposable voice profile and synthetic Apple speech"]
+async fn bilingual_synthetic_dictation() {
+    let data = std::env::var_os("CONTINUUM_VOICE_FIXTURE_PROFILE").unwrap();
+    let profile = Path::new(&data);
+    assert_eq!(
+        profile.file_name().unwrap(),
+        crate::validation_profile::IDENTIFIER
+    );
+    let scratch = tempfile::tempdir().unwrap();
+    let recognizer = Whisper::verified(profile).await.unwrap();
+    for (language, voice, expected) in [
+        (
+            Language::En,
+            "Samantha",
+            "The library opens at nine on Monday morning.",
+        ),
+        (
+            Language::Es,
+            "Monica",
+            "La biblioteca abre a las nueve el lunes por la mañana.",
+        ),
+    ] {
+        let wave = scratch.path().join("fixture.wav");
+        assert!(std::process::Command::new("/usr/bin/say")
+            .args([
+                "-v",
+                voice,
+                "--file-format=WAVE",
+                "--data-format=LEI16@16000",
+                "-o"
+            ])
+            .arg(&wave)
+            .arg(expected)
+            .status()
+            .unwrap()
+            .success());
+        let bytes = std::fs::read(wave).unwrap();
+        assert_eq!(&bytes[..4], b"RIFF");
+        let mut format_verified = false;
+        let mut offset = 12;
+        let pcm = loop {
+            let name = &bytes[offset..offset + 4];
+            let size =
+                u32::from_le_bytes(bytes[offset + 4..offset + 8].try_into().unwrap()) as usize;
+            let value = &bytes[offset + 8..offset + 8 + size];
+            if name == b"fmt " {
+                assert_eq!(&value[..8], &[1, 0, 1, 0, 128, 62, 0, 0]);
+                assert_eq!(&value[14..16], &[16, 0]);
+                format_verified = true;
+            }
+            if name == b"data" {
+                break value;
+            }
+            offset += 8 + size + size % 2;
+        };
+        assert!(format_verified);
+        let cancellation = CancellationToken::new();
+        let started = std::time::Instant::now();
+        let actual = recognizer
+            .transcribe(pcm, language, &cancellation)
+            .await
+            .unwrap();
+        let normalize = |text: &str| {
+            text.split(|c: char| !c.is_alphanumeric())
+                .filter(|word| !word.is_empty())
+                .map(str::to_lowercase)
+                .collect::<Vec<_>>()
+        };
+        let reference = normalize(expected);
+        let observed = normalize(&actual);
+        let mut costs = (0..=observed.len()).collect::<Vec<_>>();
+        for (i, word) in reference.iter().enumerate() {
+            let mut diagonal = costs[0];
+            costs[0] = i + 1;
+            for (j, actual) in observed.iter().enumerate() {
+                let old = costs[j + 1];
+                costs[j + 1] = (old + 1)
+                    .min(costs[j] + 1)
+                    .min(diagonal + usize::from(word != actual));
+                diagonal = old;
+            }
+        }
+        let word_errors = costs[observed.len()];
+        println!("VOICE_ASR {voice}: {} ms audio, {} ms recognition, {word_errors}/{} word errors, {actual}", pcm.len() / 32, started.elapsed().as_millis(), reference.len());
+        assert!(word_errors * 4 <= reference.len());
+        let interrupted = CancellationToken::new();
+        let trigger = interrupted.clone();
+        let cancel = tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_millis(25)).await;
+            trigger.cancel();
+        });
+        let cancel_start = std::time::Instant::now();
+        let result = recognizer.transcribe(pcm, language, &interrupted).await;
+        cancel.await.unwrap();
+        assert_eq!(result.unwrap_err(), "Recognition cancelled.");
+        println!(
+            "VOICE_CANCEL {voice} {} ms including the 25 ms delay",
+            cancel_start.elapsed().as_millis()
+        );
+    }
+    assert!(!profile.join("voice-models/fixture.wav").exists());
 }

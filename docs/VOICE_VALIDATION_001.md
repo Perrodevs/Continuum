@@ -46,3 +46,24 @@ The table reports one run per fixture measured with `/usr/bin/time -l` and the p
 ## Pending
 
 Authorize and verify the exact model artifact in [Voice Engine](VOICE_ENGINE.md). Use synthetic or explicitly authorized spoken fixtures to cover selected microphone capture, TCC denial, device removal, cancellation during recognition, Spanish and English word error rates, mixed technical vocabulary, editing, submission through local Chat, first model token, speech audible latency, end-to-end and peak memory. Recheck the disposable storage after each run. Permission denial and disconnect handling are implemented but require a real device check. No Genesis 010 or Lexicon & Presence work was started.
+
+## Recognition continuation
+
+The upstream MIT artifact at the pinned revision matched **147,951,465 bytes** and SHA-256 `60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe`. It is stored only under the disposable profile's `voice-models`. No additional models were downloaded. [Upstream artifact metadata](https://huggingface.co/ggerganov/whisper.cpp/blob/fb5ed9369c26eaf08392504d8446da431e0fffb9/ggml-base.bin)
+
+Whisper.cpp 1.9.5 accepted WAV over stdin but returned empty stdout until its text writer was selected with `-otxt -of -`. The provider now captures only bounded text from stdout. It creates no transcript file. Tests generated two known synthetic utterances and exercised the same recognizer, with direct network access denied and four CPU threads. Temporary fixture audio was scoped to the test directory and removed when it closed.
+
+| Synthetic fixture | Audio | Recognition | Strict word errors | CLI maximum RSS |
+| --- | ---: | ---: | ---: | ---: |
+| English | 2.566 s | 684 ms | 1/8 · 12.5% | 326.5 MiB |
+| Spanish | 3.317 s | 672 ms | 2/11 · 18.2% | 325.8 MiB |
+
+The independent edit-distance counter ignored punctuation and case. It kept numeral normalization out of the main score. English rendered “nine” as “9”. Spanish rendered “el lunes” as “elunes”. Sample size is one utterance per language. The measured test returned from cancellation after 28–29 ms, including a 25 ms scheduled delay. RSS was measured separately with the same argument set. No claim is made about accuracy on physical input.
+
+```sh
+CONTINUUM_VOICE_FIXTURE_PROFILE="$HOME/Library/Application Support/dev.posho.continuum.voicevalidation" \
+  cargo test --manifest-path src-tauri/Cargo.toml --locked \
+  voice::whisper::bilingual_synthetic_dictation -- --ignored --exact --nocapture
+```
+
+Physical capture, the native permission prompt, human dictation editing and the full microphone-to-Chat flow still require a supervised capture. This section supersedes the earlier missing-model blocker.
