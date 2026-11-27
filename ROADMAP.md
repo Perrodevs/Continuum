@@ -81,3 +81,5 @@ Project Genesis — Final Validation will exercise every mandatory release funct
 ## After 0.4.5
 
 0.5.0 Alpha · Developer Tools & MCP remains planned: Plugin Manager, MCP integration, manual @mentions, automatic intent-based tool selection, bounded tool discovery, per-tool permissions and an activity inspector. Project Genesis — Final Validation remains planned for 0.9.1.
+
+Genesis 008 closes the focused 0.4.x validation series. 0.5.0 Alpha remains Developer Tools & MCP. Planned model routing for 0.6.0 will compare general-purpose, coding-specialized and reasoning-specialized models and account for capabilities and loading cost. Project Genesis — Final Validation remains scheduled for 0.9.1.

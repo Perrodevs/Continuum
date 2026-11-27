@@ -2,6 +2,8 @@
 
 ## 0.4.5 Alpha · Adaptive Correction Engine
 
+Focused validation adds offline declaration discovery, source-bound correction anchors, stage-aware output budgeting, provider finish/usage telemetry, and evidence-bound negative mutation reviews. Genesis 008 A and B both failed acceptance. The application and schema versions remain 0.4.5 and 010.
+
 Persist per-stage retry charges across related planning runs, reserve capacity for failed verification, and check relative TypeScript module paths before proposing writes. The verification inspector links bounded compiler diagnostics to execution evidence. SQLite schema 010 is unchanged.
 
 ## 0.4.4 Alpha · Precision Editing Engine

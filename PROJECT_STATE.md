@@ -247,3 +247,9 @@ Genesis 007 FAILED. Qwen generated five passing Node tests but missed the declar
 Next work: use a separate controlled trial to verify short edits against compiler diagnostics and independently verify input-order assertions. Consider deterministic validation of explicitly required ambient declaration references when omitted. Keep future Developer Tools & MCP on the roadmap.
 
 Delivery checks: 90 Rust tests and seven frontend tests passed. Nine opt-in real guest scenarios passed, including approval, cancellation, timeout and crash recovery. Formatting, strict Clippy, frontend and native release build passed. The additional opt-in cases were not counted as passing.
+
+## 0.4.5 Alpha · Focused Intelligence Validation
+
+Implementation PARTIAL, Genesis 008 FAILED (both tasks). Private feature/adaptive-correction synchronized at f32634725313adf08067f796d4c4fe473bdd8d69. New work remains on local feature/focused-intelligence-validation. Version and SQLite schema remain 0.4.5 Alpha / 010. The separate experimental clone preserves all evidence outside the product repository. See docs/genesis/EXPERIMENT_008.md for the nine native planning records and docs/CONTEXT_INTELLIGENCE.md for supported scope.
+
+The native compiler reproduced TS2345. Corrections reached the model but failed unique-anchor validation. The second objective detected missing declarations and a human rejected a declaration-only file. Neither gained independent sign-off. Restart recovered both histories without replay. Additional regression covers hash-bound, single-line correction schemas, usage after a length signal, persisted negative mutation reviews and VM-only mutation replay. The final constrained-anchor schema was not tried against Qwen after the allotted corrections expired. Preserve this limitation for the next controlled model comparison. Proceed to Developer Tools & MCP with existing verification and approval gates.

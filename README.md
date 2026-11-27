@@ -13,6 +13,8 @@ Verification Engine requires machine evidence for every mandatory check on the c
 
 When a strict TypeScript task proposes imports, the planner checks their paths against the workspace before review. It also reserves correction capacity for evidence from the compiler or tests. [Adaptive correction](docs/ADAPTIVE_CORRECTION.md) · [Diagnostic intelligence](docs/DIAGNOSTIC_INTELLIGENCE.md)
 
+Focused validation adds local Node declaration discovery and measured output reservation for TypeScript corrections. Genesis 008 reproduced a compiler error and detected missing declaration links. Both supervised tasks fell short of acceptance. [Context intelligence](docs/CONTEXT_INTELLIGENCE.md) · [Genesis 008](docs/genesis/EXPERIMENT_008.md)
+
 ## Verified capabilities
 
 | Area | Capability |
