@@ -66,6 +66,10 @@ pub struct Usage {
     pub limit: usize,
     pub omitted: usize,
     pub system: usize,
+    #[serde(default)]
+    pub personality: usize,
+    #[serde(default)]
+    pub personality_omitted: bool,
     pub conversation: usize,
     pub memories: usize,
     pub tasks: usize,
@@ -136,6 +140,10 @@ pub fn reconstruct_counted(
     if mode == "agent" {
         instructions.push_str("\n\nYou are in Plan mode. Propose concrete steps and verification. Workspace writes and command execution are unavailable.");
     }
+    instructions = format!(
+        "{}\n\nConversation instructions:\n{instructions}",
+        crate::personality::COMMUNICATION_BOUNDARY
+    );
     let original_system = if instructions.trim().is_empty() {
         0
     } else {
@@ -160,6 +168,19 @@ pub fn reconstruct_counted(
     if used > max_prompt {
         return Err("The current prompt exceeds the configured context budget. Shorten it or choose a larger supported limit.".into());
     }
+    let personality =
+        crate::personality::resolve(db, crate::personality::Scope::Conversation(session))?;
+    let style = format!("\n\n{}", personality.instruction());
+    let styled_cost = estimate(&format!("{instructions}{style}")).saturating_sub(original_system);
+    // Leave the existing framing allowance intact when fitting an optional style.
+    let personality_omitted = used.saturating_add(styled_cost).saturating_add(8) > max_prompt;
+    let personality_cost = if personality_omitted {
+        0
+    } else {
+        instructions.push_str(&style);
+        used += styled_cost;
+        styled_cost
+    };
     let mut added_memories = 0;
     let mut task_tokens = 0;
     let mut summary_tokens = 0;
@@ -348,6 +369,8 @@ pub fn reconstruct_counted(
             limit,
             omitted,
             system: original_system + 8,
+            personality: personality_cost,
+            personality_omitted,
             conversation: recent,
             memories: added_memories,
             tasks: task_tokens,

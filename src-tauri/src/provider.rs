@@ -249,13 +249,7 @@ impl ProviderManager {
                 tools: capabilities.map(|items| items.iter().any(|v| v == "tools")),
             });
         }
-        let model = body["models"]
-            .as_array()
-            .and_then(|items| {
-                items
-                    .iter()
-                    .find(|m| m["key"] == config.model && m["type"] == "llm")
-            })
+        let model = lm_studio_model(&body, &config.model)
             .ok_or("LM Studio did not find this chat model.")?;
         Ok(ModelMetadata {
             maximum: integer(&model["max_context_length"]),
@@ -497,6 +491,38 @@ impl Adapter {
             _ => Err("This provider is planned for a later release.".into()),
         }
     }
+}
+
+fn lm_studio_model<'a>(body: &'a Value, id: &str) -> Option<&'a Value> {
+    let models = body["models"].as_array()?;
+    let chat = || models.iter().filter(|model| model["type"] == "llm");
+    chat()
+        .find(|model| {
+            model["loaded_instances"]
+                .as_array()
+                .is_some_and(|instances| instances.iter().any(|instance| instance["id"] == id))
+        })
+        .or_else(|| chat().find(|model| model["key"] == id))
+}
+
+#[cfg(test)]
+#[test]
+fn lm_studio_metadata_matches_the_exact_loaded_alias() {
+    let list = json!({"models":[
+        {"type":"embedding","key":"preview-alias"},
+        {"type":"llm","key":"other","loaded_instances":[{"id":"other"}]},
+        {"type":"llm","key":"qwen/qwen3.5-9b",
+         "capabilities":{"reasoning":{"allowed_options":["off","on"]}},
+         "loaded_instances":[{"id":"preview-alias","config":{"context_length":8192}}]}
+    ]});
+    let found = lm_studio_model(&list, "preview-alias").unwrap();
+    assert_eq!(found["key"], "qwen/qwen3.5-9b");
+    assert_eq!(
+        found["loaded_instances"][0]["config"]["context_length"],
+        8192
+    );
+    assert_eq!(lm_studio_model(&list, "qwen/qwen3.5-9b"), Some(found));
+    assert!(lm_studio_model(&list, "missing").is_none());
 }
 
 fn local_endpoint(endpoint: Option<&str>) -> Result<String> {

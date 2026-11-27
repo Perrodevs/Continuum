@@ -22,6 +22,7 @@ mod integrity;
 mod intelligence;
 mod journal;
 mod memory;
+mod personality;
 mod provider;
 mod recovery;
 mod semantic;
@@ -47,6 +48,7 @@ struct AppState {
     providers: ProviderManager,
     generation: chat::Generation,
     goals: intelligence::Scheduler,
+    personality_preview: personality::preview::Preview,
     sandbox: execution::sandbox::Manager,
     runtime: execution::runtime::Manager,
     tools: tools::Manager,
@@ -67,6 +69,123 @@ fn benchmark_reports(state: State<'_, AppState>) -> Result<Vec<benchmark::Report
 #[tauri::command]
 fn benchmark_pause(state: State<'_, AppState>, run: &str, paused: bool) -> Result<()> {
     benchmark::pause(&state.data.join("benchmarks"), run, paused)
+}
+
+#[tauri::command]
+fn personality_profiles(state: State<'_, AppState>) -> Result<Vec<personality::Profile>> {
+    personality::list(&*state.db.lock()?)
+}
+
+#[tauri::command]
+fn personality_effective(
+    state: State<'_, AppState>,
+    scope: personality::Scope,
+) -> Result<personality::Selection> {
+    personality::resolve(&*state.db.lock()?, scope)
+}
+
+#[tauri::command]
+fn personality_select(
+    state: State<'_, AppState>,
+    scope: personality::Scope,
+    id: Option<&str>,
+) -> Result<()> {
+    personality::selections(&*state.db.lock()?, scope, id)
+}
+
+#[tauri::command]
+fn personality_save(
+    state: State<'_, AppState>,
+    id: Option<&str>,
+    revision: Option<u32>,
+    definition: personality::Definition,
+) -> Result<personality::Profile> {
+    let existing = match (id, revision) {
+        (None, None) => None,
+        (Some(id), Some(revision)) => Some((id, revision)),
+        _ => return Err("An existing personality requires its revision.".into()),
+    };
+    personality::save(&mut *state.db.lock()?, existing, definition)
+}
+
+#[tauri::command]
+fn personality_delete(state: State<'_, AppState>, id: &str, revision: u32) -> Result<()> {
+    personality::delete(&*state.db.lock()?, id, revision)
+}
+
+#[tauri::command]
+fn personality_import(state: State<'_, AppState>, json: &str) -> Result<personality::Profile> {
+    personality::import(&mut *state.db.lock()?, json)
+}
+
+#[tauri::command]
+async fn personality_export(
+    state: State<'_, AppState>,
+    app: tauri::AppHandle,
+    id: String,
+) -> Result<bool> {
+    use std::io::Write;
+    use tauri_plugin_dialog::DialogExt;
+    let content = personality::export(&*state.db.lock()?, &id)?;
+    let (sender, receiver) = tokio::sync::oneshot::channel();
+    app.dialog()
+        .file()
+        .set_title("Export personality")
+        .set_file_name("personality.json")
+        .add_filter("Personality JSON", &["json"])
+        .save_file(move |file| {
+            let _ = sender.send(file);
+        });
+    let Some(file) = receiver
+        .await
+        .map_err(|_| "The save dialog closed unexpectedly.")?
+    else {
+        return Ok(false);
+    };
+    let path = file
+        .into_path()
+        .map_err(|_| "Choose a local JSON destination.")?;
+    if path.extension().and_then(|ext| ext.to_str()) != Some("json") {
+        return Err("Choose a .json destination.".into());
+    }
+    let mut output = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(path)
+        .map_err(|_| "Choose a new file name. Personality export does not replace files.")?;
+    output
+        .write_all(content.as_bytes())
+        .and_then(|()| output.sync_all())
+        .map_err(|_| "The personality file could not be saved.")?;
+    Ok(true)
+}
+
+#[tauri::command]
+async fn personality_live_preview(
+    state: State<'_, AppState>,
+    request: personality::preview::Request,
+    events: Channel<personality::preview::Event>,
+) -> Result<personality::preview::Receipt> {
+    state
+        .personality_preview
+        .run(
+            &state.goals,
+            &state.generation,
+            &state.runtime,
+            &state.providers,
+            request,
+            |event| {
+                events
+                    .send(event)
+                    .map_err(|_| "The preview window disconnected.".into())
+            },
+        )
+        .await
+}
+
+#[tauri::command]
+fn personality_cancel_preview(state: State<'_, AppState>, id: i64) -> Result<()> {
+    state.personality_preview.cancel(id)
 }
 
 #[tauri::command]
@@ -1360,6 +1479,7 @@ fn main() {
                 providers,
                 generation: Default::default(),
                 goals: Default::default(),
+                personality_preview: Default::default(),
                 sandbox: Default::default(),
                 runtime: Default::default(),
                 tools: tools::Manager::new()?,
@@ -1393,6 +1513,15 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            personality_profiles,
+            personality_effective,
+            personality_select,
+            personality_save,
+            personality_delete,
+            personality_import,
+            personality_export,
+            personality_live_preview,
+            personality_cancel_preview,
             benchmark_index,
             benchmark_reports,
             benchmark_pause,

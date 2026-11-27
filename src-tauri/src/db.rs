@@ -7,7 +7,7 @@ use std::{
 
 pub type Result<T> = std::result::Result<T, String>;
 
-pub const SCHEMA: usize = 12;
+pub const SCHEMA: usize = 13;
 pub struct Database(Mutex<Option<Connection>>);
 
 pub struct DatabaseGuard<'a>(MutexGuard<'a, Option<Connection>>);
@@ -200,6 +200,7 @@ fn migrate_until(connection: &mut Connection, target: usize) -> rusqlite::Result
         include_str!("../migrations/010_verification_evidence.sql"),
         include_str!("../migrations/011_tool_intelligence.sql"),
         include_str!("../migrations/012_advanced_intelligence.sql"),
+        include_str!("../migrations/013_personalities.sql"),
     ];
     let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let version: usize = transaction.pragma_query_value(None, "user_version", |row| row.get(0))?;
@@ -249,6 +250,61 @@ mod tests {
     use super::*;
 
     #[test]
+    fn personality_upgrade_from_twelve_and_profile_backup_restore() {
+        let temp = tempfile::tempdir().unwrap();
+        let database = temp.path().join("continuum-fixture.sqlite3");
+        let backups = temp.path().join("backups");
+        {
+            let mut old = Connection::open(&database).unwrap();
+            migrate_until(&mut old, 12).unwrap();
+            old.execute_batch("INSERT INTO conversations(id,title,mode) VALUES(1,'Persisted history','chat');
+                INSERT INTO messages(conversation_id,role,content,status) VALUES(1,'user','Original text','complete');").unwrap();
+            verify_schema(&old, 12).unwrap();
+            verify(&old).unwrap();
+            let manual = backup_from(&old, &backups, "continuum").unwrap();
+            let copy =
+                Connection::open_with_flags(manual, OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
+            verify_schema(&copy, 12).unwrap();
+            assert_eq!(schema_version(&copy).unwrap(), 12);
+        }
+        let opened = Database::open_managed(&database, &backups).unwrap();
+        let custom_id = {
+            let mut conn = opened.lock().unwrap();
+            verify_schema(&conn, 13).unwrap();
+            verify(&conn).unwrap();
+            assert_eq!(
+                conn.query_row("SELECT content FROM messages", [], |r| r
+                    .get::<_, String>(0))
+                    .unwrap(),
+                "Original text"
+            );
+            let exported = crate::personality::export(&conn, "mentor").unwrap();
+            let custom = crate::personality::import(&mut conn, &exported).unwrap();
+            let encoded = serde_json::to_value(custom).unwrap();
+            let id = encoded["id"].as_str().unwrap().to_owned();
+            crate::personality::selections(
+                &conn,
+                crate::personality::Scope::Conversation(1),
+                Some(&id),
+            )
+            .unwrap();
+            id
+        };
+        let saved = backup(&opened, &backups).unwrap();
+        crate::personality::delete(&opened.lock().unwrap(), &custom_id, 1).unwrap();
+        let name = saved.file_name().unwrap().to_str().unwrap();
+        crate::backups::validate(&backups, name).unwrap();
+        crate::backups::restore(&opened, &backups, name, true).unwrap();
+        let conn = opened.lock().unwrap();
+        let effective =
+            crate::personality::resolve(&conn, crate::personality::Scope::Conversation(1)).unwrap();
+        let profile = serde_json::to_value(effective).unwrap();
+        assert_eq!(profile["profile"]["id"], custom_id);
+        assert_eq!(profile["profile"]["definition"]["name"], "Mentor");
+        verify(&conn).unwrap();
+    }
+
+    #[test]
     fn intelligence_upgrade_from_eleven_preserves_tool_config_and_restores_backup() {
         let temp = tempfile::tempdir().unwrap();
         let database = temp.path().join("profile.sqlite3");
@@ -295,7 +351,7 @@ mod tests {
         .unwrap();
         {
             let connection = old.lock().unwrap();
-            connection.execute_batch("DROP TABLE intelligence_steps; DROP TABLE intelligence_goals; DROP TABLE tool_invocations; DROP TABLE tool_selections; DROP TABLE tool_integrations; PRAGMA user_version=10;").unwrap();
+            connection.execute_batch("DROP TABLE personality_preferences; DROP TABLE personality_profiles; DROP TABLE intelligence_steps; DROP TABLE intelligence_goals; DROP TABLE tool_invocations; DROP TABLE tool_selections; DROP TABLE tool_integrations; PRAGMA user_version=10;").unwrap();
             verify_schema(&connection, 10).unwrap();
             verify(&connection).unwrap();
         }

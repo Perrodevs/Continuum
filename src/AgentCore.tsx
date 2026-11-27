@@ -1,3 +1,5 @@
+import { describeProgress } from "./personalityPresentation";
+import type { Definition } from "./personalityApi";
 import { allocatedPlanTokens } from "./planningView";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ChangeSets, TaskGraph, TerminalPanel } from "./ExecutionPanels";
@@ -8,8 +10,8 @@ import { api, type AgentProposal, type AgentRun, type ModelConfig, type SourceRe
 
 const activePlanning = ["analyzing", "planning"];
 
-export default function AgentCore({ session, workspace, config, changed }: {
-  session: number; workspace: number; config: ModelConfig; changed: () => void;
+export default function AgentCore({ session, workspace, config, changed, personality }: {
+  session: number; workspace: number; config: ModelConfig; personality?: Definition; changed: () => void;
 }) {
   const [runs, setRuns] = useState<AgentRun[]>([]);
   const [objective, setObjective] = useState("");
@@ -115,7 +117,7 @@ export default function AgentCore({ session, workspace, config, changed }: {
       </form>}
       {run && <div className="card stack">
         <strong>{run.objective}</strong>
-        <p className="subtle">{run.model} · Iteration {run.iteration}/{run.max_iterations} · {run.state.replaceAll("_", " ")} · {run.proposals.filter((item) => item.state === "applied").length} applied</p>
+        <p className="subtle">{run.model} · Iteration {run.iteration}/{run.max_iterations} · {describeProgress(run.state, "Plan", personality)} · {run.proposals.filter((item) => item.state === "applied").length} applied</p>
         {run.checkpoint_id && <p className="subtle">Plan checkpoint #{run.checkpoint_id}</p>}
         {run.error && <p className="error-text">{run.error}</p>}
         <div className="inline-actions wrap-actions">
@@ -222,7 +224,7 @@ export default function AgentCore({ session, workspace, config, changed }: {
         <div key={item.id}><p className="subtle">#{item.id} · {item.state} · {item.objective}</p><PlanningAttempts run={item} /></div>)}</details>}
     </div>
   </details>
-  <GoalPanel session={session} config={config} agentRuns={runs} />
+  <GoalPanel session={session} config={config} agentRuns={runs} personality={personality} />
   <ToolInspector session={session} revision={run?.id ?? 0} objective={run?.objective} />
   </>;
 }

@@ -369,9 +369,9 @@ pub async fn generate(
 }
 
 #[derive(Default)]
-struct StreamOutput {
+pub(crate) struct StreamOutput {
     text: String,
-    reported: ReportedUsage,
+    pub(crate) reported: ReportedUsage,
     reasoning: bool,
     tools: bool,
     length: bool,
@@ -387,7 +387,7 @@ impl StreamOutput {
             return Err(if self.text.trim().is_empty() {
                 "The model reached its output limit before sending an answer. Increase the output limit or choose another model."
             } else {
-                "The model reached its output limit. The partial answer was saved."
+                "The model reached its output limit. The answer is incomplete."
             }.into());
         }
         if !self.text.trim().is_empty() {
@@ -412,8 +412,41 @@ async fn stream(
     request: (&[PromptMessage], bool),
     output: &mut StreamOutput,
 ) -> Result<&'static str> {
-    let (mut response, mut decoder) = manager.stream(config, request.0, request.1).await?;
     let mut last_saved = std::time::Instant::now();
+    response_stream(
+        manager,
+        config,
+        request,
+        output,
+        2_000_000,
+        |text, delta| {
+            if last_saved.elapsed() >= Duration::from_millis(250) {
+                db.lock()?
+                    .execute(
+                        "UPDATE messages SET content=?1 WHERE id=?2",
+                        params![text, id],
+                    )
+                    .map_err(sql)?;
+                last_saved = std::time::Instant::now();
+            }
+            emit(Event::Text {
+                assistant_id: id,
+                text: delta,
+            })
+        },
+    )
+    .await
+}
+
+pub(crate) async fn response_stream(
+    manager: &ProviderManager,
+    config: &ModelConfig,
+    request: (&[PromptMessage], bool),
+    output: &mut StreamOutput,
+    byte_limit: usize,
+    mut on_text: impl FnMut(&str, String) -> Result<()>,
+) -> Result<&'static str> {
+    let (mut response, mut decoder) = manager.stream(config, request.0, request.1).await?;
     loop {
         let chunk = response
             .chunk()
@@ -426,23 +459,11 @@ async fn stream(
         for frame in frames {
             match frame {
                 Frame::Text(delta) => {
-                    if output.text.len() + delta.len() > 2_000_000 {
+                    if output.text.len() + delta.len() > byte_limit {
                         return Err("Provider response exceeded the application limit.".into());
                     }
                     output.text.push_str(&delta);
-                    if last_saved.elapsed() >= Duration::from_millis(250) {
-                        db.lock()?
-                            .execute(
-                                "UPDATE messages SET content=?1 WHERE id=?2",
-                                params![output.text.as_str(), id],
-                            )
-                            .map_err(sql)?;
-                        last_saved = std::time::Instant::now();
-                    }
-                    emit(Event::Text {
-                        assistant_id: id,
-                        text: delta,
-                    })?;
+                    on_text(&output.text, delta)?;
                 }
                 Frame::FinishReason(_) => (),
                 Frame::Usage(usage) => output.reported = usage,
@@ -491,7 +512,7 @@ mod tests {
         assert!(output
             .completion()
             .unwrap_err()
-            .contains("partial answer was saved"));
+            .contains("answer is incomplete"));
         output.length = false;
         assert_eq!(output.completion().unwrap(), "complete");
     }
@@ -513,7 +534,10 @@ mod tests {
             )
             .unwrap();
         let second = prepare(&db, id, None, &config).unwrap();
-        assert_eq!(second.prompt.len(), 1);
+        assert_eq!(
+            second.prompt.iter().filter(|m| m.role != "system").count(),
+            1
+        );
         db.lock()
             .unwrap()
             .execute(
@@ -525,6 +549,7 @@ mod tests {
         assert_eq!(
             next.prompt
                 .iter()
+                .filter(|m| m.role != "system")
                 .map(|m| m.content.as_str())
                 .collect::<Vec<_>>(),
             ["first", "latest", "next"]
@@ -712,7 +737,7 @@ mod tests {
             let response = messages(&db, session).unwrap().pop().unwrap();
             let expected_journal = match outcome.as_deref() {
                 Ok("complete") => "completed",
-                Err(error) if error.contains("partial answer was saved") => {
+                Err(error) if error.contains("answer is incomplete") => {
                     assert_eq!(response.status, "failed");
                     assert_eq!(response.diagnostic.as_deref(), Some(error.as_str()));
                     eprintln!(

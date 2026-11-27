@@ -70,7 +70,7 @@ export function ContextInspector({ session, revision, close, memory, report }: {
   const run = runs.find((item) => item.message_id === selection) ?? runs[0];
   const usage = run?.usage;
   const categories = usage ? [
-    ["System", usage.system], ["Conversation", usage.conversation], ["Retrieved memory", usage.memories],
+    ["System", usage.system], ["Personality", usage.personality ?? 0], ["Conversation", usage.conversation], ["Retrieved memory", usage.memories],
     ["Tasks", usage.tasks], ["Compaction", usage.summary], ["Tool results", 0], ["Attachments", 0], ["Reserved output", usage.reserved],
   ] as const : [];
   return <dialog ref={dialog} onClose={close} className="inspector-dialog">
@@ -88,6 +88,7 @@ export function ContextInspector({ session, revision, close, memory, report }: {
         {" · "}{Math.max(0, usage.limit - usage.estimated - usage.reserved).toLocaleString()} estimated tokens free after reserve</p>
       {usage.before_compaction !== undefined && <p className="subtle">Estimated candidate input {usage.before_compaction.toLocaleString()} → {usage.estimated.toLocaleString()} admitted · {(usage.usable ?? usage.limit - usage.reserved).toLocaleString()} usable input tokens</p>}
       {usage.stage === "fallback" && <p role="status">Compaction was deferred or could not be saved. Continuum used bounded history and retained the original records.</p>}
+      {usage.personality_omitted && <p role="status">The personality preference did not fit this request. Your saved selection is unchanged.</p>}
       <div className="token-chart" aria-label="Pre-request token breakdown">{categories.map(([name, tokens]) => <div key={name}>
         <span>{name}</span><progress value={tokens} max={usage.limit} aria-label={name} /><strong>{tokens.toLocaleString()}</strong>
       </div>)}</div>

@@ -152,6 +152,23 @@ impl Scheduler {
         })
     }
 
+    pub(crate) async fn model_slot<'a>(
+        &'a self,
+        generation: &'a Generation,
+        session: i64,
+    ) -> Result<(
+        tokio::sync::MutexGuard<'a, ()>,
+        (crate::chat::Active<'a>, CancellationToken),
+    )> {
+        tokio::time::timeout(Duration::from_secs(45), async {
+            let queue = self.queue.lock().await;
+            let active = acquire_generation(generation, session).await?;
+            Ok((queue, active))
+        })
+        .await
+        .map_err(|_| "The local inference queue timed out. Try again.")?
+    }
+
     pub fn when_idle<T>(&self, operation: impl FnOnce() -> Result<T>) -> Result<T> {
         let active = self
             .active
@@ -611,13 +628,7 @@ async fn infer(
 ) -> Result<Finished> {
     let queue_start = Instant::now();
     let (_queue, (_generation, generation_cancel)) =
-        tokio::time::timeout(Duration::from_secs(45), async {
-            let queue = scheduler.queue.lock().await;
-            let generation = acquire_generation(generation, goal.session).await?;
-            Ok::<_, String>((queue, generation))
-        })
-        .await
-        .map_err(|_| "The local inference queue timed out. Resume to try again.")??;
+        scheduler.model_slot(generation, goal.session).await?;
     let queued_ms = run_millis(queue_start);
     let sample = resources::sample();
     resources::admit(&sample, false)?;

@@ -13,12 +13,14 @@ import { ContextInspector, RecoveryDialog, TasksPanel } from "./ContinuityPanels
 import { IntegrityPanel } from "./IntegrityPanels";
 import { PluginManager, ToolComposer, ToolInspector } from "./ToolPanels";
 import mark from "./mark.svg";
+import PersonalityStudio, { ProfilePicker } from "./PersonalityStudio";
+import { personalityApi, type Profile, type Selection } from "./personalityApi";
 
 const BenchmarkPanel = lazy(() => import("./BenchmarkPanel"));
 const MarkdownBody = lazy(() => import("./MarkdownBody"));
 
 const modes = [["Chat", MessageSquare], ["Agent", Terminal]] as const;
-const system = [["Memory Core", Brain], ["Checkpoints", History], ["Models", Layers3], ["Plugin Manager", Blocks], ["Permissions", ShieldCheck], ["Diagnostics", Activity], ["Genesis Benchmark", FlaskConical], ["Settings", Settings]] as const;
+const system = [["Memory Core", Brain], ["Checkpoints", History], ["Models", Layers3], ["Personality Studio", Sparkles], ["Plugin Manager", Blocks], ["Permissions", ShieldCheck], ["Diagnostics", Activity], ["Genesis Benchmark", FlaskConical], ["Settings", Settings]] as const;
 type Page = "Workspaces" | (typeof modes | typeof system)[number][0];
 type Connection = "unchecked" | "checking" | "online" | "offline";
 const defaultConfig: ModelConfig = { provider: "lm_studio", model: "", context_limit: 8192 };
@@ -30,6 +32,7 @@ export default function App() {
   const [selected, setSelected] = useState<number | null>(null);
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [scope, setScope] = useState<number | null>(null);
+  const [chatProject, setChatProject] = useState<number | null>(null);
   const [openWorkspace, setOpenWorkspace] = useState<number | null>(null);
   const [status, setStatus] = useState<Status>({ memory_count: 0, latest_checkpoint: null, include_pins: false, retrieve_memory: false });
   const [config, setConfig] = useState(defaultConfig);
@@ -45,6 +48,11 @@ export default function App() {
   const [reviewingRecovery, setReviewingRecovery] = useState(false);
   const [checkpointFocus, setCheckpointFocus] = useState<number | null>(null);
   const [notice, setNotice] = useState("");
+  const [profiles, setProfiles] = useState<Profile[]>([]);
+  const [personality, setPersonality] = useState<Selection | null>(null);
+  const [personalityRevision, setPersonalityRevision] = useState(0);
+  const [studioDirty, setStudioDirty] = useState(false);
+  const personalityChanged = useCallback(() => setPersonalityRevision((value) => value + 1), []);
   const busy = useRef(false);
   const report = useCallback((reason: unknown) => setError(String(reason)), []);
   const refresh = useCallback(async () => {
@@ -93,6 +101,23 @@ export default function App() {
 
   const current = convos.find((item) => item.id === selected);
   const isChat = page === "Chat" || page === "Agent";
+  const newProject = page === "Agent" ? scope : chatProject;
+  useEffect(() => {
+    if (!booted) return;
+    let pending = true;
+    void personalityApi.list().then((items) => { if (pending) setProfiles(items); })
+      .catch((reason) => { if (pending) report(reason); });
+    return () => { pending = false; };
+  }, [booted, personalityRevision, report]);
+  useEffect(() => {
+    if (!booted) return;
+    let pending = true;
+    setPersonality(null);
+    void personalityApi.effective(selected !== null ? { kind: "conversation", id: selected }
+      : newProject !== null ? { kind: "project", id: newProject } : { kind: "global" })
+      .then((value) => { if (pending) setPersonality(value); }).catch((reason) => { if (pending) report(reason); });
+    return () => { pending = false; };
+  }, [booted, selected, newProject, personalityRevision, report]);
   const mode: Mode = page === "Agent" ? "agent" : "chat";
   const history = convos.filter((item) => item.mode === mode);
   const currentUsage = usage?.id === selected ? usage?.value : undefined;
@@ -106,7 +131,12 @@ export default function App() {
     }).catch(report);
   }
 
+  function leaveStudio() {
+    return page !== "Personality Studio" || !studioDirty || window.confirm("Discard unsaved personality changes?");
+  }
+
   function navigate(target: Page) {
+    if (target === page || !leaveStudio()) return;
     if (target === "Chat" || target === "Agent") {
       const wanted = target === "Agent" ? "agent" : "chat";
       if (current?.mode !== wanted) setSelected(convos.find((item) => item.mode === wanted)?.id ?? null);
@@ -115,6 +145,7 @@ export default function App() {
   }
 
   function openSession(id: number) {
+    if (!leaveStudio()) return;
     const conversation = convos.find((row) => row.id === id);
     if (!conversation) { report("The conversation is unavailable."); return; }
     setSelected(id);
@@ -149,18 +180,21 @@ export default function App() {
   function restored() {
     setSelected(null); setOpenWorkspace(null); setScope(null); setUsage(null); setCheckpointFocus(null);
     setReviewingRecovery(false);
+    setChatProject(null); personalityChanged();
     void Promise.all([refresh(), api.modelConfig(), api.incidents()]).then(([, config, pending]) => {
       setConfig(config); setIncidents(pending); setRevision((value) => value + 1);
     }).catch(report);
   }
 
   function newSession() {
+    if (!leaveStudio()) return;
     if (!isChat) setPage("Chat");
     setSelected(null);
     setRevision((value) => value + 1);
   }
 
   async function addWorkspace() {
+    if (!leaveStudio()) return;
     try {
       const path = await open({ directory: true, multiple: false, title: "Add a Continuum workspace" });
       if (typeof path !== "string") return;
@@ -180,7 +214,7 @@ export default function App() {
     try {
       if (id === null) {
         if (input === null) return false;
-        id = await api.newConversation(mode, mode === "agent" ? scope : null);
+        id = await api.newConversation(mode, newProject);
         setSelected(id);
         refreshSafe();
       }
@@ -257,18 +291,23 @@ export default function App() {
           <div className="nav-label">RECENT {mode === "agent" ? "SESSIONS" : "CHATS"}</div>
           {history.slice(0, 20).map((item) => <button key={item.id} title={item.title}
             className={"nav-item history-item " + (isChat && item.id === selected ? "current" : "")}
-            onClick={() => { setSelected(item.id); setPage(item.mode === "agent" ? "Agent" : "Chat"); }}>
+            onClick={() => openSession(item.id)}>
             <MessageSquare size={13} /><span>{item.title}</span>
           </button>)}
         </div>}
       </nav>
-      <div className="sidebar-foot" title="PoshoDEV · 0.6.2 Alpha"><span>PoshoDEV</span><small>0.6.2 Alpha</small></div>
+      <div className="sidebar-foot" title="PoshoDEV · 0.7.0 Alpha"><span>PoshoDEV</span><small>0.7.0 Alpha</small></div>
     </aside>
     <main className="main">
       {isChat && <header className="pagebar">
         <div className="crumb"><PageIcon size={16} /><strong>{page}</strong>
           {isChat && current && <><span className="separator">/</span><span className="crumb-title">{current.title}</span></>}</div>
         <div className="top-actions">
+          <ProfilePicker profiles={profiles} selection={personality} session={selected} disabled={!!active}
+            studio={() => navigate("Personality Studio")} select={(profile) => {
+              if (selected !== null) void personalityApi.select({ kind: "conversation", id: selected }, profile)
+                .then(personalityChanged).catch(report);
+            }} />
           {current && isChat && <ConversationMenu key={current.id} current={current} disabled={active?.id === selected}
             onSave={refreshSafe} onDelete={() => { setSelected(null); refreshSafe(); }} report={report} />}
         </div>
@@ -279,10 +318,10 @@ export default function App() {
         ? <div className="plan-create"><button className="button" onClick={() => void createPlan()}>Create planning session</button></div>
         : <TasksPanel key={`${selected}-${revision}`} session={selected} hasWorkspace={current?.workspace_id != null} refresh={refreshSafe} report={report} />)}
       {page === "Agent" && selected !== null && (current?.workspace_id != null
-        ? <AgentCore key={selected} session={selected} workspace={current.workspace_id} config={config} changed={refreshSafe} />
+        ? <AgentCore key={selected} session={selected} workspace={current.workspace_id} config={config} personality={personality?.profile.definition} changed={refreshSafe} />
         : current && <p className="subtle plan-create">Choose a workspace when starting a new session to use Agent Core.</p>)}
       {isChat && <ChatView key={page} mode={mode} selected={selected} current={current} revision={revision} active={active}
-        usage={currentUsage} workspace={scope} workspaces={workspaces} setScope={setScope} canSend={booted && !!config.model}
+        usage={currentUsage} workspace={newProject} workspaces={workspaces} setScope={mode === "agent" ? setScope : setChatProject} canSend={booted && !!config.model}
         send={send} stop={() => active && void api.stop(active.id).catch(report)} models={() => navigate("Models")}
         report={report} />}
       {page === "Workspaces" && <WorkspacesPanel workspaces={workspaces} selected={openWorkspace} setSelected={setOpenWorkspace} addWorkspace={addWorkspace} report={report} />}
@@ -290,6 +329,9 @@ export default function App() {
       {page === "Checkpoints" && <CheckpointsPanel conversations={convos} selected={selected} initial={checkpointFocus} refresh={refreshSafe} report={report}
         openSession={openSession} />}
       {page === "Models" && <ModelsPanel config={config} setConfig={switchModel} report={report} setConnection={setConnection} selected={selected} refresh={refreshSafe} />}
+      {page === "Personality Studio" && <PersonalityStudio profiles={profiles} workspaces={workspaces} conversations={convos}
+        session={selected} project={current?.workspace_id ?? openWorkspace ?? newProject} config={config}
+        refresh={personalityChanged} onDirty={setStudioDirty} />}
       {page === "Plugin Manager" && <PluginManager />}
       {page === "Permissions" && <PermissionsPanel workspaces={workspaces} refresh={refreshSafe} report={report} />}
       {page === "Genesis Benchmark" && <Suspense fallback={<p>Loading benchmark…</p>}><BenchmarkPanel /></Suspense>}
@@ -408,9 +450,9 @@ function ChatView({ mode, selected, current, revision, active, usage, workspace,
     { icon: Sparkles, title: "Start writing", description: "Draft or refine something", prompt: "Help me outline a clear first draft. Ask what I’m writing and who it’s for." },
   ];
   return <section className="chat">
-    {agent && <div className="agent-toolbar">
-      <span className="plan-label"><Workflow size={14} /> Plan</span><span className="subtle">Conversation</span>
-      {selected === null ? <select aria-label="Planning workspace" value={workspace ?? ""} onChange={(event) => setScope(event.target.value ? Number(event.target.value) : null)}>
+    {(agent || (selected === null && workspaces.length > 0) || project) && <div className="agent-toolbar">
+      {agent && <><span className="plan-label"><Workflow size={14} /> Plan</span><span className="subtle">Conversation</span></>}
+      {selected === null ? <select aria-label={agent ? "Planning workspace" : "Chat workspace"} value={workspace ?? ""} onChange={(event) => setScope(event.target.value ? Number(event.target.value) : null)}>
         <option value="">No workspace</option>{workspaces.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
       </select> : <span className="subtle">{workspaces.find((item) => item.id === current?.workspace_id)?.name || "No workspace"}</span>}
     </div>}

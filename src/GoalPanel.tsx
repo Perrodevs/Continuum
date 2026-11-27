@@ -1,3 +1,5 @@
+import { describeProgress } from "./personalityPresentation";
+import type { Definition } from "./personalityApi";
 import { useEffect, useState, type FormEvent } from "react";
 import { CirclePause, CirclePlay, GitBranch, Square } from "lucide-react";
 import { providers, type AgentRun, type ModelConfig } from "./api";
@@ -17,7 +19,7 @@ const labels: Record<keyof Limits, [string, number, number]> = {
 const gib = (n: number | null) => n === null ? "unavailable" : (n / 2 ** 30).toFixed(2) + " GiB";
 const modelKey = (model: {provider: string; id: string}) => model.provider + "/" + model.id;
 
-export default function GoalPanel({session, config, agentRuns}: {session:number;config:ModelConfig;agentRuns:AgentRun[]}) {
+export default function GoalPanel({session, config, agentRuns, personality}: {session:number;config:ModelConfig;agentRuns:AgentRun[];personality?:Definition}) {
   const [open,setOpen] = useState(false);
   const [goal,setGoal] = useState<Goal|null>(null);
   const [models,setModels] = useState<LocalModel[]>([]);
@@ -100,7 +102,7 @@ export default function GoalPanel({session, config, agentRuns}: {session:number;
   }
 
   return <details className="task-drawer tool-inspector" onToggle={event=>setOpen(event.currentTarget.open)}>
-    <summary><span className="inline-actions"><GitBranch size={14}/> Goal Mode {goal && <span className="subtle">· {goal.state.replaceAll("_"," ")}</span>}</span></summary>
+    <summary><span className="inline-actions"><GitBranch size={14}/> Goal Mode {goal && <span className="subtle">· {describeProgress(goal.state, "Goal", personality)}</span>}</span></summary>
     {open && <div className="stack drawer-content tool-inspector-content">
       {error && <p role="alert" className="error-text">{error}</p>}
       <details className="card">
@@ -137,7 +139,7 @@ export default function GoalPanel({session, config, agentRuns}: {session:number;
       {goal && <div className="card stack">
         <strong>{goal.definition.draft.objective}</strong>
         <ul>{goal.definition.draft.criteria.map((item,index)=><li key={index}>{item}</li>)}</ul>
-        <p className="subtle">{goal.state.replaceAll("_"," ")} · {goal.requests}/{goal.definition.draft.limits.requests} model requests · {goal.tokens_reserved.toLocaleString()} reserved tokens
+        <p className="subtle">{describeProgress(goal.state, "Goal", personality)} · {goal.requests}/{goal.definition.draft.limits.requests} model requests · {goal.tokens_reserved.toLocaleString()} reserved tokens
           {goal.checkpoint && <> · checkpoint #{goal.checkpoint}</>}</p>
         {goal.error && <p className="error-text" role="status">{goal.error}</p>}
         <div className="inline-actions wrap-actions">
