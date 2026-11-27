@@ -118,3 +118,9 @@ The final live fixture verified a pending file proposal and a separately blocked
 Verified 71 Rust tests, seven frontend tests, eight real-guest scenarios, formatting, strict Clippy, and the signed local production build. The signed debug validation app reported 0.4.1 Alpha and completed the native Genesis flow. A disposable SQLite 009 copy passed integrity, foreign keys and FTS checks. No migration was required.
 
 [Benchmark procedure and results](AGENT_BENCHMARKS.md) · [Genesis 003](genesis/EXPERIMENT_003.md)
+
+## 0.6.1 Genesis Benchmark
+
+The offline harness tests validate all 30 fixture SHA-256 seals and command profiles, partition admission, prompt isolation, failure classification, source-bound matching, metric denominators, sidecar recovery, pause boundaries and held-out correction redaction. The ignored `live_genesis_benchmark` test supplies reviewed model candidates to the normal exact proposal and guest approval pipeline. It writes reports separately from the production SQLite profile.
+
+The existing ten real guest scenarios passed serially in 124.51 s. They covered Python, JavaScript and TypeScript, independent compiler evidence, report publication, nonzero test discovery, mutation behavior, cancellation, deadlines and interrupted guest cleanup. The shared four-role Qwen read-only regression completed separately and recovered its receipts. Exact benchmark task evidence is documented in [the matched evaluation](SURGICAL_EDIT_COMPARISON.md).

@@ -1,0 +1,28 @@
+{
+  "suite": "genesis-v1",
+  "partition": "held_out",
+  "checkpoint_sha256": "c8a5198754eb6b1ae672ac620b172a985180f39ad4d1a54e43e39b56d59b5438",
+  "raw_first_verified": 0,
+  "raw_final_verified": 0,
+  "registered_tasks": 5,
+  "evaluable_model_tasks": 3,
+  "verified_evaluable_model_tasks": 0,
+  "findings": [
+    {
+      "task": "H03",
+      "adjudicated_category": "verification_unavailable",
+      "origin": "evaluator",
+      "expected_diagnostic": "TS2339",
+      "observed_diagnostic": "TS2551",
+      "model_requests": 0
+    },
+    {
+      "task": "H05",
+      "adjudicated_category": "verification_unavailable",
+      "origin": "evaluator",
+      "raw_category": "runtime_failure",
+      "audit": "Standard-library Python AST parsing of the sealed evaluator failed on line 6 with an unterminated string literal.",
+      "model_requests": 2
+    }
+  ]
+}

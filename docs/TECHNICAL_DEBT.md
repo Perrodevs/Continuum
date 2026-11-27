@@ -38,3 +38,5 @@ Expand measured model routing across eligible loaded profiles, verify Ollama's l
 - Benchmark pause gates dispatch at a checkpoint. An interrupted guest cell remains review-only. The current implementation saves individual receipts and never replays an uncertain action, with no native worker for resuming a half-applied cell.
 - Keep read-only Goal role actions until verified coding measurements support a separate supervised design. The benchmark operates through a developer worker; native accessibility and IPC interaction require a separate authorized window check.
 - Verify candidate route calibration on the distinct labeled routing set before considering model switching. Revisit held-out stewardship before sharing the benchmark beyond the private project.
+
+- The frozen v1 holdout has two confirmed evaluator defects. Qualify exact compiler diagnostics and evaluator syntax in a new independently reserved version. Keep v1 scores and attribution as recorded. [Adjudication](benchmarks/genesis-v1-adjudication.json)

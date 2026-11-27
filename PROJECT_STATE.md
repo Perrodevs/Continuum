@@ -295,3 +295,12 @@ Status **PARTIAL**. Production macOS build and strict local signature verificati
 ## 0.6.1 Alpha · Genesis Benchmark
 
 Advanced Intelligence was reviewed and synchronized to the private remote at `14cbba13e20c3927dde2fc0ea561986e874e2079`. Development continues on local `feature/genesis-benchmark`. The fixed v1 suite, supervisor worker, SQLite checkpoint store, desktop inspector and reports are implemented. App SQLite stays 012. Live model measurements and independent guest verdicts are recorded in [the A/B comparison](docs/SURGICAL_EDIT_COMPARISON.md). The 0.9.1 deferrals and the Genesis 009 reservation are preserved.
+
+### Results and handoff
+
+**Status PARTIAL.** The worker exercised all 30 tasks. Development concluded with 39 cells, including the 14 matched pairs. The hash-bound arm verified 9/14, the literal-anchor arm 3/14, and the 11 other development tasks verified 8/11 under the standard strategy. The five held-out tasks scored 0/5 end-to-end and two were invalid for model attribution because of frozen evaluator defects. Preserve the raw receipts and separate adjudication.
+
+- 133 Rust tests, 11 frontend tests, 10 legacy real-guest scenarios, Rust formatting, strict Clippy and the signed native arm64 production build passed. The Qwen four-role read-only regression also passed.
+- Benchmark SQLite passed integrity and foreign-key checks. Two reopen runs retained 99 exact execution IDs and dispatched no commands. App SQLite remains at schema 012.
+- Computer Use denied native access to the disposable app. The signed bundle exists and interactive inspection of the Benchmark panel remains pending.
+- Keep autonomous multi-agent modifications disabled. Before comparative model evaluation, qualify a fresh independent partition, re-run sealed baseline diagnostics, and preflight evaluator syntax. Preserve Genesis 009 for the authorized supervised comparison.

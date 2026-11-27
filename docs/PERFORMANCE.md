@@ -136,3 +136,11 @@ Apple M5 Pro with 24 GiB physical memory. Qwen3.5 9B through LM Studio, one acti
 | Reviewer | 1,992 | 855 / 164 | 3,678 ms |
 
 The completed goal took 15,281 ms including SQLite checkpoints and review. The budget charged 10,330 tokens across four requests, including the 1,200-token output reservation per role. LM Studio reported 2,279 input and 657 output tokens in total. Queue time rounded to zero in this uncontended run. Pressure was normal and OS swap in use was 996,933,632 bytes in the recorded admission samples. This is a host reading. Model RSS, profile-specific additional allocation and independent routing percentiles were unavailable. Earlier single-plan measurements had different workloads and do not establish a speed comparison.
+
+## 0.6.1 · Genesis Benchmark
+
+Matched A/B used an Apple M5 Pro with 15 CPU cores and 24 GiB unified memory. LM Studio CLI commit `43d4b26` selected the MLX Apple Metal NAX runtime `1.15.2`. The local Qwen3.5 9B 4-bit affine safetensors variant is 5.98 GB on disk. Weight shard SHA-256 values were `973cc1efdedb4d327993fb9c27865f0bcfd9015897d5f0ca9ffb6cda6a0768e5` and `597dae0ed72b60acc07382e8ea0cdb9509c54128e07b0eaa9cf4996373d5ca7d`. Context was 8,192 with a single parallel slot.
+
+The matched panel took 232.621 active cell seconds across 49 model requests. Review pauses and verifier scheduling between worker passes are excluded. The app-hosted guest used a one-vCPU 1,024 MiB policy with 64 KiB output and a 45 s ceiling. Actual peak model RSS and guest peak usage were unavailable. Observed host swap was 955–963 MB decimal during matched phases. The OS pressure guard stopped dispatch at warning and resumed under normal pressure. [Matched results](SURGICAL_EDIT_COMPARISON.md)
+
+A separate Qwen read-only four-role test took 13.008 s, with 5,277 estimated input, 2,045 reported input and 563 reported output tokens. Context assembly took 1.997, 0.644, 0.796 and 0.943 ms in role order. Queue time was under the 1 ms recording resolution for all four. Four verified role receipts survived closing and reopening SQLite with no replay. This run exercised handoff construction and inference, with no file modifications.

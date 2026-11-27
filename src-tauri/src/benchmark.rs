@@ -282,7 +282,19 @@ impl Store {
             )
             .optional()
             .map_err(sql)?
-            .map(|(document, candidate)| Ok((decode(&document)?, candidate)))
+            .map(|(document, candidate)| {
+                let mut saved: Cell = decode(&document)?;
+                if saved.category == "held_out" {
+                    // Corrections can observe the stage verdict. The detailed evidence remains
+                    // in the immutable receipts and is never included in a held-out prompt.
+                    for attempt in &mut saved.attempts {
+                        if let Some(issue) = &mut attempt.issue {
+                            issue.detail = "The previous candidate did not satisfy a mandatory check. Reassess the original objective and visible source.".into();
+                        }
+                    }
+                }
+                Ok((saved, candidate))
+            })
             .transpose()
     }
 
@@ -295,14 +307,17 @@ impl Store {
     ) -> Result<()> {
         let document =
             serde_json::to_string(cell).map_err(|_| "Cannot encode benchmark checkpoint.")?;
+        let starts_dispatch =
+            expected != cell.state && matches!(cell.state.as_str(), "generating" | "verifying");
         let n = if expected == "new" {
             self.0.execute("INSERT OR IGNORE INTO cells(run,task,variant,document,candidate)
-                SELECT ?1,?2,?3,?4,?5 WHERE EXISTS(SELECT 1 FROM runs WHERE id=?1 AND paused=0)",
-                params![run,cell.task,cell.variant,document,candidate])
+                SELECT ?1,?2,?3,?4,?5 WHERE EXISTS(SELECT 1 FROM runs WHERE id=?1 AND paused=0)
+                AND (?6=0 OR NOT EXISTS(SELECT 1 FROM cells WHERE run=?1 AND variant<>?3))",
+                params![run,cell.task,cell.variant,document,candidate,cell.category=="held_out"])
         } else {
             self.0.execute("UPDATE cells SET document=?4,candidate=?5 WHERE run=?1 AND task=?2 AND variant=?3
                 AND json_extract(document,'$.state')=?6 AND (?7=0 OR EXISTS(SELECT 1 FROM runs WHERE id=?1 AND paused=0))",
-                params![run,cell.task,cell.variant,document,candidate,expected,matches!(cell.state.as_str(),"generating"|"verifying")])
+                params![run,cell.task,cell.variant,document,candidate,expected,starts_dispatch])
         }.map_err(sql)?;
         if n != 1 {
             return Err("Benchmark paused or checkpoint already changed.".into());
@@ -364,7 +379,57 @@ mod tests {
         assert_eq!(summary.reported_input, None);
         assert!(Store::open(dir.path(), "fixture", &serde_json::json!({})).is_err());
         pause(dir.path(), "fixture", true).unwrap();
+        cell.state = "generating".into();
+        assert!(store.save("fixture", &cell, None, "failed").is_err());
         cell.task = "C02".into();
         assert!(store.save("fixture", &cell, None, "new").is_err());
+        pause(dir.path(), "fixture", false).unwrap();
+        store.save("fixture", &cell, None, "new").unwrap();
+        pause(dir.path(), "fixture", true).unwrap();
+        store.save("fixture", &cell, None, "generating").unwrap();
+    }
+
+    #[test]
+    fn held_out_resume_exposes_only_a_generic_verdict_to_correction() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::open(
+            dir.path(),
+            "held-out",
+            &serde_json::json!({"partition":"held_out"}),
+        )
+        .unwrap();
+        let mut cell = Cell {
+            task: "H03".into(),
+            category: "held_out".into(),
+            variant: "standard".into(),
+            state: "generating".into(),
+            fixture_hash: "fixture".into(),
+            attempts: vec![],
+            wall_ms: 0,
+        };
+        store.save("held-out", &cell, None, "new").unwrap();
+        cell.state = "retry_ready".into();
+        cell.attempts.push(Attempt {
+            issue: Some(Issue { category:Failure::CompilerFailure, origin:"compiler".into(),
+                detail:"evaluate.mts: hidden assertion signature".into(), secondary:None }),
+            evidence:vec![serde_json::json!({"phase":"static","diagnostics":["evaluate.mts: hidden assertion signature"]})],
+            ..Attempt::default()
+        });
+        store.save("held-out", &cell, None, "generating").unwrap();
+        let (resumed, _) = store.load("held-out", &cell).unwrap().unwrap();
+        cell.task = "H04".into();
+        cell.variant = "hash_bound".into();
+        assert!(store.save("held-out", &cell, None, "new").is_err());
+        let attempt = &resumed.attempts[0];
+        assert!(!attempt
+            .issue
+            .as_ref()
+            .unwrap()
+            .detail
+            .contains("evaluate.mts"));
+        assert_eq!(
+            attempt.evidence[0]["diagnostics"][0],
+            "evaluate.mts: hidden assertion signature"
+        );
     }
 }
