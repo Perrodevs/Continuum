@@ -133,7 +133,7 @@ pub fn reconstruct_counted(
         estimate(&instructions)
     };
     let reserved = output_budget(limit, output_limit);
-    let max_prompt = limit - reserved;
+    let max_prompt = crate::context_budget::input_capacity(limit, reserved, 0);
     let mut query=db.prepare("SELECT m.id,m.role,m.content FROM messages m WHERE m.conversation_id=?1 AND m.id<=?2 AND m.status='complete'
         AND (m.reply_to IS NULL OR NOT EXISTS(SELECT 1 FROM messages n WHERE n.reply_to=m.reply_to AND n.id>m.id AND n.id<=?2 AND n.status='complete'))
         ORDER BY id DESC").map_err(sql)?;

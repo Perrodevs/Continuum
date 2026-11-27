@@ -7,7 +7,7 @@ use std::{
 
 pub type Result<T> = std::result::Result<T, String>;
 
-pub const SCHEMA: usize = 8;
+pub const SCHEMA: usize = 9;
 pub struct Database(Mutex<Option<Connection>>);
 
 pub struct DatabaseGuard<'a>(MutexGuard<'a, Option<Connection>>);
@@ -194,6 +194,7 @@ fn migrate_until(connection: &mut Connection, target: usize) -> rusqlite::Result
         include_str!("../migrations/006_execution_engine.sql"),
         include_str!("../migrations/007_runtime.sql"),
         include_str!("../migrations/008_runtime_expansion.sql"),
+        include_str!("../migrations/009_planning_attempts.sql"),
     ];
     let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let version: usize = transaction.pragma_query_value(None, "user_version", |row| row.get(0))?;

@@ -96,3 +96,19 @@ With pinned supplements available, run the ignored `integrated_runtime_` fixture
 ## Final validation
 
 The standard suite passed 61 Rust tests and six frontend tests. Eight opt-in guest scenarios passed serially. Live backend tests verified LM Studio, Ollama, the local OpenAI-compatible stream, cancellation and reopening. Five individual Qwen requests also returned visible content. Native execution, report publication, restart, and backup restoration evidence is listed in [Final validation](FINAL_VALIDATION.md).
+
+## Continuity Engine regressions
+
+Run `cargo test --locked --manifest-path src-tauri/Cargo.toml` and `npm test` for local checks. The Genesis fixture with the actual local model is opt-in:
+
+```sh
+cargo test --locked --manifest-path src-tauri/Cargo.toml agent::tests::live_genesis_001_planning_regression -- --ignored --exact --nocapture
+```
+
+The validation run passed 67 Rust tests, seven frontend tests, eight separately run real-VM scenarios and the live Qwen planning fixture. Scope includes 4K–32K allocation, oversized and duplicate native results, source range provenance, revoked grants, stale input on restart, and the original filename. The live regression accepts either a complete reviewable plan or a classified validation failure with zero published proposals. It rejects renewed context overflow. The VM suite exercises real isolation, outputs, approvals, reports, timeout, cancellation, and cleanup after coordinator restart. Existing migration and backup tests were retained.
+
+In the native debug validation bundle on macOS arm64, a synthetic reserved path was rejected before a model request. The app was restarted, the saved attempt recovered through the Agent drawer, and the real model proposed the legitimate filename. The reviewer opened the source excerpt and proposal diff, then left the operation pending. The 1240 × 820 and zoomed windows and both sidebar states were inspected. A manual backup passed app verification and restored the same attempt history while revoking workspace grants.
+
+Schema 008 was backed up and checked before migrating a disposable copy of Genesis history. The safety backup retained one conversation, two messages, five checkpoints and three historical Agent runs. On the migrated and restored profile, integrity, foreign keys and the planning attempt history passed. FTS was verified on a standalone post-migration copy. The profile had no prior memory or runtime rows. The separate populated database tests cover retained runtime evidence.
+
+The final live fixture verified a pending file proposal and a separately blocked command proposal, with zero applied files and zero commands run. The signed optimized bundle also opened a native window under its own disposable bundle identifier and displayed 0.4.0 Alpha. Interactive inspection, recovery, and backup restore used the debug validation profile.

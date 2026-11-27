@@ -72,6 +72,7 @@ pub fn access(db: &Connection, id: i64) -> Result<Access> {
 
 fn allowed_name(name: &str) -> bool {
     let name = name.to_ascii_lowercase();
+    let compact: String = name.chars().filter(char::is_ascii_alphanumeric).collect();
     !name.starts_with('.')
         && !sensitive(&name)
         && !matches!(
@@ -86,19 +87,60 @@ fn allowed_name(name: &str) -> bool {
                 | "__pycache__"
                 | "deriveddata"
         )
+        && !["secret", "credential", "password", "id_rsa", "id_ed25519"]
+            .iter()
+            .any(|term| name.contains(term))
+        && !matches!(
+            name.as_str(),
+            "auth.json" | "key.json" | "keys.json" | "env.json" | "config.env"
+        )
         && ![
-            "secret",
-            "credential",
-            "token",
-            "password",
-            "id_rsa",
-            "id_ed25519",
+            "netrc",
+            "npmrc",
+            "htpasswd",
+            "keychain",
+            "keystore",
+            "kubeconfig",
+            "tfstate",
         ]
         .iter()
         .any(|term| name.contains(term))
         && ![
+            "apikey",
+            "accesskey",
+            "privatekey",
+            "accesstoken",
+            "refreshtoken",
+            "authtoken",
+            "oauthtoken",
+            "serviceaccount",
+        ]
+        .iter()
+        .any(|term| compact.contains(term))
+        && (!name.contains("token")
+            || name.rsplit_once('.').is_some_and(|(stem, ext)| {
+                !matches!(stem, "token" | "tokens" | "oauth-token" | "oauth_token")
+                    && matches!(
+                        ext,
+                        "ts" | "tsx"
+                            | "mts"
+                            | "cts"
+                            | "js"
+                            | "jsx"
+                            | "mjs"
+                            | "cjs"
+                            | "rs"
+                            | "py"
+                            | "go"
+                            | "java"
+                            | "swift"
+                    )
+            }))
+        && ![
             ".pem",
             ".key",
+            ".jks",
+            ".kdbx",
             ".pfx",
             ".p12",
             ".sqlite",
@@ -119,14 +161,17 @@ pub fn validate_path(path: &str) -> Result<&Path> {
         || path.len() > 320
         || path.contains(['\\', ':', '\0'])
         || path.split('/').count() > 12
-        || path.split('/').any(|part| {
-            part.is_empty() || part.chars().any(char::is_control) || !allowed_name(part)
-        })
+        || path
+            .split('/')
+            .any(|part| matches!(part, "" | "." | "..") || part.chars().any(char::is_control))
         || !Path::new(path)
             .components()
             .all(|part| matches!(part, Component::Normal(_)))
     {
-        return Err("Path is excluded or is not a safe workspace-relative path.".into());
+        return Err("Use a normalized workspace-relative path without absolute roots, dot components, or traversal.".into());
+    }
+    if !path.split('/').all(allowed_name) {
+        return Err("Path is excluded by workspace policy. Choose a visible source path outside credential, private, and generated locations.".into());
     }
     Ok(Path::new(path))
 }
@@ -235,6 +280,11 @@ fn read_rules(dir: &Dir, name: &str) -> ignore::gitignore::Gitignore {
 }
 
 pub fn ensure_visible(root: &Dir, path: &Path, is_dir: bool) -> Result<()> {
+    validate_path(
+        path.to_str()
+            .ok_or("Use a UTF-8 workspace-relative path.")?,
+    )?;
+
     let exclusions = read_rules(root, ".continuumignore");
     if exclusions
         .matched_path_or_any_parents(path, is_dir)
@@ -496,4 +546,42 @@ pub fn create_directory(root: &Dir, path: &str) -> Result<()> {
         return Err("Created directory could not be verified.".into());
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod path_tests {
+    use super::*;
+
+    #[test]
+    fn source_names_are_distinct_from_credential_paths() {
+        for path in [
+            "tests/token-label.test.mts",
+            "src/auth.ts",
+            "src/key-format.rs",
+            "src/tokenizer.rs",
+        ] {
+            assert!(validate_path(path).is_ok(), "{path}");
+        }
+        for path in [
+            "tokens.txt",
+            "token.ts",
+            "access_token.ts",
+            "accessToken.ts",
+            "apiKey.ts",
+            "auth.json",
+            "credentials.ts",
+            "app.env/.env.local",
+            ".git/config",
+            "src/private-key.ts",
+            "src/service-account.json",
+            "home/ssh.pem",
+            "node_modules/x.ts",
+            "/src/main.ts",
+            "a/../private.ts",
+            "a/./file.ts",
+            "a//file.ts",
+        ] {
+            assert!(validate_path(path).is_err(), "{path}");
+        }
+    }
 }

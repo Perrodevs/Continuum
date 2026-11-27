@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0 Alpha · Continuity Engine
+
+- Added persistent Agent planning attempts, separate context diagnostics, and recovery of eligible failed or interrupted plans.
+- Prioritized relevant source excerpts and reserved capacity for optional tool results and generation.
+- Corrected the sensitive-path false positive for legitimate source such as `tests/token-label.test.mts`.
+- Added schema 009 and retained Genesis Experiment 001 as historical evidence.
+
+
 ## 0.3.2 Alpha · Sandbox Engine
 
 - Added local, read-only command input manifests with exact proposal and file hashes, explicit selection and size limits.

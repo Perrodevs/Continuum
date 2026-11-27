@@ -1,5 +1,5 @@
-# Acciones pendientes · Continuum 0.3.2 Alpha
+# Acciones pendientes · Continuum 0.4.0 Alpha
 
-La validación nativa del perfil desechable quedó cerrada. Se verificaron dos pruebas en Alpine, tres reportes aprobados, la tarea vinculada al journal, el checkpoint, la persistencia tras reiniciar y la restauración del respaldo. Continuum revocó los permisos del workspace al restaurar el respaldo.
+La revisión nativa de Continuity se completó en el perfil desechable. Se verificaron el diagnóstico de fallo, la recuperación, el inspector de contexto, los fragmentos, el diff y la restauración de un respaldo. La revisión humana sigue siendo necesaria para confirmar la cobertura de objetivos expresados en texto libre. El validador comprueba el comando Node TAP cuando se pide con la sintaxis reconocida.
 
-Los commits de Final Validation siguen locales. Su publicación y el inicio de Genesis quedan sujetos a autorización separada.
+La rama `feature/continuity-engine` queda local. Su publicación y el inicio de Genesis 002 requieren autorizaciones separadas. No hay una acción física de macOS pendiente para estas comprobaciones.

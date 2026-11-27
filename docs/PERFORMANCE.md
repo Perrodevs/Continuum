@@ -46,3 +46,21 @@ The 18 authenticated Alpine APKs transferred 27,338,050 bytes. The pinned npm Ty
 Spot measurements on the 24 GiB Apple Silicon Mac with local models. The disposable app opened and created its profile lock after 1.56 s. Native app RSS snapshots were about 115–133 MiB for the debug process. This does not include the WebView or virtualization processes.
 
 Five short LM Studio Qwen requests delivered first usable text in 0.30–1.34 s. The serial integrated runtime fixtures produced visible output at 2.91 s (Python), 3.30 s (Node) and 3.15 s (TypeScript) from coordinator invocation, including boot and polling. Measured cancellation through verified cleanup took 99–120 ms. The 5 s execution deadline finished through cleanup in 5.61–6.07 s. Recovery through verified scratch cleanup took 2.96–3.02 s. Two sequential report previews took 0.31–1.21 ms in the test fixture. These guest measurements use 1 vCPU and 1 GiB assigned memory. Guest boot alone, input-to-frame delay and total VM resident memory were not instrumented.
+
+## Continuity Engine · 0.4.0 Alpha
+
+Measurements use macOS arm64, LM Studio Qwen3.5 9B, and the original 8,192-token cap. The before-and-after inputs share the objective, utility, and target path. Workspace size, prompt revisions and provider warm state differ. Treat these as outcome measurements and avoid inferring a speedup.
+
+| Measure | Genesis 001 baseline | 0.4.0 regression |
+| --- | --- | --- |
+| Agent outcome | No proposals in three runs | Native and automated runs reached review with the original path |
+| Plan duration | 6, 5, 14 seconds across failed runs | 9.198 s native and 16.471 s in an automated context/path run |
+| Context assembly and source retrieval | Unrecorded | Native 4 ms total, including 3 ms retrieval. Automated 8 ms including 7 ms retrieval |
+| Estimated request input | Unrecorded for planner. 505 displayed for separate conversation | 3,458 native and 3,829 automated |
+| Provider-reported plan tokens | Unrecorded | 1,199 input and 326 output native. 1,426 input and 644 output automated |
+| Corrections | Two manually supervised corrections | Zero in those context/path runs. Another automated run recovered one schema error automatically. The command-completeness regression is reported separately |
+| Host app RSS | 245,472 KiB in the Genesis debug profile after restart | 144,736 KiB in one sample after the 0.4.0 native review. Not a controlled comparison |
+
+The request reserves 2,048 output tokens and 256 tokens of safety margin. The planner's estimates are conservative in these samples. Restart recovery was verified without a dedicated latency measurement. No separate Memory Core timing was captured. The eight real-VM regressions finished in 100.20 s serially. In those fixtures, TypeScript cancellation through verified cleanup took about 99 ms.
+
+The final live fixture, including exact command validation, reached review in 16.719 s without a correction. Context assembly took 6 ms, including 5 ms for retrieval. The structured request estimated 3,941 input tokens and LM Studio reported 1,451 input and 660 output. A prior run showed the value of the new command check: after one schema correction, the model omitted the command and the entire plan was rejected.

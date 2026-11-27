@@ -54,10 +54,20 @@ type RuntimeCommand = {executable:string; args:string[]; working_directory:strin
 export type RuntimePreview = {binding:string; command:RuntimeCommand; snapshot:string; fingerprint:string; limits:SandboxLimits; purpose:string; backend:string; network:string; profile:string; expected_tests:number|null};
 export type RuntimeRecord = {id:string; snapshot:string; command:RuntimeCommand; state:string; duration_ms:number|null; exit_code:number|null; stdout:string; stderr:string; truncated:boolean; verified:boolean; cleanup:string; started_at:string|null; finished_at:string|null; journal_id:string|null; diagnostic:string|null; profile:string; expected_tests:number|null; observed_tests:number|null};
 export type ExecutionBackends = { can_execute: boolean; host_platform: string; architecture: string; reason: string; candidates: {name: string; availability: string; note: string}[] };
+export type SourceRef = {path:string; start_line:number; end_line:number; sha256:string};
+type PlanBudget = {window:number; output_reserved:number; safety_margin:number; estimated_input:number; count_kind:string; categories:Record<string,number>};
+export type PlanningAttempt = {
+  number:number; request_id:string; stage:string; duration_ms:number|null; error:string|null;
+  details:{configured_window:number; native_reads:boolean;
+    budget:PlanBudget|null; inspection_budget:PlanBudget|null;
+    sources:SourceRef[]; memory_refs:[number,string][]; tool_results:{tool:string;bytes:number;included:boolean}[];
+    stale_sources:number; reused_sources:number; input_reported:number|null; output_reported:number|null;
+    context_ms:number|null; retrieval_ms:number|null; provider_requests:number};
+};
 export type AgentRun = { id:number; session_id:number; workspace_id:number; objective:string; mode:"plan"|"act"; state:string;
-  model:string; provider:string; iteration:number; max_iterations:number; plan:{summary:string;steps:{title:string;criteria:string}[]} | null; error:string|null; checkpoint_id:number|null; can_write:boolean; proposals:AgentProposal[]; change_sets:AgentChangeSet[]; tasks:AgentTask[] };
+  model:string; provider:string; iteration:number; max_iterations:number; plan:{summary:string;steps:{title:string;criteria:string}[]} | null; error:string|null; checkpoint_id:number|null; can_write:boolean; proposals:AgentProposal[]; change_sets:AgentChangeSet[]; tasks:AgentTask[]; attempts:PlanningAttempt[]; planning_recoverable:boolean };
 export const api = {
-  agentPlan: (session:number, objective:{text:string;max_operations:number;timeout_seconds:number;native_reads:boolean;previous_run:number|null;max_iterations:number},config:ModelConfig) => invoke<number>("agent_plan",{session,objective,config}),
+  agentPlan: (session:number, objective:{text:string;max_operations:number;timeout_seconds:number;native_reads:boolean;corrections:number;previous_run:number|null;max_iterations:number},config:ModelConfig) => invoke<number>("agent_plan",{session,objective,config}),
   agentRuns: (session:number)=>invoke<AgentRun[]>("agent_runs",{session}),
   agentMode: (run:number,mode:"plan"|"act")=>invoke("agent_mode",{run,mode}),
   agentControl: (run:number,action:"pause"|"resume"|"cancel")=>invoke("agent_control",{run,action}),
@@ -91,7 +101,7 @@ export const api = {
   agentTaskCreate: (run: number, draft: AgentTaskDraft) => invoke<number>("agent_task_create", {run, draft}),
   agentTaskVerify: (id: number) => invoke("agent_task_verify", {id}),
   agentRegistry: ()=>invoke<unknown>("agent_registry"),
-  agentRead: (session:number,name:string,args:Record<string,string>)=>invoke<unknown>("agent_read_tool",{session,name,args}),
+  agentRead: (session:number,name:string,args:Record<string,string|number>)=>invoke<unknown>("agent_read_tool",{session,name,args}),
   storageState: () => invoke<StorageState>("recovery_status"),
   recoverPrimary: (name: string | null) => invoke("recover_primary", { name, confirmed: true }),
   latestVerifiedBackup: () => invoke<string | null>("latest_verified_backup"),

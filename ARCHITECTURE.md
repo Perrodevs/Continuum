@@ -54,3 +54,7 @@ Execution profiles define validated command shapes and pinned boot inputs. Schem
 ## Final validation
 
 Schema 8 remains current. The native UI presents profile availability separately from loading and status errors. Terminal refreshes recent durable records without overlapping scheduled polls and disregards stale replies. Native approval boundaries and the offline runtime are covered by the final verification matrix. [Validation](docs/FINAL_VALIDATION.md)
+
+## Continuity Engine · 0.4.0 Alpha
+
+Agent planning uses a deterministic allocation ledger, bounded source references, and schema 009 attempt records. The UI reads durable diagnostics through existing Agent IPC, while providers and sandbox execution retain their existing boundaries. See [0.4.0 architecture notes](docs/ARCHITECTURE.md) and [Agent planning](docs/AGENT_PLANNING.md).

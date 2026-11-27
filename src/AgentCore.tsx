@@ -1,6 +1,7 @@
+import { allocatedPlanTokens } from "./planningView";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ChangeSets, TaskGraph, TerminalPanel } from "./ExecutionPanels";
-import { api, type AgentProposal, type AgentRun, type ModelConfig } from "./api";
+import { api, type AgentProposal, type AgentRun, type ModelConfig, type SourceRef } from "./api";
 
 const activePlanning = ["analyzing", "planning"];
 
@@ -23,6 +24,8 @@ export default function AgentCore({ session, workspace, config, changed }: {
   const [iterations, setIterations] = useState(4);
   const [previousRun, setPreviousRun] = useState<number | null>(null);
   const [nativeReads, setNativeReads] = useState(false);
+  const [corrections, setCorrections] = useState(1);
+  const [sourcePreview, setSourcePreview] = useState<{source:SourceRef;text:string;current:boolean}|null>(null);
   const [tool, setTool] = useState("list_directory");
   const [argument, setArgument] = useState(".");
   const [toolOutput, setToolOutput] = useState("");
@@ -70,7 +73,7 @@ export default function AgentCore({ session, workspace, config, changed }: {
     setError("");
     setPreview(null);
     try {
-      await api.agentPlan(session, { text: objective, max_operations: limit, timeout_seconds: timeout, native_reads: nativeReads, previous_run: previousRun, max_iterations: iterations }, config);
+      await api.agentPlan(session, { text: objective, max_operations: limit, timeout_seconds: timeout, native_reads: nativeReads, corrections, previous_run: previousRun, max_iterations: iterations }, config);
       setPreviousRun(null);
       changed();
     } catch (reason) { setError(String(reason)); }
@@ -81,7 +84,7 @@ export default function AgentCore({ session, workspace, config, changed }: {
     }
   }
 
-  const ready = !run || ["completed", "failed", "cancelled"].includes(run.state);
+  const ready = !run || ["completed", "failed", "cancelled"].includes(run.state) || (run.planning_recoverable && previousRun === run.id);
   const inApproval = run?.state === "awaiting_approval";
   const canChangeMode = inApproval || run?.state === "paused" || run?.state === "completed";
   const canApprove = inApproval && run?.mode === "act" && run.can_write;
@@ -90,6 +93,7 @@ export default function AgentCore({ session, workspace, config, changed }: {
   return <details className="agent-core task-drawer" open>
     <summary>Agent Core <span className="subtle"> · {run?.state.replaceAll("_", " ") ?? "idle"}</span></summary>
     <div className="stack drawer-content">
+      <p className="subtle">Use this drawer for plans, workspace inspection, and approvals. The conversation below has its own context and cannot run tools.</p>
       {error && <p className="error-text" role="alert">{error}</p>}
       {ready && <form className="card stack" onSubmit={(event) => void propose(event)}>
         <label>Development objective<textarea rows={2} required maxLength={3500} value={objective} onChange={(event) => setObjective(event.target.value)}
@@ -97,6 +101,7 @@ export default function AgentCore({ session, workspace, config, changed }: {
         <div className="field-grid">
           <label>Maximum proposals<input type="number" min={1} max={12} value={limit} onChange={(event) => setLimit(Number(event.target.value))} required /></label>
           {previousRun === null && <label>Planning iterations<input type="number" min={1} max={8} value={iterations} onChange={(event) => setIterations(Number(event.target.value))} required /></label>}
+          <label>Automatic corrections<input type="number" min={0} max={2} value={corrections} onChange={(event) => setCorrections(Number(event.target.value))} required /></label>
           <label>Planning deadline (seconds)<input type="number" min={10} max={180} value={timeout} onChange={(event) => setTimeoutSeconds(Number(event.target.value))} required /></label>
         </div>
         {previousRun !== null && <p className="subtle">Continuing objective from run #{previousRun}. <button type="button" className="button" onClick={() => setPreviousRun(null)}>Start a separate objective</button></p>}
@@ -120,15 +125,28 @@ export default function AgentCore({ session, workspace, config, changed }: {
               setGrantConfirm(false); void perform(() => api.agentGrant(workspace,true,true));
             }}>{grantConfirm ? "Confirm individual file approvals" : "Enable individual file approvals"}</button>}
           {(inApproval || activePlanning.includes(run.state)) && <button className="button" disabled={busy} onClick={() => void perform(() => api.agentControl(run.id,"pause"))}>Pause</button>}
-          {["paused","interrupted"].includes(run.state) && <button className="button" disabled={busy} onClick={() => void perform(() => api.agentControl(run.id,"resume"))}>Resume for review</button>}
+          {["paused","interrupted"].includes(run.state) && !run.planning_recoverable && <button className="button" disabled={busy} onClick={() => void perform(() => api.agentControl(run.id,"resume"))}>Resume for review</button>}
           {!ready && <button className="button danger" disabled={busy} onClick={() => void perform(() => api.agentControl(run.id,"cancel"))}>Cancel task</button>}
-          {["paused","completed","failed"].includes(run.state) && <button className="button" disabled={busy || run.iteration >= run.max_iterations} onClick={() => {
+          {["paused","completed","failed"].includes(run.state) && !run.planning_recoverable && <button className="button" disabled={busy || run.iteration >= run.max_iterations} onClick={() => {
             void perform(async () => {
               if (run.state === "paused") await api.agentControl(run.id,"cancel");
               setObjective(run.objective); setPreviousRun(run.id);
             });
           }}>Prepare the next iteration</button>}
         </div>
+        {run.planning_recoverable && <button className="button self-start" disabled={busy || planning} onClick={() => {
+          setObjective(run.objective); setPreviousRun(run.id);
+          setNativeReads(run.attempts.at(-1)?.details.native_reads ?? false);
+        }}>Prepare plan recovery</button>}
+        <PlanningAttempts run={run} read={source => void perform(async () => {
+          const value = await api.agentRead(session, "read_source_range", {path:source.path, start_line:source.start_line, count:source.end_line-source.start_line+1}) as SourceRef & {text:string};
+          setSourcePreview({ source, text:value.text, current:value.sha256 === source.sha256 });
+        })} />
+        {sourcePreview && <section className="card stack" aria-label="Source excerpt">
+          <div className="toolbar"><strong>{sourcePreview.source.path} · lines {sourcePreview.source.start_line}–{sourcePreview.source.end_line}</strong><button className="button" onClick={() => setSourcePreview(null)}>Close excerpt</button></div>
+          <p className="subtle">{sourcePreview.current ? "Matches the source fingerprint used for planning." : "The source changed after planning. Showing current workspace text."}</p>
+          <pre className="agent-code">{sourcePreview.text}</pre>
+        </section>}
         {run.plan && <details open><summary>Plan and verification criteria</summary><p>{run.plan.summary}</p>
           <ol>{run.plan.steps.map((step,index) => <li key={index}><strong>{index+1}. {step.title}</strong><p className="subtle">{step.criteria}</p></li>)}</ol>
         </details>}
@@ -191,7 +209,41 @@ export default function AgentCore({ session, workspace, config, changed }: {
       </details>
       <TerminalPanel key={session} proposals={run?.proposals ?? []} session={session} act={run?.mode === "act"} workspace={workspace} />
       {!!historic.length && <details><summary>Previous objectives</summary>{historic.map((item) =>
-        <p key={item.id} className="subtle">#{item.id} · {item.state} · {item.objective}</p>)}</details>}
+        <div key={item.id}><p className="subtle">#{item.id} · {item.state} · {item.objective}</p><PlanningAttempts run={item} /></div>)}</details>}
     </div>
+  </details>;
+}
+
+function PlanningAttempts({run, read}: {run:AgentRun; read?:(source:SourceRef)=>void}) {
+  if (!run.attempts.length) return null;
+  return <details>
+    <summary>Planning attempts ({run.attempts.length})</summary>
+    {run.attempts.map(({number, request_id, stage, duration_ms, error, details}) => {
+      const budget = details.budget;
+      return <details className="card" key={request_id}>
+        <summary>Attempt {number} · {stage.replaceAll("_", " ")}{duration_ms === null ? "" : ` · ${duration_ms.toLocaleString()} ms`}</summary>
+        <p className="subtle">{run.provider} · {run.model} · {details.provider_requests} model requests</p>
+        <p className="subtle">Local request ID {request_id}</p>
+        {error && <p className="error-text">{error}</p>}
+        {budget && <div className="stack" aria-label="Agent plan context budget">
+          <strong>Agent Plan context</strong>
+          <span>{budget.estimated_input.toLocaleString()} estimated input / {budget.window.toLocaleString()} effective tokens · {details.configured_window.toLocaleString()} configured</span>
+          <progress max={budget.window} value={allocatedPlanTokens(budget)} aria-label="Allocated Agent Plan context" />
+          <span>Output reserve {budget.output_reserved.toLocaleString()} · Safety margin {budget.safety_margin.toLocaleString()}</span>
+          <span>Count method {budget.count_kind.replaceAll("_", " ")}</span>
+          <span>Provider usage {details.input_reported ?? "unavailable"} in · {details.output_reported ?? "unavailable"} out</span>
+          <dl>{Object.entries(budget.categories).map(([category, count]) => <div key={category}><dt>{category.replaceAll("_", " ")}</dt><dd>{count.toLocaleString()}</dd></div>)}</dl>
+        </div>}
+        {!!details.sources.length && <div className="stack"><strong>Retrieved source</strong>{details.sources.map(source =>
+          <div key={`${source.path}:${source.start_line}:${source.end_line}`} className="inline-actions wrap-actions">
+            <span>{source.path}:{source.start_line}–{source.end_line}</span>
+            {read && <button className="button" onClick={() => read(source)}>Read excerpt</button>}
+          </div>)}</div>}
+        {!!(details.reused_sources || details.stale_sources) && <p className="subtle">{details.reused_sources} verified references reused · {details.stale_sources} stale references detected</p>}
+        {details.inspection_budget && <p className="subtle">Native inspection input {details.inspection_budget.estimated_input.toLocaleString()} estimated · tool schema {details.inspection_budget.categories.tool_definitions?.toLocaleString() ?? "unavailable"}</p>}
+        {!!details.tool_results.length && <ul>{details.tool_results.map((result,index) =>
+          <li key={index}>{result.tool} · {result.bytes} bytes · {result.included ? "included" : "omitted"}</li>)}</ul>}
+      </details>;
+    })}
   </details>;
 }

@@ -262,11 +262,12 @@ impl ProviderManager {
         config: &ModelConfig,
         messages: Value,
         schema: Value,
-    ) -> Result<String> {
+    ) -> Result<(String, ReportedUsage)> {
         let (mut response, mut decoder) = self
             .open_stream(config, messages, Some(schema), true)
             .await?;
         let mut output = String::new();
+        let mut reported = ReportedUsage::default();
         loop {
             let chunk = response
                 .chunk()
@@ -287,14 +288,17 @@ impl ProviderManager {
                     Frame::Signal(StreamSignal::Length) => {
                         return Err("The provider reached the output budget before finishing the structured proposal.".into());
                     }
-                    Frame::Done(_) => {
+                    Frame::Done(usage) => {
+                        reported.input = usage.input.or(reported.input);
+                        reported.output = usage.output.or(reported.output);
                         return if output.trim().is_empty() {
                             Err("The model returned no structured proposal.".into())
                         } else {
-                            Ok(output)
-                        }
+                            Ok((output, reported))
+                        };
                     }
-                    Frame::Usage(_) | Frame::Signal(_) => (),
+                    Frame::Usage(usage) => reported = usage,
+                    Frame::Signal(_) => (),
                 }
             }
             if chunk.is_none() {
@@ -388,9 +392,7 @@ impl ProviderManager {
 }
 
 pub fn output_budget(limit: usize, configured: Option<usize>) -> usize {
-    configured
-        .unwrap_or_else(|| (limit / 4).min(2048))
-        .min(limit / 2)
+    crate::context_budget::output_reserve(limit, configured)
 }
 
 struct Adapter {

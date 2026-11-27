@@ -11,6 +11,7 @@ mod chat;
 mod checkpoints;
 mod compaction;
 mod context;
+mod context_budget;
 mod continuity;
 mod db;
 mod execution;

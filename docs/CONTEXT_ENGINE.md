@@ -17,3 +17,9 @@ The optional output reserve is limited to half of the effective context window. 
 ## Tokenizer-aware budgeting
 
 The counted path uses an optional locally bound Hugging Face encoder and a separate estimated formatting allowance. The assembled prompt is checked against the budget again before dispatch. Context is previewed against the active model when switched. The preview does not create summaries, messages or user-visible history. Reported input usage is compared with the original pre-request count. See [Tokenizer Engine](TOKENIZER_ENGINE.md).
+
+## 0.4.0 Agent planning budget
+
+Agent Plan and Chat share the effective capacity and output-reservation rules. Chat keeps its existing history and compaction behavior. The Agent planner provides a separate ledger for the objective, system instructions, plan schema, workspace metadata, source, selected memory, prior evidence, native results, and correction feedback. It reserves model output and a safety margin before admitting optional material. A final request estimate includes message formatting. Provider-reported generation usage is stored separately because estimates can differ materially from the server's count.
+
+Agent prioritizes named paths and ranks a bounded set of related indexed paths. It presents whole-line excerpts with an inclusive range, total line count, and source hash. The read-only range tool supports additional requests of up to 64 lines and 3,200 bytes, within the existing 96 KiB text-file limit. Repeated tool calls and already represented files are omitted. Native inspection has a separate request budget for tool definitions. Oversized native responses can be omitted without dropping the whole plan. Lexical matching is deliberately simple. A syntax-aware code index and support for reading files beyond the current text ceiling remain open.

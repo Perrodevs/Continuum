@@ -11,3 +11,9 @@ Changing a configured model or provider creates a checkpoint. The next request u
 ## Journal integration
 
 Generation creates a journal row in the same transaction as prompt evidence. Completion binds it to the checkpoint. Recovery marks interrupted requests and workspace operations without performing their effects. The active tokenizer affects prompt budgeting independently of durable memory and task state.
+
+## Agent Plan recovery in 0.4.0
+
+Migration 009 adds planning attempts linked to the original workspace-scoped Agent runs. A startup interruption ends any unfinished attempt with an interrupted result. The Agent drawer preserves failed attempts and offers **Prepare plan recovery** for the latest eligible run. The user reviews the original objective and explicitly dispatches the next iteration. The workspace grant and identity are checked again, and the selected model determines its new effective budget. Reuse checks the full-file SHA-256 and reloads the recorded range. Changed references are counted as stale and can be retrieved again from current bytes. A pre-commit check catches changes during generation.
+
+Pending and verified operations continue to use their existing task, checkpoint, journal, and approval records. Planning recovery creates a new run without inheriting executable approvals. Interrupted writes and commands stay on their existing review paths. Scoped memory references record identity and digest. Drafts and failed assumptions remain planning material and are not automatically promoted to project facts.

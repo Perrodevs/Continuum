@@ -1,6 +1,6 @@
 # Continuum
 
-**Persistent Intelligence** · PoshoDEV · **0.3.2 Alpha · Sandbox Engine**
+**Persistent Intelligence** · PoshoDEV · **0.4.0 Alpha · Continuity Engine**
 
 Continuum is a local-first desktop AI client. It keeps original conversations and project knowledge in SQLite so that a session can continue across app restarts and model changes.
 

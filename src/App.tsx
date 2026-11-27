@@ -1,3 +1,4 @@
+import { contextLabel } from "./planningView";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import {
@@ -259,7 +260,7 @@ export default function App() {
           </button>)}
         </div>}
       </nav>
-      <div className="sidebar-foot" title="PoshoDEV · 0.3.2 Alpha"><span>PoshoDEV</span><small>0.3.2 Alpha</small></div>
+      <div className="sidebar-foot" title="PoshoDEV · 0.4.0 Alpha"><span>PoshoDEV</span><small>0.4.0 Alpha</small></div>
     </aside>
     <main className="main">
       {isChat && <header className="pagebar">
@@ -301,8 +302,8 @@ export default function App() {
     <footer className="statusbar" aria-label="Application status">
       <div className="status-metrics">
         <div className="metric">
-          <span><AudioLines size={14} /> Context usage</span>
-          <button title="Open Context Inspector" onClick={() => setInspector(true)}>{contextualUsage ? `≈ ${Math.round(contextualUsage.estimated * 100 / contextualUsage.limit)}%` : "Inspect"}</button>
+          <span><AudioLines size={14} /> {contextLabel(page === "Agent")}</span>
+          <button title="Open conversation context inspector" onClick={() => setInspector(true)}>{contextualUsage ? `≈ ${Math.round(contextualUsage.estimated * 100 / contextualUsage.limit)}%` : "Inspect"}</button>
           <div className="metric-detail">
             {contextualUsage && <progress max={contextualUsage.limit} value={contextualUsage.estimated} aria-label="Estimated context usage" />}
             <span>{contextualUsage ? `${contextualUsage.estimated.toLocaleString()} / ${contextualUsage.limit.toLocaleString()} tokens${preview?.id === selected ? " · Preview" : ""}` : `Limit: ${config.context_limit.toLocaleString()} tokens`}</span>
