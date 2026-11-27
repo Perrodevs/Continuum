@@ -290,6 +290,7 @@ impl ProviderManager {
         reported: &mut ReportedUsage,
         termination: &mut Option<String>,
     ) -> Result<(String, ReportedUsage)> {
+        let started = std::time::Instant::now();
         let (mut response, mut decoder) = self.open_stream(config, messages, schema, true).await?;
         let mut output = String::new();
         let mut limited = false;
@@ -306,6 +307,9 @@ impl ProviderManager {
                 match frame {
                     Frame::FinishReason(reason) => *termination = Some(reason),
                     Frame::Text(text) => {
+                        if reported.first_content_ms.is_none() && !text.trim().is_empty() {
+                            reported.first_content_ms = Some(started.elapsed().as_millis() as u64);
+                        }
                         if output.len() + text.len() > 192 * 1024 {
                             return Err("Structured proposal exceeded response size.".into());
                         }
@@ -327,7 +331,10 @@ impl ProviderManager {
                             Ok((output, std::mem::take(reported)))
                         };
                     }
-                    Frame::Usage(usage) => *reported = usage,
+                    Frame::Usage(mut usage) => {
+                        usage.first_content_ms = reported.first_content_ms;
+                        *reported = usage;
+                    }
                     Frame::Signal(StreamSignal::Filtered) => {
                         return Err("Provider filtered the structured response.".into())
                     }
@@ -556,6 +563,7 @@ pub enum StreamSignal {
 
 #[derive(Default)]
 pub struct ReportedUsage {
+    pub first_content_ms: Option<u64>,
     pub input: Option<u64>,
     pub output: Option<u64>,
     pub reasoning: Option<u64>,
@@ -646,6 +654,7 @@ fn decode(format: Format, line: &[u8], frames: &mut Vec<Frame>) -> Result<()> {
     }
     if let Some(usage) = value.get("usage").filter(|v| v.is_object()) {
         frames.push(Frame::Usage(ReportedUsage {
+            first_content_ms: None,
             input: usage["prompt_tokens"].as_u64(),
             output: usage["completion_tokens"].as_u64(),
             reasoning: usage["completion_tokens_details"]["reasoning_tokens"].as_u64(),
@@ -653,6 +662,7 @@ fn decode(format: Format, line: &[u8], frames: &mut Vec<Frame>) -> Result<()> {
     }
     if matches!(format, Format::Ndjson) && value["done"] == true {
         frames.push(Frame::Done(ReportedUsage {
+            first_content_ms: None,
             input: value["prompt_eval_count"].as_u64(),
             output: value["eval_count"].as_u64(),
             reasoning: None,

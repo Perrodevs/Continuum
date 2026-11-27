@@ -1,0 +1,215 @@
+{
+  "version": "genesis-v1.1",
+  "tasks": [
+    {
+      "id": "S01",
+      "category": "surgical",
+      "difficulty": "easy",
+      "language": "javascript",
+      "sha256": "5df7eeb77fa911b29b2b0ac1972ecab8f6242c104103bc8a98ede4b50b38f158"
+    },
+    {
+      "id": "S02",
+      "category": "surgical",
+      "difficulty": "easy",
+      "language": "javascript",
+      "sha256": "dd23ca017680e24de7920a1d4eb9d4728a0ecbc823ad1fb71d65896fef9997f5"
+    },
+    {
+      "id": "S03",
+      "category": "surgical",
+      "difficulty": "easy",
+      "language": "python",
+      "sha256": "b5613dc81926963b1a0564a7b1ce600c6963bba9cf94cd6cf87526c9d43f2a83"
+    },
+    {
+      "id": "S04",
+      "category": "surgical",
+      "difficulty": "medium",
+      "language": "javascript",
+      "sha256": "eb852208c8af650cf24828ff2125bb5222f03e960149384421aaf1aa16869c9f"
+    },
+    {
+      "id": "S05",
+      "category": "surgical",
+      "difficulty": "easy",
+      "language": "python",
+      "sha256": "ccb6ad259433a8da835dae7bc11930d7bf54f4bef951779e05754e691904582a"
+    },
+    {
+      "id": "S06",
+      "category": "surgical",
+      "difficulty": "medium",
+      "language": "javascript",
+      "sha256": "e7fd3b6945060b6d7392db12d658fed19cc3bd1e4622d36a41253fd701aa38bb"
+    },
+    {
+      "id": "S07",
+      "category": "surgical",
+      "difficulty": "medium",
+      "language": "javascript",
+      "sha256": "27956ee1d6aa272a462e7874a1f0bbefb97b9dc8be9df218e85738310c0587cd"
+    },
+    {
+      "id": "S08",
+      "category": "surgical",
+      "difficulty": "easy",
+      "language": "python",
+      "sha256": "504e19bfd61174c94b872cd738b61578ace929ef3e163290eb7ce5879ea480d1"
+    },
+    {
+      "id": "C01",
+      "category": "compiler",
+      "difficulty": "easy",
+      "language": "typescript",
+      "sha256": "891cc7023ed98d7dc1e2ad5dc50c063d16660f83bc0225a6c81c54c53082bf00"
+    },
+    {
+      "id": "C02",
+      "category": "compiler",
+      "difficulty": "easy",
+      "language": "typescript",
+      "sha256": "bf555e2a8d8450c8395626fa52076845db9696de55c76347e6fb53b725db9b67"
+    },
+    {
+      "id": "C03",
+      "category": "compiler",
+      "difficulty": "easy",
+      "language": "typescript",
+      "sha256": "1a22edc64622bf67de6f26ec91a043c9d36e04cb09ec7f5a8d91e0f6986a988a"
+    },
+    {
+      "id": "C04",
+      "category": "compiler",
+      "difficulty": "medium",
+      "language": "typescript",
+      "sha256": "5eff1e5fbee4cf7d495654dd53bf6bf19d0b7af3ab9cb3762f8262ae5495753d"
+    },
+    {
+      "id": "C05",
+      "category": "compiler",
+      "difficulty": "medium",
+      "language": "typescript",
+      "sha256": "120ceffac56edfca22dbc31307018a2d6b933943d6c9909d89d5ae25e90025fa"
+    },
+    {
+      "id": "C06",
+      "category": "compiler",
+      "difficulty": "medium",
+      "language": "typescript",
+      "sha256": "c4743e199b01cfa1f7ef3358dfedfc253464b2915e8a32ac7d0bfae487259baa"
+    },
+    {
+      "id": "B01",
+      "category": "behavior",
+      "difficulty": "medium",
+      "language": "javascript",
+      "sha256": "166298cd8f5c432165ffccba21bd8aaf522016621fe588a3cefa9e93ce27d0fd"
+    },
+    {
+      "id": "B02",
+      "category": "behavior",
+      "difficulty": "medium",
+      "language": "javascript",
+      "sha256": "875c88d220933645d2c244224154efaf5c45a7bff101a99b3367d2665d1cff71"
+    },
+    {
+      "id": "B03",
+      "category": "behavior",
+      "difficulty": "medium",
+      "language": "python",
+      "sha256": "2c7759a96d22a9176eabeb1d5423643710de7a9f26c6bfd7ceafc45f44f16662"
+    },
+    {
+      "id": "B04",
+      "category": "behavior",
+      "difficulty": "medium",
+      "language": "python",
+      "sha256": "8cb400efac5ad8b8e8a5474b55ed7da8d8dc04f8731f7fc41a38fce9a931b54f"
+    },
+    {
+      "id": "B05",
+      "category": "behavior",
+      "difficulty": "hard",
+      "language": "javascript",
+      "sha256": "f16a751778080882819aa607b2865ccae25407f1c807f00fd8fe288cc5650602"
+    },
+    {
+      "id": "B06",
+      "category": "behavior",
+      "difficulty": "hard",
+      "language": "python",
+      "sha256": "5b84f138b98105afebbcced0bfdab0c98d3716335a93e6fe63e98eedc536d11a"
+    },
+    {
+      "id": "T01",
+      "category": "test_generation",
+      "difficulty": "medium",
+      "language": "typescript",
+      "sha256": "774f47c824bd3197f158e13af46e6f3b95915d07232caa2a25ab8b55cf7132e5"
+    },
+    {
+      "id": "T02",
+      "category": "test_generation",
+      "difficulty": "medium",
+      "language": "javascript",
+      "sha256": "30888eb4c63f04157e6f2d247dc080a391473046754d24ebbfe9133ad3b32748"
+    },
+    {
+      "id": "T03",
+      "category": "test_generation",
+      "difficulty": "medium",
+      "language": "typescript",
+      "sha256": "112d36ecfde7d440dc9a58cbcce992b63051023e8780ec383cdb9a9b46cadb32"
+    },
+    {
+      "id": "T04",
+      "category": "test_generation",
+      "difficulty": "medium",
+      "language": "javascript",
+      "sha256": "34b4a6a40d43154f91481c68cf789a2c46e570370848c2efb046d13fed35e098"
+    },
+    {
+      "id": "T05",
+      "category": "test_generation",
+      "difficulty": "medium",
+      "language": "typescript",
+      "sha256": "f82ae464a7e6785e7b145631037b443dd5ae52db79a152c500fd76f1e2edfea1"
+    },
+    {
+      "id": "K01",
+      "category": "held_out",
+      "difficulty": "medium",
+      "language": "javascript",
+      "sha256": "299ecb517c56c14bffe963b94358ab97c152124bdcd49ec2e606c80ef9b5f6c1"
+    },
+    {
+      "id": "K02",
+      "category": "held_out",
+      "difficulty": "medium",
+      "language": "python",
+      "sha256": "5a94e10948044cfe42df3c7b04550b57f38b364968cebb3bdb50112de739590f"
+    },
+    {
+      "id": "K03",
+      "category": "held_out",
+      "difficulty": "medium",
+      "language": "typescript",
+      "sha256": "3144d8738565c4b026cc77a62627189317ed9bf5deb61068c175b3cc3742bcac"
+    },
+    {
+      "id": "K04",
+      "category": "held_out",
+      "difficulty": "medium",
+      "language": "javascript",
+      "sha256": "049d9a1cbb7d3ad0f142c701d608454390e9728e2be56aa74b2c39e177c1384b"
+    },
+    {
+      "id": "K05",
+      "category": "held_out",
+      "difficulty": "medium",
+      "language": "python",
+      "sha256": "b0fe4f6106198b90244599ba7b8ef370e85a32d86e0e764ac17a4d36f8de0a0b"
+    }
+  ]
+}

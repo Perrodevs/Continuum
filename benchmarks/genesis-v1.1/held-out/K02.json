@@ -1,0 +1,46 @@
+{
+  "id": "K02",
+  "category": "held_out",
+  "difficulty": "medium",
+  "language": "python",
+  "objective": "Partition values into even and odd lists in input order, with each item present exactly once. Return a tuple with the even list first.",
+  "source": {
+    "subject.py": {
+      "text": "def split_parity(values):\n    return list(values), []\n",
+      "sha256": "f974a04ebecb8cc4059043d59d05c7867b054666143ba1deab3f7ae0316c243d"
+    }
+  },
+  "target": "subject.py",
+  "acceptance": [
+    "Only the specified subject file may change.",
+    "Both frozen offline checks and every independent assertion must pass."
+  ],
+  "commands": [
+    [
+      "python3",
+      "-I",
+      "-m",
+      "ast",
+      "test_evaluate.py"
+    ],
+    [
+      "python3",
+      "-m",
+      "unittest"
+    ]
+  ],
+  "evaluator": {
+    "test_evaluate.py": {
+      "text": "import unittest\nfrom subject import split_parity\n\nclass Parity(unittest.TestCase):\n    def test_interleaving(self):\n        self.assertEqual(split_parity([1, -4, -3, 0, 4, 1]), ([-4, 0, 4], [1, -3, 1]))\n    def test_empty(self):\n        self.assertEqual(split_parity([]), ([], []))\n",
+      "sha256": "667b589b3397d5d27bce9b7b0e7c3127083caf9ec56cd9f0385fd515f5591313"
+    }
+  },
+  "minimum_tests": 2,
+  "output_tokens": 1024,
+  "max_seconds": 45,
+  "correction_budget": 1,
+  "expected_properties": "Partition values into even and odd lists in input order, with each item present exactly once. Return a tuple with the even list first.",
+  "mutations": [],
+  "line": null,
+  "diagnostic": null
+}

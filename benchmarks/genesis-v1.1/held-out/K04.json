@@ -1,0 +1,45 @@
+{
+  "id": "K04",
+  "category": "held_out",
+  "difficulty": "medium",
+  "language": "javascript",
+  "objective": "Return the intersection of the two arrays in the order of first appearance in the left array. Return each matching value once and use Set membership semantics.",
+  "source": {
+    "subject.mjs": {
+      "text": "export function intersect(left, right) { return right.filter(value => left.includes(value)); }\n",
+      "sha256": "3f294ac996d62f90e7fd8972e42a1f1d69dc2274af2cdc5b0f4d819e251e2c2c"
+    }
+  },
+  "target": "subject.mjs",
+  "acceptance": [
+    "Only the specified subject file may change.",
+    "Both frozen offline checks and every independent assertion must pass."
+  ],
+  "commands": [
+    [
+      "node",
+      "--check",
+      "subject.mjs"
+    ],
+    [
+      "node",
+      "--test",
+      "--test-reporter=tap",
+      "evaluate.mjs"
+    ]
+  ],
+  "evaluator": {
+    "evaluate.mjs": {
+      "text": "import test from \"node:test\";\nimport { deepStrictEqual as equal } from \"node:assert/strict\";\nimport { intersect } from \"./subject.mjs\";\ntest(\"left order and uniqueness\",()=>equal(intersect([3,1,3,2],[2,3,3,1]),[3,1,2]));\ntest(\"identity and numbers\",()=>{const obj={};equal(intersect([NaN,obj,4],[{},obj,NaN]),[NaN,obj])});\n",
+      "sha256": "a67497ea83873f7a4b5afcab0474a1c7e1dd9641ccd74af2aa1ddce139b1b585"
+    }
+  },
+  "minimum_tests": 2,
+  "output_tokens": 1024,
+  "max_seconds": 45,
+  "correction_budget": 1,
+  "expected_properties": "Return the intersection of the two arrays in the order of first appearance in the left array. Return each matching value once and use Set membership semantics.",
+  "mutations": [],
+  "line": null,
+  "diagnostic": null
+}

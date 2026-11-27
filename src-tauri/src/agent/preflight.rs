@@ -261,6 +261,51 @@ pub(super) fn validate(dir: &Dir, target: &str, source: &str) -> Result<()> {
     Ok(())
 }
 
+/// Confirm the indicated TypeScript line owns a complete, parsed statement.
+pub(super) fn diagnostic_statement(source: &str, line: usize) -> bool {
+    let Some(row) = line.checked_sub(1) else {
+        return false;
+    };
+    let Some(text) = source.lines().nth(row) else {
+        return false;
+    };
+    let (start, end) = (text.len() - text.trim_start().len(), text.trim_end().len());
+    if start >= end {
+        return false;
+    }
+    let Ok(mut parser) = parser() else {
+        return false;
+    };
+    let Some(tree) = parser.parse(source, None) else {
+        return false;
+    };
+    let root = tree.root_node();
+    if root.has_error() {
+        return false;
+    }
+    let first = tree_sitter::Point::new(row, start);
+    let last = tree_sitter::Point::new(row, end);
+    let mut node = root.named_descendant_for_point_range(first, last);
+    while let Some(found) = node {
+        if found.start_position() == first
+            && found.end_position() == last
+            && matches!(
+                found.kind(),
+                "return_statement"
+                    | "expression_statement"
+                    | "lexical_declaration"
+                    | "import_statement"
+                    | "type_alias_declaration"
+                    | "export_statement"
+            )
+        {
+            return true;
+        }
+        node = found.parent();
+    }
+    false
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -316,4 +361,12 @@ mod tests {
         }
         validate(&root,"tests/sample.mts","/// <reference path='./node.d.ts' />\nimport {publicName as local} from '../src/module.ts';").unwrap();
     }
+}
+
+#[test]
+fn diagnostic_statement_bounds_valid_typescript_and_rejects_fragments() {
+    let source = "function show() {\n  return wrong(1);\n}\n";
+    assert!(diagnostic_statement(source, 2));
+    assert!(!diagnostic_statement(source, 1));
+    assert!(!diagnostic_statement(source, 3));
 }

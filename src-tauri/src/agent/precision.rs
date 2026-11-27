@@ -64,22 +64,130 @@ pub(super) fn schema(allow_creation: bool) -> Value {
 }
 
 /// A single localized compiler error can use a verbatim, unique line as an anchor.
+#[cfg(test)]
 pub(super) fn diagnostic_anchor(source: &str, line: usize) -> Option<&str> {
     let anchor = source.lines().nth(line.checked_sub(1)?)?;
     (anchor.len() <= 240 && unique(source, anchor).is_ok()).then_some(anchor)
 }
 
-pub(super) fn matches_line(edits: &[Edit], line: &str) -> bool {
-    matches!(edits, [Edit::ReplaceExact {anchor,text}] if anchor==line && text!=line && !text.contains(['\n','\r']) && text.len()<=512)
+/// A compiler receipt identifies one line of a reviewed file, including repeated statements.
+pub(super) struct DiagnosticTarget {
+    path: String,
+    hash: String,
+    line: usize,
+    anchor: String,
+    typescript_source: Option<String>,
 }
 
-pub(super) fn focus_on_line(action: &mut Value, anchor: &str) {
-    let edits = &mut action["properties"]["edits"];
-    edits["maxItems"] = json!(1);
-    edits["items"] = json!({"type":"object","additionalProperties":false,
-        "required":["op","anchor","text"],"properties":{
-            "op":{"type":"string","enum":["replace_exact"]},
-            "anchor":{"type":"string","enum":[anchor]},"text":{"type":"string","maxLength":512}}});
+impl DiagnosticTarget {
+    pub(super) fn reviewed(path: &str, hash: &str, source: &str, line: usize) -> Option<Self> {
+        if digest(source) != hash {
+            return None;
+        }
+        let is_typescript = path
+            .rsplit_once('.')
+            .is_some_and(|(_, ext)| matches!(ext, "ts" | "mts" | "cts"));
+        if is_typescript && !super::preflight::diagnostic_statement(source, line) {
+            return None;
+        }
+        let anchor = source
+            .split_inclusive('\n')
+            .nth(line.checked_sub(1)?)?
+            .replace("\r\n", "\n");
+        if anchor.trim().is_empty() || anchor.len() > 240 || anchor.contains('\r') {
+            return None;
+        }
+        Some(Self {
+            path: path.into(),
+            hash: hash.into(),
+            line,
+            anchor,
+            typescript_source: is_typescript.then(|| source.to_owned()),
+        })
+    }
+
+    pub(super) fn constrain(&self, action: &mut Value) {
+        let edits = &mut action["properties"]["edits"];
+        edits["maxItems"] = json!(1);
+        edits["items"] = json!({"type":"object","additionalProperties":false,
+            "required":["op","text"],"properties":{
+                "op":{"type":"string","enum":["replace_diagnostic"]},"text":{"type":"string","minLength":1,"maxLength":512}}});
+    }
+
+    pub(super) fn bind(&self, raw: &str) -> Result<String> {
+        let trimmed = raw.trim();
+        let json = trimmed
+            .strip_prefix("```json\n")
+            .and_then(|text| text.strip_suffix("\n```"))
+            .unwrap_or(trimmed);
+        let mut plan: Value =
+            serde_json::from_str(json).map_err(|_| "Invalid JSON in the plan response.")?;
+        // Preserve the normal partial-outline behavior when the provider omits the action stage.
+        if plan.get("actions").is_none() {
+            return Ok(json.into());
+        }
+        let one = plan["actions"]
+            .as_array_mut()
+            .filter(|v| v.len() == 1)
+            .ok_or("Precision correction must replace only the single reviewed diagnostic line.")?;
+        let action = &mut one[0];
+        if action["tool"] != "precision_edit"
+            || action["path"] != self.path
+            || action["expected"] != self.hash
+        {
+            return Err(
+                "Precision diagnostic does not match the reviewed path and source hash.".into(),
+            );
+        }
+        let edits = action["edits"]
+            .as_array_mut()
+            .filter(|v| v.len() == 1)
+            .ok_or("Precision correction must replace only the single reviewed diagnostic line.")?;
+        let edit = edits[0]
+            .as_object()
+            .filter(|m| {
+                m.len() == 2 && m.get("op").and_then(Value::as_str) == Some("replace_diagnostic")
+            })
+            .ok_or("Precision diagnostic requires exactly one bounded replacement.")?;
+        let new = edit
+            .get("text")
+            .and_then(Value::as_str)
+            .filter(|text| {
+                !text.trim().is_empty()
+                    && text.trim() != self.anchor.trim()
+                    && !text.contains(['\n', '\r'])
+                    && text.len() <= 512
+            })
+            .ok_or("Precision diagnostic requires a nonempty single-line replacement.")?;
+        let prefix_len = self.anchor.len() - self.anchor.trim_start_matches([' ', '\t']).len();
+        let ending = if self.anchor.ends_with('\n') {
+            "\n"
+        } else {
+            ""
+        };
+        let text = format!(
+            "{}{}{ending}",
+            &self.anchor[..prefix_len],
+            new.trim_start_matches([' ', '\t'])
+        );
+        if let Some(source) = &self.typescript_source {
+            let edit = Edit::ReplaceRange {
+                first: self.line,
+                last: self.line,
+                anchor: self.anchor.clone(),
+                text: text.clone(),
+            };
+            let candidate = render(1, &self.hash, Some(source), &[edit])?;
+            if !super::preflight::diagnostic_statement(&candidate, self.line) {
+                return Err(
+                    "Precision diagnostic must preserve a single parsed TypeScript statement."
+                        .into(),
+                );
+            }
+        }
+        edits[0] = json!({"op":"replace_range","first":self.line,"last":self.line,"anchor":self.anchor,"text":text});
+        Ok(plan.to_string())
+    }
 }
 
 fn unique(source: &str, anchor: &str) -> Result<Range<usize>> {
@@ -268,13 +376,36 @@ mod tests {
     #[test]
     fn localized_repair_binds_unique_source_and_leaves_replacement_to_model() {
         assert!(diagnostic_anchor("foo\nfoo", 2).is_none());
-        let line = diagnostic_anchor("header\nincorrect call\n", 2).unwrap();
+        assert_eq!(
+            diagnostic_anchor("header\nincorrect call\n", 2),
+            Some("incorrect call")
+        );
         let mut action = schema(false);
-        focus_on_line(&mut action, line);
-        let item = &action["properties"]["edits"]["items"]["properties"];
-        assert_eq!(item["op"]["enum"][0], "replace_exact");
-        assert_eq!(item["anchor"]["enum"][0], "incorrect call");
-        assert!(item["text"].get("enum").is_none());
+        let source = "function verify() {\n  incorrect();\n  incorrect();\n}\n";
+        let hash = digest(source);
+        let target = DiagnosticTarget::reviewed("file.mts", &hash, source, 3).unwrap();
+        target.constrain(&mut action);
+        assert_eq!(
+            action["properties"]["edits"]["items"]["properties"]["op"]["enum"][0],
+            "replace_diagnostic"
+        );
+        let raw = json!({"actions":[{"tool":"precision_edit","path":"file.mts","expected":hash,"edits":[{"op":"replace_diagnostic","text":"corrected();"}]}]});
+        let bound: Value = serde_json::from_str(&target.bind(&raw.to_string()).unwrap()).unwrap();
+        let edit: Edit = serde_json::from_value(bound["actions"][0]["edits"][0].clone()).unwrap();
+        assert_eq!(
+            render(1, &hash, Some(source), &[edit]).unwrap(),
+            "function verify() {\n  incorrect();\n  corrected();\n}\n"
+        );
+        assert!(DiagnosticTarget::reviewed("file.mts", &hash, "changed", 3).is_none());
+        let mut multi = raw.clone();
+        multi["actions"][0]["edits"][0]["text"] = json!("corrected(); surprising();");
+        assert!(target.bind(&multi.to_string()).is_err());
+        let mut unsafe_response = raw.clone();
+        unsafe_response["actions"][0]["edits"][0]["anchor"] = json!("untrusted");
+        assert!(target.bind(&unsafe_response.to_string()).is_err());
+        unsafe_response = raw;
+        unsafe_response["actions"][0]["path"] = json!("other.mts");
+        assert!(target.bind(&unsafe_response.to_string()).is_err());
     }
     fn run(s: &str, operations: Value) -> Result<String> {
         render(

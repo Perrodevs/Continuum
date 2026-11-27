@@ -56,7 +56,7 @@ struct AppState {
 
 #[tauri::command]
 fn benchmark_index() -> Result<serde_json::Value> {
-    serde_json::from_str(benchmark::INDEX).map_err(|_| "Invalid benchmark catalog.".into())
+    serde_json::from_str(benchmark::NEXT_INDEX).map_err(|_| "Invalid benchmark catalog.".into())
 }
 
 #[tauri::command]
@@ -1116,6 +1116,30 @@ async fn intelligence_models(
 }
 
 #[tauri::command]
+fn intelligence_evaluation() -> Result<serde_json::Value> {
+    let qualification: serde_json::Value = serde_json::from_str(benchmark::QUALIFICATION)
+        .map_err(|_| "Invalid evaluator qualification summary.")?;
+    let results: serde_json::Value =
+        serde_json::from_str(include_str!("../../benchmarks/intelligence-v062.json"))
+            .map_err(|_| "Invalid local intelligence evidence.")?;
+    let qualified = qualification["tasks"].as_array().map_or(0, |tasks| {
+        tasks
+            .iter()
+            .filter(|row| row["status"] == "qualified")
+            .count()
+    });
+    Ok(
+        serde_json::json!({"qualification":{"suite":"genesis-v1.1","status":qualification["status"],"qualified":qualified,"total":5},
+        "routing":intelligence::routing::rules_evaluation(),"evidence":results}),
+    )
+}
+
+#[tauri::command]
+fn intelligence_route_preview(request: &str) -> intelligence::routing::Recommendation {
+    intelligence::routing::recommend(request)
+}
+
+#[tauri::command]
 fn intelligence_resources() -> intelligence::resources::Sample {
     intelligence::resources::sample()
 }
@@ -1374,6 +1398,8 @@ fn main() {
             benchmark_pause,
             intelligence_models,
             intelligence_resources,
+            intelligence_evaluation,
+            intelligence_route_preview,
             goal_latest,
             goal_create,
             goal_advance,

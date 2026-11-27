@@ -1,0 +1,45 @@
+{
+  "id": "K01",
+  "category": "held_out",
+  "difficulty": "medium",
+  "language": "javascript",
+  "objective": "Return a new list of cumulative balances, with each position including the transaction at that position. Preserve the input and include negative transactions.",
+  "source": {
+    "subject.mjs": {
+      "text": "export function balances(values) { let sum=0; return values.map(value => { const prior=sum; sum+=value; return prior; }); }\n",
+      "sha256": "f51f88b4d9fcfc310b6b3764cb7f1cb2a4f7dd39a73990e132ec362ad9ecb6ba"
+    }
+  },
+  "target": "subject.mjs",
+  "acceptance": [
+    "Only the specified subject file may change.",
+    "Both frozen offline checks and every independent assertion must pass."
+  ],
+  "commands": [
+    [
+      "node",
+      "--check",
+      "subject.mjs"
+    ],
+    [
+      "node",
+      "--test",
+      "--test-reporter=tap",
+      "evaluate.mjs"
+    ]
+  ],
+  "evaluator": {
+    "evaluate.mjs": {
+      "text": "import test from \"node:test\";\nimport { deepStrictEqual as equal } from \"node:assert/strict\";\nimport { balances } from \"./subject.mjs\";\ntest(\"cumulative and immutable\",()=>{const v=[4,-6,3];equal(balances(v),[4,-2,1]);equal(v,[4,-6,3])});\ntest(\"empty and zero\",()=>{equal(balances([]),[]);equal(balances([0]),[0])});\n",
+      "sha256": "ce5d3651cf183ca2864c543cb0206ff060cf5e2ff8e5bf0be33dc2f88bc9aa1c"
+    }
+  },
+  "minimum_tests": 2,
+  "output_tokens": 1024,
+  "max_seconds": 45,
+  "correction_budget": 1,
+  "expected_properties": "Return a new list of cumulative balances, with each position including the transaction at that position. Preserve the input and include negative transactions.",
+  "mutations": [],
+  "line": null,
+  "diagnostic": null
+}

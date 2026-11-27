@@ -155,7 +155,10 @@ impl Metrics {
 use rusqlite::OptionalExtension;
 
 pub const SUITE: &str = "genesis-v1";
+#[cfg(test)]
 pub const INDEX: &str = include_str!("../../benchmarks/genesis-v1/index.json");
+pub const NEXT_INDEX: &str = include_str!("../../benchmarks/genesis-v1.1/index.json");
+pub const QUALIFICATION: &str = include_str!("../../benchmarks/genesis-v1.1/qualification.json");
 const DATABASE: &str = "genesis.sqlite3";
 
 fn connection(root: &Path, write: bool) -> Result<Option<Connection>> {
@@ -210,10 +213,12 @@ pub fn report(root: &Path) -> Result<Vec<Report>> {
             .filter(|v| cells.iter().any(|c| c.variant == *v))
             .map(|v| Metrics::from_cells(v, &cells))
             .collect();
+        let configuration: serde_json::Value = decode(&config)?;
+        let version = configuration["suite"].as_str().unwrap_or(SUITE).to_owned();
         result.push(Report {
             id,
-            suite: SUITE.into(),
-            configuration: decode(&config)?,
+            suite: version,
+            configuration,
             paused,
             cells,
             metrics,

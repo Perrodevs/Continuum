@@ -20,6 +20,33 @@ pub enum Task {
     Summary,
 }
 
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct CapabilityProfile {
+    pub tier: u8,
+    pub minimum_context: usize,
+    pub independent_verification: bool,
+    pub observed_contracts: u32,
+    pub last_inference_ms: Option<u64>,
+}
+
+impl Task {
+    fn profile(self, observed_contracts: u32, last_inference_ms: Option<u64>) -> CapabilityProfile {
+        let (tier, minimum_context, independent_verification) = match self {
+            Self::Tools => (1, 1024, false),
+            Self::Conversation | Self::Planning | Self::Summary => (2, 1024, false),
+            Self::Review => (2, 1024, true),
+            Self::Coding | Self::Debugging | Self::Tests => (3, 2048, true),
+        };
+        CapabilityProfile {
+            tier,
+            minimum_context,
+            independent_verification,
+            observed_contracts,
+            last_inference_ms,
+        }
+    }
+}
+
 #[derive(Clone, Serialize)]
 pub struct Model {
     pub id: String,
@@ -30,6 +57,9 @@ pub struct Model {
     pub loaded_context: Option<usize>,
     pub model_bytes: Option<u64>,
     pub loaded_bytes: Option<u64>,
+    pub format: Option<String>,
+    pub quantization: Option<String>,
+    pub architecture: Option<String>,
     pub tools_advertised: Option<bool>,
     pub accepted_contracts: u32,
     pub last_inference_ms: Option<u64>,
@@ -47,6 +77,15 @@ pub struct Route {
     pub task: Task,
     pub reason: String,
     pub capacity_verified_by_provider: bool,
+    #[serde(default)]
+    pub capability: Option<CapabilityProfile>,
+}
+
+fn public_detail(value: &Value, key: Option<&str>) -> Option<String> {
+    key.map_or(value, |key| &value[key])
+        .as_str()
+        .filter(|s| !s.is_empty() && s.len() <= 80 && !s.chars().any(char::is_control))
+        .map(str::to_owned)
 }
 
 pub(crate) fn parse_inventory(
@@ -112,6 +151,20 @@ pub(crate) fn parse_inventory(
             } else {
                 loaded.and_then(|instance| positive(&instance["size"]))
             },
+            format: public_detail(
+                &item[if studio { "format" } else { "details" }],
+                if studio { None } else { Some("format") },
+            ),
+            quantization: if studio {
+                public_detail(&item["quantization"], Some("name"))
+            } else {
+                public_detail(&item["details"], Some("quantization_level"))
+            },
+            architecture: if studio {
+                public_detail(&item["architecture"], None)
+            } else {
+                public_detail(&item["details"], Some("family"))
+            },
             tools_advertised: if studio {
                 item["capabilities"]["trained_for_tool_use"].as_bool()
             } else {
@@ -165,37 +218,37 @@ pub fn route(
     fallback: Option<&ModelConfig>,
 ) -> Result<Route> {
     local(preferred)?;
+    if task == Task::Tools {
+        return Err("Native tool routing requires a verified model capability. Use the existing scoped tool workflow.".into());
+    }
+    let required = task.profile(0, None);
     let find = |config: &ModelConfig| {
-        inventory.models.iter().find(|entry| {
-            entry.provider == config.provider
-                && entry.loaded
-                && (entry.id == config.model || entry.runtime_id.as_deref() == Some(&config.model))
+        inventory.models.iter().find_map(|entry| {
+            if entry.provider != config.provider
+                || !entry.loaded
+                || (entry.id != config.model && entry.runtime_id.as_deref() != Some(&config.model))
+            {
+                return None;
+            }
+            let context = config
+                .context_limit
+                .min(entry.advertised_context.unwrap_or(usize::MAX))
+                .min(entry.loaded_context.unwrap_or(DEFAULT_CONTEXT));
+            (context >= required.minimum_context).then_some((entry, context))
         })
     };
-    // Automatic fallback is confined to the second, explicitly selected configuration.
-    let (request, found, fallback_used) = if let Some(found) = find(preferred) {
+    let (request, (found, context_limit), fallback_used) = if let Some(found) = find(preferred) {
         (preferred, found, false)
     } else {
-        let fallback = fallback
-            .ok_or("Selected local model is not loaded. Load it in its provider and retry.")?;
+        let fallback = fallback.ok_or("Selected local model is not loaded with sufficient context. Load it in its provider and retry.")?;
         local(fallback)?;
         (
             fallback,
             find(fallback)
-                .ok_or("Neither approved local model is loaded. Load a model and retry.")?,
+                .ok_or("Neither approved loaded model satisfies the context requirement.")?,
             true,
         )
     };
-    if task == Task::Tools {
-        return Err("Native tool routing requires a verified model capability. Use the existing scoped tool workflow.".into());
-    }
-    let context_limit = request
-        .context_limit
-        .min(found.advertised_context.unwrap_or(usize::MAX))
-        .min(found.loaded_context.unwrap_or(DEFAULT_CONTEXT));
-    if context_limit < 1024 {
-        return Err("The provider reports insufficient context for this role.".into());
-    }
     let mut config = request.clone();
     config.context_limit = context_limit;
     config.model = found
@@ -206,8 +259,9 @@ pub fn route(
         config,
         task,
         capacity_verified_by_provider: found.loaded_context.is_some(),
+        capability: Some(task.profile(found.accepted_contracts,found.last_inference_ms)),
         reason: if fallback_used {
-            "Preferred model unavailable. Reused the explicitly approved loaded fallback."
+            "Preferred model unavailable or context is insufficient. Reused the explicitly approved loaded fallback."
         } else {
             "Reused the selected local model. Clamped context to available provider limits."
         }
@@ -252,6 +306,46 @@ mod tests {
         assert!(route(&inventory, Task::Tools, &fallback, None).is_err());
         selected.provider = ProviderKind::OpenAi;
         assert!(route(&inventory, Task::Review, &selected, Some(&fallback)).is_err());
+    }
+
+    #[test]
+    fn complexity_admits_only_an_explicit_loaded_fallback_with_sufficient_context() {
+        let models = parse_inventory(ProviderKind::LmStudio, &json!({"models":[
+            {"type":"llm","key":"short","loaded_instances":[{"id":"short","config":{"context_length":1024}}]},
+            {"type":"llm","key":"long","loaded_instances":[{"id":"long","config":{"context_length":4096}}]}
+        ]}),&Value::Null).unwrap();
+        let inventory = Inventory {
+            models,
+            unavailable: vec![],
+        };
+        let config = |model: &str| ModelConfig {
+            model: model.into(),
+            ..Default::default()
+        };
+        assert!(route(&inventory, Task::Debugging, &config("short"), None).is_err());
+        let allowed = route(
+            &inventory,
+            Task::Debugging,
+            &config("short"),
+            Some(&config("long")),
+        )
+        .unwrap();
+        assert_eq!(allowed.config.model, "long");
+        let profile = allowed.capability.unwrap();
+        assert_eq!((profile.tier, profile.minimum_context), (3, 2048));
+        assert!(profile.independent_verification);
+        assert_eq!(
+            route(
+                &inventory,
+                Task::Planning,
+                &config("short"),
+                Some(&config("long"))
+            )
+            .unwrap()
+            .config
+            .model,
+            "short"
+        );
     }
 
     #[test]

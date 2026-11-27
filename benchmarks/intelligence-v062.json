@@ -1,0 +1,50 @@
+{
+  "status": "partial",
+  "multi_agent_ready": false,
+  "readiness_reason": "Verified gains varied across repeats, and the qualified holdout verified two of five tasks.",
+  "coding": {
+    "model": "Qwen3.5 9B \u00b7 4-bit MLX \u00b7 8192 context",
+    "baseline": [
+      {
+        "variant": "anchored",
+        "tasks": 14,
+        "first": 2,
+        "final": 3
+      },
+      {
+        "variant": "hash_bound",
+        "tasks": 14,
+        "first": 5,
+        "final": 9
+      }
+    ],
+    "repeat": [
+      {
+        "variant": "anchored",
+        "tasks": 14,
+        "first": 2,
+        "final": 2
+      },
+      {
+        "variant": "hash_bound",
+        "tasks": 14,
+        "first": 3,
+        "final": 3
+      }
+    ],
+    "holdout_status": "2/5 verified",
+    "failures": {
+      "invalid_structured_output": 40,
+      "resource_admission_rejection": 1,
+      "incorrect_semantic_fix": 4,
+      "compiler_failure": 1
+    }
+  },
+  "routing_model": {
+    "model": "smollm2:135m",
+    "correct": 4,
+    "total": 20,
+    "valid": 20
+  },
+  "comparison_status": "Specialized model comparison requires authorization"
+}

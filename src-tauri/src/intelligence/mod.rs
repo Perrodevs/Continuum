@@ -1,6 +1,7 @@
 pub mod models;
 pub mod resources;
 mod roles;
+pub mod routing;
 
 use crate::{
     agent_workspace as fs,
@@ -450,6 +451,22 @@ fn role_prompt(
             context.push_str(&data);
         }
     };
+    if let Some(run) = goal.linked_run {
+        let report = crate::verification::report(db, run)?;
+        add(
+            &mut context,
+            &mut budget,
+            "verification",
+            format!(
+                "Linked verification status: {}\n",
+                json!({"run":run,"status":report.status,"mandatory_checks_pass":report.permits_completion(),"diagnostic_locations":report.diagnostic_records().into_iter().filter_map(|record| {
+                    let location=record["location"].clone();
+                    (!location.is_null()).then_some(location)
+                }).take(2).collect::<Vec<_>>()})
+            ),
+            520,
+        );
+    }
     for (source, text) in sources {
         let lines: Vec<_> = text.lines().take(18).collect();
         let joined = lines.join("\n");
@@ -503,19 +520,6 @@ fn role_prompt(
                 400,
             );
         }
-    }
-    if let Some(run) = goal.linked_run {
-        let report = crate::verification::report(db, run)?;
-        add(
-            &mut context,
-            &mut budget,
-            "verification",
-            format!(
-                "Linked verification status: {}\n",
-                json!({"run":run,"status":report.status,"mandatory_checks_pass":report.permits_completion()})
-            ),
-            300,
-        );
     }
     let messages = json!([{"role":"system","content":system},{"role":"user","content":context}]);
     budget.verify(
@@ -617,7 +621,8 @@ async fn infer(
     let queued_ms = run_millis(queue_start);
     let sample = resources::sample();
     resources::admit(&sample, false)?;
-    let inventory = models::inventory(providers).await;
+    let mut inventory = models::inventory(providers).await;
+    observations(db, &mut inventory)?;
     let defaults = &goal.definition.draft.default_model;
     let assignment = goal
         .definition
@@ -667,7 +672,7 @@ async fn infer(
         Err(error) => (Err(error), usage),
     };
     let observations = json!({"inference_ms":run_millis(started),"input_reported":usage.input,
-        "output_reported":usage.output,"reasoning_reported":usage.reasoning,"finish_reason":finish_reason
+        "output_reported":usage.output,"first_content_ms":usage.first_content_ms,"reasoning_reported":usage.reasoning,"finish_reason":finish_reason
         .filter(|reason|matches!(reason.as_str(),"stop"|"length"|"tool_calls"|"content_filter"|"load"))});
     match handoff {
         Ok(handoff) => Ok(Finished {
@@ -985,6 +990,7 @@ mod tests {
             config: goal.definition.draft.default_model.clone(),
             task: role.task(),
             capacity_verified_by_provider: false,
+            capability: None,
             reason: "Synthetic test fixture".into(),
         };
         let mut resources = resources::sample();

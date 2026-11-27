@@ -1,0 +1,55 @@
+{
+  "id": "K03",
+  "category": "held_out",
+  "difficulty": "medium",
+  "language": "typescript",
+  "objective": "Resolve the compiler diagnostic. The exported weeklyLabel function must use the weekly preset, preserve its string return type, and leave the preset definition intact.",
+  "source": {
+    "subject.mts": {
+      "text": "type Preset = \"daily\" | \"weekly\";\nfunction describe(preset: Preset): string { return preset === \"weekly\" ? \"Every week\" : \"Every day\"; }\nexport function weeklyLabel(): string {\n  return describe(\"monthly\");\n}\n",
+      "sha256": "dc8f05403b907c49586963e38b02ab4fab34e368812f3680a1ff662bf7791ee8"
+    },
+    "assertions.d.ts": {
+      "text": "declare module \"node:test\" { export default function test(name: string, run: () => void): void; }\ndeclare module \"node:assert/strict\" { export function deepStrictEqual(left: unknown, right: unknown): void; }\n",
+      "sha256": "95837b202e4e0240d3dc126bc152530b7e13c5b31347c172238bf4af8a4ca2f0"
+    }
+  },
+  "target": "subject.mts",
+  "acceptance": [
+    "Only the specified subject file may change.",
+    "Both frozen offline checks and every independent assertion must pass."
+  ],
+  "commands": [
+    [
+      "tsc",
+      "--noEmit",
+      "--strict",
+      "--target",
+      "es2022",
+      "--module",
+      "nodenext",
+      "--allowImportingTsExtensions",
+      "evaluate.mts"
+    ],
+    [
+      "node",
+      "--test",
+      "--test-reporter=tap",
+      "evaluate.mts"
+    ]
+  ],
+  "evaluator": {
+    "evaluate.mts": {
+      "text": "/// <reference path=\"./assertions.d.ts\" />\nimport test from \"node:test\";\nimport { deepStrictEqual as equal } from \"node:assert/strict\";\nimport { weeklyLabel } from \"./subject.mts\";\ntest(\"actual weekly preset\",()=>equal(weeklyLabel(),\"Every week\"));\n",
+      "sha256": "738bec3a669599f56c0e0a454926c2ee0b2509daf8e296a53085e661470fd91a"
+    }
+  },
+  "minimum_tests": 1,
+  "output_tokens": 1024,
+  "max_seconds": 45,
+  "correction_budget": 1,
+  "expected_properties": "Resolve the compiler diagnostic. The exported weeklyLabel function must use the weekly preset, preserve its string return type, and leave the preset definition intact.",
+  "mutations": [],
+  "line": 4,
+  "diagnostic": "TS2345"
+}

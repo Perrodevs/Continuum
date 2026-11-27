@@ -7,6 +7,7 @@ export type LocalModel = {
   id: string; provider: Provider; loaded: boolean; runtime_id: string | null;
   advertised_context: number | null; loaded_context: number | null; model_bytes: number | null;
   loaded_bytes: number | null; tools_advertised: boolean | null;
+  format?: string | null; quantization?: string | null; architecture?: string | null;
   accepted_contracts: number; last_inference_ms: number | null;
 };
 export type Resources = { physical_bytes: number | null; swap_used_bytes: number | null; pressure: "normal" | "warning" | "critical" | "unknown"; inference_limit: number };
@@ -16,10 +17,11 @@ export type Step = {
   id: number; role: Role; state: string; receipt: string; error: string | null;
   handoff: { summary: string; plan?: string[]; change_proposals?: string[]; verification_steps?: string[]; findings?: string[]; recommendation?: string } | null;
   details: {
-    route: { config: ModelConfig; task: string; reason: string; capacity_verified_by_provider: boolean };
+    route: { config: ModelConfig; task: string; reason: string; capacity_verified_by_provider: boolean; capability?: { tier:number; minimum_context:number; independent_verification:boolean; observed_contracts:number } };
     queue_ms: number;
     context_assembly_us?: number;
     inference_ms?: number;
+    first_content_ms?: number | null;
     context: { window: number; output_reserved: number; estimated_input: number; count_kind: string };
     input_reported?: number; output_reported?: number;
     resources: Resources;

@@ -1,0 +1,52 @@
+{
+  "K01": {
+    "reference": {
+      "text": "export function balances(values) { let sum=0; return values.map(value => (sum += value)); }\n",
+      "sha256": "68e8c3ba7a39f030d2395dd58f9b0aad7455fcb12877357458ee0409684eae39"
+    },
+    "negative": {
+      "text": "export function balances(values) { let sum=0; return values.map(value => (sum += Math.abs(value))); }\n",
+      "sha256": "7e5c645e9f85cfa398e9af66e53831f7f503311265833b7ee3e2eaf81b018720"
+    }
+  },
+  "K02": {
+    "reference": {
+      "text": "def split_parity(values):\n    even, odd = [], []\n    for value in values:\n        (odd if value % 2 else even).append(value)\n    return even, odd\n",
+      "sha256": "8883da1c2fc1be210e362c2acfe8455225c811e3dc6418046756a765d6c97087"
+    },
+    "negative": {
+      "text": "def split_parity(values):\n    return ([v for v in values if v % 2], [v for v in values if not v % 2])\n",
+      "sha256": "8bb9b2cf23e3e6ed1f5df07a1382ded816cbeafa2e4fce886434cc3866669a0a"
+    }
+  },
+  "K03": {
+    "reference": {
+      "text": "type Preset = \"daily\" | \"weekly\";\nfunction describe(preset: Preset): string { return preset === \"weekly\" ? \"Every week\" : \"Every day\"; }\nexport function weeklyLabel(): string {\n  return describe(\"weekly\");\n}\n",
+      "sha256": "212a79da2c19503a38010cfb65c6df6a72014ba4f3eb492617aca612444ea651"
+    },
+    "negative": {
+      "text": "type Preset = \"daily\" | \"weekly\";\nfunction describe(preset: Preset): string { return preset === \"weekly\" ? \"Every week\" : \"Every day\"; }\nexport function weeklyLabel(): string {\n  return describe(\"daily\");\n}\n",
+      "sha256": "fdf905b40b84c806e97270eb9b2d7aaa27e53c53c69ada3521d3a6e21a743b1c"
+    }
+  },
+  "K04": {
+    "reference": {
+      "text": "export function intersect(left, right) { const allowed=new Set(right); return [...new Set(left)].filter(value=>allowed.has(value)); }\n",
+      "sha256": "accc0650db5b66e2d926d771b99d1c86ac64bebb6a643dd929d974c947ffc6c0"
+    },
+    "negative": {
+      "text": "export function intersect(left, right) { const allowed=new Set(right); return left.filter(value=>allowed.has(value)); }\n",
+      "sha256": "2fa3ccc779af0eb4a0deda43dc71061f0f6ffab3cee5c2b4ae720b2e994fb29f"
+    }
+  },
+  "K05": {
+    "reference": {
+      "text": "def normalize_spacing(value):\n    return \" \".join(value.split())\n",
+      "sha256": "b3a9eceff40e59df2c6d348dc6042b757729875d05ec236a4182084538ce04dd"
+    },
+    "negative": {
+      "text": "def normalize_spacing(value):\n    return \" \".join(value.lower().split())\n",
+      "sha256": "aa9b5b27776c7ea46aae38ce4c5cc931080d001d2880ed0fac88af33860f9ce0"
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "id": "K05",
+  "category": "held_out",
+  "difficulty": "medium",
+  "language": "python",
+  "objective": "Normalize a whitespace-delimited sequence by collapsing each run of whitespace to one space and removing whitespace at either edge. Preserve case and punctuation.",
+  "source": {
+    "subject.py": {
+      "text": "def normalize_spacing(value):\n    return value.strip().replace(\"  \", \" \")\n",
+      "sha256": "27ff41a756c5e2751ae7088651fa25f251c37540f38cff6f47d787bac3092cc1"
+    }
+  },
+  "target": "subject.py",
+  "acceptance": [
+    "Only the specified subject file may change.",
+    "Both frozen offline checks and every independent assertion must pass."
+  ],
+  "commands": [
+    [
+      "python3",
+      "-I",
+      "-m",
+      "ast",
+      "test_evaluate.py"
+    ],
+    [
+      "python3",
+      "-m",
+      "unittest"
+    ]
+  ],
+  "evaluator": {
+    "test_evaluate.py": {
+      "text": "import unittest\nfrom subject import normalize_spacing\n\nclass Spacing(unittest.TestCase):\n    def test_tabs_and_lines(self):\n        self.assertEqual(normalize_spacing(\" \\tHi!\\n\\n  There? \\t\"), \"Hi! There?\")\n    def test_empty_and_case(self):\n        self.assertEqual(normalize_spacing(\" \\t\\n \"), \"\")\n        self.assertEqual(normalize_spacing(\"A a\"), \"A a\")\n",
+      "sha256": "dd8c754c9e294138906fdba1caf49fceb13b413151e22f67e36d11096e5adce2"
+    }
+  },
+  "minimum_tests": 2,
+  "output_tokens": 1024,
+  "max_seconds": 45,
+  "correction_budget": 1,
+  "expected_properties": "Normalize a whitespace-delimited sequence by collapsing each run of whitespace to one space and removing whitespace at either edge. Preserve case and punctuation.",
+  "mutations": [],
+  "line": null,
+  "diagnostic": null
+}

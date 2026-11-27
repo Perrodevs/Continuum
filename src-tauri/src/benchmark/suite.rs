@@ -54,16 +54,28 @@ pub struct Mutation {
     pub to_text: String,
 }
 pub fn index() -> Index {
-    serde_json::from_str(INDEX).expect("built-in catalog")
+    catalog(INDEX)
+}
+pub fn catalog(raw: &str) -> Index {
+    serde_json::from_str(raw).expect("built-in catalog")
 }
 pub fn load(entry: &Entry, held_out: bool) -> Result<Task> {
+    load_version(entry, held_out, super::SUITE)
+}
+pub fn load_version(entry: &Entry, held_out: bool, version: &str) -> Result<Task> {
     if (entry.category == "held_out") != held_out {
         return Err("The development and held-out partitions cannot be mixed.".into());
     }
     let partition = if held_out { "held-out" } else { "development" };
+    let directory = match (version, held_out) {
+        ("genesis-v1.1", true) => "genesis-v1.1",
+        ("genesis-v1.1" | super::SUITE, _) => super::SUITE,
+        _ => return Err("Unknown benchmark suite version.".into()),
+    };
     let raw = std::fs::read_to_string(
         Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../benchmarks/genesis-v1")
+            .join("../benchmarks")
+            .join(directory)
             .join(partition)
             .join(format!("{}.json", entry.id)),
     )

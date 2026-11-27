@@ -8,6 +8,10 @@ use crate::{
     intelligence::resources,
 };
 use serde::Deserialize;
+mod qualify {
+    use super::*;
+    include!("qualify.rs");
+}
 use std::path::{Path, PathBuf};
 
 fn bench_files(task: &Task) -> Result<Fixture> {
@@ -639,8 +643,17 @@ async fn live_genesis_benchmark() {
     } else {
         "development"
     };
-    let catalog = suite::index();
-    let frozen = digest(benchmark::INDEX);
+    let next_suite = std::env::var("CONTINUUM_BENCH_SUITE").is_ok_and(|s| s == "genesis-v1.1");
+    let catalog_raw = if next_suite {
+        benchmark::NEXT_INDEX
+    } else {
+        benchmark::INDEX
+    };
+    let catalog = suite::catalog(catalog_raw);
+    let frozen = digest(catalog_raw);
+    if next_suite && held_out.is_some() {
+        qualify::admit_catalog(&catalog).expect("Qualify the replacement holdout before using it.");
+    }
     // A held-out run is registered separately and needs a completed development checkpoint pinned by digest.
     if let Some(lock) = held_out.as_ref() {
         let frozen_reports = benchmark::report(&root).unwrap();
@@ -649,7 +662,8 @@ async fn live_genesis_benchmark() {
                 && r.configuration["model"] == model
                 && r.configuration["model_revision"] == revision
                 && r.configuration["weights_sha256"] == weights
-                && r.configuration["suite_hash"] == frozen
+                && (r.configuration["suite_hash"] == frozen
+                    || (next_suite && r.configuration["suite_hash"] == digest(benchmark::INDEX)))
                 && digest(serde_json::to_vec(r).unwrap()) == *lock
         });
         let dev =
@@ -659,10 +673,9 @@ async fn live_genesis_benchmark() {
                 .tasks
                 .iter()
                 .filter(|e| e.category != "held_out")
-                .all(|e| dev
-                    .cells
-                    .iter()
-                    .any(|c| c.task == e.id && matches!(c.state.as_str(), "verified" | "failed"))),
+                .all(|e| dev.cells.iter().any(|c| c.task == e.id
+                    && c.fixture_hash == e.sha256
+                    && matches!(c.state.as_str(), "verified" | "failed"))),
             "Complete the frozen development panel before evaluating held-out tasks."
         );
         assert!(
@@ -670,9 +683,10 @@ async fn live_genesis_benchmark() {
             "Freeze one candidate strategy for the held-out run."
         );
     }
-    let config = json!({"model":model,"model_revision":revision,"weights_sha256":weights,"provider":"LM Studio","context":8192,"partition":phase,"suite_hash":frozen,
+    let config = json!({"suite":catalog.version,"model":model,"model_revision":revision,"weights_sha256":weights,"provider":"LM Studio","context":8192,"partition":phase,"suite_hash":frozen,
         "runtime":"Alpine 3.24.4 ARM64","hardware":std::env::consts::ARCH,
         "sampling":"LM Studio defaults, reasoning_effort none, JSON schema constrained","held_out_freeze":held_out,
+        "qualification_sha256":(next_suite && held_out.is_some()).then(|| digest(benchmark::QUALIFICATION)),
         "runner_revision":digest(concat!(include_str!("runner.rs"),include_str!("suite.rs")))});
     let store = Store::open(&root, &run, &config).unwrap();
     // Pin the actual loaded context, including when a suspended development worker is resumed.
@@ -689,7 +703,7 @@ async fn live_genesis_benchmark() {
             .iter()
             .find(|t| t.id == key)
             .expect("Unknown task id");
-        let task = suite::load(entry, held_out.is_some()).unwrap();
+        let task = suite::load_version(entry, held_out.is_some(), &catalog.version).unwrap();
         let mut strategies = variants.split(',').collect::<Vec<_>>();
         if position % 2 != 0 && strategies.len() == 2 {
             strategies.reverse();

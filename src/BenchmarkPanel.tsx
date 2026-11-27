@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
+import IntelligenceInspector from "./IntelligenceInspector";
 
 type Entry = { id: string; category: string; difficulty: string; language: string };
 type Catalog = { version: string; tasks: Entry[] };
@@ -80,6 +81,7 @@ export default function BenchmarkPanel() {
   return <section className="benchmark-panel">
     <header><h1>Genesis Benchmark</h1><p>{catalog ? `${catalog.version} · ${catalog.tasks.length} frozen tasks` : "Loading the fixture catalog…"}</p></header>
     {error && <p role="alert">{error}</p>}
+    <IntelligenceInspector />
     <div className="benchmark-counts">
       {[...counts].map(([category, count]) => <span key={category}>{label(category)} <strong>{count}</strong></span>)}
       {heldOut != null && <span>held-out <strong>{heldOut}</strong></span>}

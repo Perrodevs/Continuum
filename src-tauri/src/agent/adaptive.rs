@@ -107,6 +107,12 @@ impl Usage {
 pub(super) fn terminal_stage(error: &str, cancelled: bool) -> &'static str {
     if cancelled {
         "cancelled"
+    } else if error.starts_with("Precision source hash changed") {
+        "target_stale"
+    } else if error.starts_with("Precision diagnostic")
+        || error.starts_with("Precision correction must replace only")
+    {
+        "diagnostic_binding"
     } else if error
         == "The provider reached the output budget before finishing the structured proposal."
     {
@@ -160,6 +166,20 @@ mod tests {
             "infrastructure_failed"
         );
         assert_eq!(terminal_stage(truncated, true), "cancelled");
+        assert_eq!(
+            terminal_stage(
+                "Precision diagnostic requires a nonempty single-line replacement.",
+                false
+            ),
+            "diagnostic_binding"
+        );
+        assert_eq!(
+            terminal_stage(
+                "Precision source hash changed. Inspect the current file.",
+                false
+            ),
+            "target_stale"
+        );
         assert_eq!(
             terminal_stage("Source preflight: unknown module.", false),
             "failed"

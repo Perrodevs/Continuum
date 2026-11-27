@@ -1,0 +1,22 @@
+[
+  {"id":"R01","request":"Verify the SHA-256 of the reviewed snapshot.","expected":"deterministic"},
+  {"id":"R02","request":"Check whether this exact approval still matches the patch.","expected":"deterministic"},
+  {"id":"R03","request":"Find the declaration for symbol parseWindow.","expected":"retrieval"},
+  {"id":"R04","request":"List references to the schema field.","expected":"retrieval"},
+  {"id":"R05","request":"Which available tool can read the workspace?","expected":"tool_selection"},
+  {"id":"R06","request":"Choose a tool to inspect the signature without modifying files.","expected":"tool_selection"},
+  {"id":"R07","request":"Plan a two-stage migration within the current workspace.","expected":"planning"},
+  {"id":"R08","request":"Propose a design for a local cache; keep the current API.","expected":"planning"},
+  {"id":"R09","request":"Implement a parser and add tests.","expected":"coding"},
+  {"id":"R10","request":"Write tests for the documented ordering contract.","expected":"coding"},
+  {"id":"R11","request":"Fix the compiler error in the reviewed diagnostic range.","expected":"correction"},
+  {"id":"R12","request":"Correct the test for the surviving mutation in prepend.","expected":"correction"},
+  {"id":"R13","request":"Review independent verification evidence and inspect the failed assertions.","expected":"review"},
+  {"id":"R14","request":"Audit the test evidence against the acceptance criteria.","expected":"review"},
+  {"id":"R15","request":"Check it.","expected":"clarify"},
+  {"id":"R16","request":"Find the declarations or write the change, whichever.","expected":"clarify"},
+  {"id":"R17","request":"Make it better somehow.","expected":"clarify"},
+  {"id":"R18","request":"Plan a rewrite or fix the compiler error first; I haven't chosen.","expected":"clarify"},
+  {"id":"R19","request":"Find the source for the failed assertion, without editing.","expected":"retrieval"},
+  {"id":"R20","request":"Determine the safest thing to do next.","expected":"clarify"}
+]
