@@ -1029,8 +1029,14 @@ fn agent_verification_review(
     state: State<'_, AppState>,
     run: i64,
     observation: String,
+    survived_mutation: Option<bool>,
 ) -> Result<()> {
-    verification::record_review(&state.db, run, &observation)
+    verification::record_review(
+        &state.db,
+        run,
+        &observation,
+        survived_mutation.unwrap_or(false),
+    )
 }
 
 #[tauri::command]

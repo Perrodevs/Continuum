@@ -32,6 +32,16 @@ impl Budget {
         }
     }
 
+    /// Grow an automatic correction reserve only after measuring the assembled input.
+    pub fn reserve_for_correction(&mut self) {
+        let room = self
+            .window
+            .saturating_sub(self.safety_margin)
+            .saturating_sub(self.estimated_input);
+        let desired = (self.window * 3 / 8).min(3072);
+        self.output_reserved = self.output_reserved.max(desired.min(room));
+    }
+
     pub fn capacity(&self) -> usize {
         input_capacity(self.window, self.output_reserved, self.safety_margin)
     }
@@ -63,6 +73,16 @@ impl Budget {
 mod tests {
     use super::*;
 
+    #[test]
+    fn corrections_grow_only_into_measured_spare_capacity() {
+        for (input, expected) in [(4500, 3072), (5500, 2436), (5888, 2048)] {
+            let mut budget = Budget::new(8192, None);
+            budget.charge("wire", input);
+            budget.reserve_for_correction();
+            assert_eq!(budget.output_reserved, expected);
+            assert!(input <= budget.capacity());
+        }
+    }
     #[test]
     fn planning_keeps_room_for_tools_and_output_across_windows() {
         for window in [4096, 8192, 16384, 32768] {

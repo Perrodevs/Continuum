@@ -444,6 +444,7 @@ async fn stream(
                         text: delta,
                     })?;
                 }
+                Frame::FinishReason(_) => (),
                 Frame::Usage(usage) => output.reported = usage,
                 Frame::Done(usage) => {
                     if usage.input.is_some() || usage.output.is_some() {

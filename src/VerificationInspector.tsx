@@ -5,6 +5,7 @@ export function VerificationInspector({run, busy, perform}: {
   run: AgentRun; busy: boolean; perform: (action: () => Promise<unknown>) => Promise<void>;
 }) {
   const [observation, setObservation] = useState("");
+  const [mutation, setMutation] = useState(false);
   const report = run.verification;
   if (!report?.checks.length) return null;
   const independentlyReviewed = report.checks.some(check => !!check.review);
@@ -30,11 +31,12 @@ export function VerificationInspector({run, busy, perform}: {
     </details>)}
     {report.review_ready && !independentlyReviewed && <form className="stack" onSubmit={event => {
       event.preventDefault();
-      void perform(async () => { await api.agentVerificationReview(run.id, observation); setObservation(""); });
+      void perform(async () => { await api.agentVerificationReview(run.id, observation, mutation); setObservation(""); setMutation(false); });
     }}>
       <label>Independent verification observation
         <textarea value={observation} onChange={event => setObservation(event.target.value)} minLength={12} maxLength={320} required />
       </label>
+      <label className="inline-actions"><input type="checkbox" checked={mutation} onChange={e=>setMutation(e.target.checked)} />A reviewed mutation survived the isolated tests</label>
       <button type="submit" className="button self-start" disabled={busy}>Record independent review</button>
     </form>}
   </details>;

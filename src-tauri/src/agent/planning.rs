@@ -193,6 +193,10 @@ pub fn retrieve(
 
 #[derive(Clone, Default, Deserialize, Serialize)]
 pub struct Details {
+    #[serde(default)]
+    pub(super) dependencies: Vec<super::preflight::Dependency>,
+    pub termination: Option<String>,
+    pub reasoning_reported: Option<u64>,
     pub configured_window: usize,
     pub output_limit: Option<usize>,
     pub native_reads: bool,

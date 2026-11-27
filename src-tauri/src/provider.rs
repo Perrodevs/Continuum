@@ -262,10 +262,12 @@ impl ProviderManager {
         config: &ModelConfig,
         messages: Value,
         schema: Option<Value>,
+        reported: &mut ReportedUsage,
+        termination: &mut Option<String>,
     ) -> Result<(String, ReportedUsage)> {
         let (mut response, mut decoder) = self.open_stream(config, messages, schema, true).await?;
         let mut output = String::new();
-        let mut reported = ReportedUsage::default();
+        let mut limited = false;
         loop {
             let chunk = response
                 .chunk()
@@ -277,6 +279,7 @@ impl ProviderManager {
             };
             for frame in frames {
                 match frame {
+                    Frame::FinishReason(reason) => *termination = Some(reason),
                     Frame::Text(text) => {
                         if output.len() + text.len() > 192 * 1024 {
                             return Err("Structured proposal exceeded response size.".into());
@@ -284,18 +287,25 @@ impl ProviderManager {
                         output.push_str(&text);
                     }
                     Frame::Signal(StreamSignal::Length) => {
-                        return Err("The provider reached the output budget before finishing the structured proposal.".into());
+                        limited = true;
+                        *termination = Some("length".into());
                     }
                     Frame::Done(usage) => {
+                        reported.reasoning = usage.reasoning.or(reported.reasoning);
                         reported.input = usage.input.or(reported.input);
                         reported.output = usage.output.or(reported.output);
-                        return if output.trim().is_empty() {
+                        return if limited {
+                            Err("The provider reached the output budget before finishing the structured proposal.".into())
+                        } else if output.trim().is_empty() {
                             Err("The model returned no structured proposal.".into())
                         } else {
-                            Ok((output, reported))
+                            Ok((output, std::mem::take(reported)))
                         };
                     }
-                    Frame::Usage(usage) => reported = usage,
+                    Frame::Usage(usage) => *reported = usage,
+                    Frame::Signal(StreamSignal::Filtered) => {
+                        return Err("Provider filtered the structured response.".into())
+                    }
                     Frame::Signal(_) => (),
                 }
             }
@@ -493,6 +503,7 @@ pub enum Frame {
     Done(ReportedUsage),
     Usage(ReportedUsage),
     Signal(StreamSignal),
+    FinishReason(String),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -507,6 +518,7 @@ pub enum StreamSignal {
 pub struct ReportedUsage {
     pub input: Option<u64>,
     pub output: Option<u64>,
+    pub reasoning: Option<u64>,
 }
 
 impl Decoder {
@@ -579,6 +591,11 @@ fn decode(format: Format, line: &[u8], frames: &mut Vec<Frame>) -> Result<()> {
     {
         frames.push(Frame::Signal(StreamSignal::Tools));
     }
+    if let Some(reason @ ("stop" | "tool_calls" | "function_call" | "content_filter")) =
+        reason.as_str()
+    {
+        frames.push(Frame::FinishReason(reason.to_owned()));
+    }
     match reason.as_str() {
         Some("length") => frames.push(Frame::Signal(StreamSignal::Length)),
         Some("content_filter") => frames.push(Frame::Signal(StreamSignal::Filtered)),
@@ -591,12 +608,14 @@ fn decode(format: Format, line: &[u8], frames: &mut Vec<Frame>) -> Result<()> {
         frames.push(Frame::Usage(ReportedUsage {
             input: usage["prompt_tokens"].as_u64(),
             output: usage["completion_tokens"].as_u64(),
+            reasoning: usage["completion_tokens_details"]["reasoning_tokens"].as_u64(),
         }));
     }
     if matches!(format, Format::Ndjson) && value["done"] == true {
         frames.push(Frame::Done(ReportedUsage {
             input: value["prompt_eval_count"].as_u64(),
             output: value["eval_count"].as_u64(),
+            reasoning: None,
         }));
     }
     Ok(())
@@ -664,6 +683,21 @@ data: [DONE]
                 Frame::Done(_)
             ]
         ));
+    }
+
+    #[test]
+    fn length_and_followup_usage_are_independent_frames() {
+        let mut decoder = Decoder {
+            format: Format::Sse,
+            pending: vec![],
+        };
+        let frames=decoder.push(br#"data: {"choices":[{"finish_reason":"length","delta":{}}]}
+data: {"choices":[],"usage":{"prompt_tokens":204,"completion_tokens":512,"completion_tokens_details":{"reasoning_tokens":398}}}
+data: [DONE]
+"#).unwrap();
+        assert!(
+            matches!(&frames[..],[Frame::Signal(StreamSignal::Length),Frame::Usage(u),Frame::Done(_)] if u.input==Some(204) && u.output==Some(512) && u.reasoning==Some(398))
+        );
     }
 
     #[test]

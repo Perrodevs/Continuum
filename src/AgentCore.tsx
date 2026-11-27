@@ -249,7 +249,9 @@ function PlanningAttempts({run, read}: {run:AgentRun; read?:(source:SourceRef)=>
           <progress max={budget.window} value={allocatedPlanTokens(budget)} aria-label="Allocated Agent Plan context" />
           <span>Output reserve {budget.output_reserved.toLocaleString()} · Safety margin {budget.safety_margin.toLocaleString()}</span>
           <span>Count method {budget.count_kind.replaceAll("_", " ")}</span>
-          <span>Provider usage {details.input_reported ?? "unavailable"} in · {details.output_reported ?? "unavailable"} out</span>
+          {details.dependencies?.map(d=><span key={d.path}>Offline declarations · {d.path} · {d.modules.join(", ")} · {d.estimated_tokens} estimated tokens · {d.sha256}</span>)}
+          {details.termination && <span>Provider finish reason · {details.termination}</span>}
+          <span>Provider usage {details.input_reported ?? "unavailable"} in · {details.output_reported ?? "unavailable"} out · reasoning {details.reasoning_reported ?? "unreported"}</span>
           <dl>{Object.entries(budget.categories).map(([category, count]) => <div key={category}><dt>{category.replaceAll("_", " ")}</dt><dd>{count.toLocaleString()}</dd></div>)}</dl>
         </div>}
         {!!details.sources.length && <div className="stack"><strong>Retrieved source</strong>{details.sources.map(source =>

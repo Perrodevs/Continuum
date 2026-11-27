@@ -63,6 +63,25 @@ pub(super) fn schema(allow_creation: bool) -> Value {
         "path":{"type":"string"},"expected":{"type":"string"},"edits":{"type":"array","minItems":1,"maxItems":12,"items":{"anyOf":choices}},"reason":{"type":"string"}}})
 }
 
+/// A single localized compiler error can use a verbatim, unique line as an anchor.
+pub(super) fn diagnostic_anchor(source: &str, line: usize) -> Option<&str> {
+    let anchor = source.lines().nth(line.checked_sub(1)?)?;
+    (anchor.len() <= 240 && unique(source, anchor).is_ok()).then_some(anchor)
+}
+
+pub(super) fn matches_line(edits: &[Edit], line: &str) -> bool {
+    matches!(edits, [Edit::ReplaceExact {anchor,text}] if anchor==line && text!=line && !text.contains(['\n','\r']) && text.len()<=512)
+}
+
+pub(super) fn focus_on_line(action: &mut Value, anchor: &str) {
+    let edits = &mut action["properties"]["edits"];
+    edits["maxItems"] = json!(1);
+    edits["items"] = json!({"type":"object","additionalProperties":false,
+        "required":["op","anchor","text"],"properties":{
+            "op":{"type":"string","enum":["replace_exact"]},
+            "anchor":{"type":"string","enum":[anchor]},"text":{"type":"string","maxLength":512}}});
+}
+
 fn unique(source: &str, anchor: &str) -> Result<Range<usize>> {
     let start = source
         .find(anchor)
@@ -246,6 +265,17 @@ impl Repair {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn localized_repair_binds_unique_source_and_leaves_replacement_to_model() {
+        assert!(diagnostic_anchor("foo\nfoo", 2).is_none());
+        let line = diagnostic_anchor("header\nincorrect call\n", 2).unwrap();
+        let mut action = schema(false);
+        focus_on_line(&mut action, line);
+        let item = &action["properties"]["edits"]["items"]["properties"];
+        assert_eq!(item["op"]["enum"][0], "replace_exact");
+        assert_eq!(item["anchor"]["enum"][0], "incorrect call");
+        assert!(item["text"].get("enum").is_none());
+    }
     fn run(s: &str, operations: Value) -> Result<String> {
         render(
             1,

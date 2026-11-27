@@ -85,6 +85,78 @@ fn named_imports<'a>(n: Node<'a>, source: &'a str, names: &mut Vec<&'a str>) {
     }
 }
 
+/// Discover bounded, local ambient Node declarations without evaluating TypeScript.
+#[derive(serde::Serialize, serde::Deserialize, Clone)]
+pub(super) struct Dependency {
+    pub path: String,
+    pub sha256: String,
+    pub modules: Vec<String>,
+    #[serde(default)]
+    pub estimated_tokens: usize,
+}
+
+fn ambient_modules(source: &str) -> Option<Vec<String>> {
+    let tree = parser().ok()?.parse(source, None)?;
+    let root = tree.root_node();
+    if root.has_error() {
+        return None;
+    }
+    let mut top = root.walk();
+    if root
+        .named_children(&mut top)
+        .any(|n| matches!(n.kind(), "import_statement" | "export_statement"))
+    {
+        return None; // External module declarations may be augmentations.
+    }
+    let mut modules = Vec::new();
+    let mut cursor = root.walk();
+    for decl in root
+        .named_children(&mut cursor)
+        .filter(|n| n.kind() == "ambient_declaration")
+    {
+        let Some(module) = decl.named_child(0) else {
+            continue;
+        };
+        let Some(name) = module.child_by_field_name("name") else {
+            continue;
+        };
+        let literal = source[name.byte_range()].trim_matches(['\'', '"']);
+        if name.kind() == "string" && literal.starts_with("node:") && literal.len() <= 100 {
+            modules.push(literal.to_owned());
+        }
+    }
+    modules.sort();
+    modules.dedup();
+    Some(modules)
+}
+
+pub(super) fn dependencies(
+    dir: &Dir,
+    entries: &[fs::Entry],
+    objective: &str,
+) -> Result<Vec<Dependency>> {
+    let mut files: Vec<_> = entries
+        .iter()
+        .filter(|e| !e.directory && e.path.ends_with(".d.ts") && e.bytes <= 16_384)
+        .collect();
+    files.sort_by_key(|e| !objective.contains(&e.path));
+    let mut dependencies = Vec::new();
+    for entry in files.into_iter().take(8) {
+        let Ok(Some(text)) = fs::text(dir, &entry.path) else {
+            continue;
+        };
+        if let Some(modules) = ambient_modules(&text).filter(|m| !m.is_empty() && m.len() <= 16) {
+            dependencies.push(Dependency {
+                path: entry.path.clone(),
+                sha256: crate::integrity::digest(&text),
+                modules,
+                estimated_tokens: 0,
+            });
+        }
+    }
+    Ok(dependencies)
+}
+
 pub(super) fn validate(dir: &Dir, target: &str, source: &str) -> Result<()> {
     let tree = parser()?
         .parse(source, None)
@@ -92,9 +164,14 @@ pub(super) fn validate(dir: &Dir, target: &str, source: &str) -> Result<()> {
     let root = tree.root_node();
     let mut c = root.walk();
     let mut references = 0;
+    let mut node_imports = std::collections::BTreeSet::new();
+    let mut linked = std::collections::BTreeSet::new();
+    let mut prologue = true;
+    let mut indirect = false;
     for n in root.named_children(&mut c) {
         let raw = &source[n.byte_range()];
         let reference = n.kind() == "comment";
+        prologue &= reference;
         let spec = if reference {
             let Some(t) = raw
                 .strip_prefix("///")
@@ -126,6 +203,7 @@ pub(super) fn validate(dir: &Dir, target: &str, source: &str) -> Result<()> {
         }
         if !reference && !spec.starts_with("./") && !spec.starts_with("../") {
             if spec.starts_with("node:") {
+                node_imports.insert(spec);
                 continue;
             }
             return Err(format!("Source preflight at line {}: bare module {spec:?} is outside the fixed offline Node profile. Inspect the module relative to the proposed file.",n.start_position().row+1));
@@ -150,6 +228,17 @@ pub(super) fn validate(dir: &Dir, target: &str, source: &str) -> Result<()> {
             named_imports(n, source, &mut names);
         }
         let dep=fs::text(dir,&resolved).ok().flatten().ok_or_else(||format!("Source preflight at line {}: reference {spec:?} cannot be read relative to {target:?}. Inspect the original directory and filename.",n.start_position().row+1))?;
+        // Defer transitive or augmented declarations to the actual compiler.
+        if (!reference || prologue)
+            && (dep.contains("<reference") || dep.contains(" from ") || dep.contains("import "))
+        {
+            indirect = true;
+        }
+        if prologue || !reference {
+            if let Some(modules) = ambient_modules(&dep) {
+                linked.extend(modules);
+            }
+        }
         if names.len() > 24 {
             return Err("Source preflight: too many named imports in one clause.".into());
         }
@@ -158,6 +247,16 @@ pub(super) fn validate(dir: &Dir, target: &str, source: &str) -> Result<()> {
                 return Err(format!("Source preflight at line {}: {name:?} is not directly exported by {resolved:?}. Inspect its public declarations.",n.start_position().row+1));
             }
         }
+    }
+    if let Some(name) = node_imports
+        .into_iter()
+        .find(|name| !indirect && !linked.contains(*name))
+    {
+        let deps = dependencies(dir, &fs::index(dir)?, target)?;
+        if let Some(dep) = deps.iter().find(|d| d.modules.iter().any(|m| m == name)) {
+            return Err(format!("Source preflight: offline strict single-file profile requires a leading path reference to the local ambient declaration for {name:?}. Inspect {:?} relative to {target:?} and include it in the reviewed snapshot.",dep.path));
+        }
+        return Err(format!("Source preflight: no linked local declaration was found for {name:?} in the offline single-file profile. Inspect the workspace declaration inputs before proposing the test."));
     }
     Ok(())
 }
@@ -183,8 +282,30 @@ mod tests {
             "const privateName = 1; export function publicName() {}",
         )
         .unwrap();
+        assert!(
+            validate(&root, "tests/sample.mts", "import test from 'node:test';")
+                .unwrap_err()
+                .contains("no linked local declaration")
+        );
         root.write("tests/node.d.ts", "declare module 'node:test' {}")
             .unwrap();
+        assert!(
+            validate(&root, "tests/sample.mts", "import test from 'node:test';")
+                .unwrap_err()
+                .contains("node.d.ts")
+        );
+        assert!(validate(
+            &root,
+            "tests/sample.mts",
+            "import test from 'node:test';\n/// <reference path='./node.d.ts' />"
+        )
+        .is_err());
+        validate(
+            &root,
+            "tests/sample.mts",
+            "/// <reference path='./node.d.ts' />\nimport test from 'node:test';",
+        )
+        .unwrap();
         for code in [
             "/// <reference path='tests/node.d.ts' />",
             "import {publicName} from 'src/module';",

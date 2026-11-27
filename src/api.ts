@@ -58,7 +58,7 @@ export type SourceRef = {path:string; start_line:number; end_line:number; sha256
 type PlanBudget = {window:number; output_reserved:number; safety_margin:number; estimated_input:number; count_kind:string; categories:Record<string,number>};
 export type PlanningAttempt = {
   number:number; request_id:string; stage:string; duration_ms:number|null; error:string|null;
-  details:{requirements?:{files:string[];commands:RuntimeCommand[]}; outline?:{summary:string;steps:{title:string;criteria:string}[]}; configured_window:number; native_reads:boolean;
+  details:{termination?:string|null;reasoning_reported?:number|null;dependencies?:{path:string;sha256:string;modules:string[];estimated_tokens:number}[];requirements?:{files:string[];commands:RuntimeCommand[]}; outline?:{summary:string;steps:{title:string;criteria:string}[]}; configured_window:number; native_reads:boolean;
     budget:PlanBudget|null; inspection_budget:PlanBudget|null;
     sources:SourceRef[]; memory_refs:[number,string][]; tool_results:{tool:string;bytes:number;included:boolean}[];
     stale_sources:number; reused_sources:number; input_reported:number|null; output_reported:number|null;
@@ -112,7 +112,7 @@ export const api = {
   agentGroupApply: (id: number, digest: string) => invoke("agent_group_apply", {id, digest}),
   agentGroupInspect: (id: number, acknowledge: boolean) => invoke<GroupObservation[]>("agent_group_inspect", {id, acknowledge}),
   agentTaskCreate: (run: number, draft: AgentTaskDraft) => invoke<number>("agent_task_create", {run, draft}),
-  agentVerificationReview: (run: number, observation: string) => invoke("agent_verification_review", {run, observation}),
+  agentVerificationReview: (run: number, observation: string, survivedMutation = false) => invoke("agent_verification_review", {run, observation, survivedMutation}),
   agentTaskVerify: (id: number) => invoke("agent_task_verify", {id}),
   agentRegistry: ()=>invoke<unknown>("agent_registry"),
   agentRead: (session:number,name:string,args:Record<string,string|number>)=>invoke<unknown>("agent_read_tool",{session,name,args}),

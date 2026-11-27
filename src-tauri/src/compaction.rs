@@ -245,7 +245,7 @@ fn agent_state(db: &Connection, session: i64) -> Result<Option<serde_json::Value
     let value = db.query_row("SELECT json_object(
         'run',r.id,'objective',r.objective,'stage',r.state,'checkpoint',r.checkpoint_id,'error',r.error,
         'permissions',json_object('read',p.read_enabled,'write',p.agent_write),
-        'requirements',json_extract(a.details,'$.requirements'),'sources',json_extract(a.details,'$.sources'),
+        'dependencies',json_extract(a.details,'$.dependencies'),'budget',json_extract(a.details,'$.budget'),'finish_reason',json_extract(a.details,'$.termination'),'requirements',json_extract(a.details,'$.requirements'),'sources',json_extract(a.details,'$.sources'),
         'tasks',json((SELECT json_group_array(json_object('id',id,'title',title,'criterion',criterion,'verified',verified_at IS NOT NULL,
                     'journal',evidence_journal_id)) FROM (SELECT * FROM agent_tasks WHERE run_id=r.id ORDER BY id LIMIT 32))),
         'precision_batches',coalesce(json_array_length(r.plan_json,'$.precision_edits'),0),

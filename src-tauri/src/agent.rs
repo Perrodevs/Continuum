@@ -814,6 +814,7 @@ async fn generate_plan(
     if config.context_limit < 1024 {
         return Err("Model context is too small for Agent Plan.".into());
     }
+    let auto_correction_output = verification_correction && config.output_limit.is_none();
     let counter = providers.tokenizers.checked(
         config,
         metadata.as_ref().and_then(|model| model.vocabulary_size),
@@ -828,11 +829,39 @@ async fn generate_plan(
     } else {
         None
     };
+    let mut anchor = None;
+    if let (Some(hash), Some(path)) = (&reviewed_hash, required.files.first()) {
+        let conn = db.lock()?;
+        if let Some(base) = crate::verification::correction_base(&conn, objective.previous_run)? {
+            let report = crate::verification::report(&conn, base)?;
+            let diagnostics = report.diagnostic_records();
+            if let [record] = diagnostics.as_slice() {
+                let loc = &record["location"];
+                if loc["file"].as_str() == Some(path) && loc["sha256"].as_str() == Some(hash) {
+                    let access = fs::access(&conn, workspace)?;
+                    if let Some(source) =
+                        fs::text(&access.dir, path)?.filter(|s| digest(s) == *hash)
+                    {
+                        anchor = loc["line"]
+                            .as_u64()
+                            .and_then(|n| precision::diagnostic_anchor(&source, n as usize))
+                            .map(str::to_owned);
+                    }
+                }
+            }
+        }
+    }
     let stage_schema = |saved| {
         let mut schema = review_schema(&required, saved, verification_correction);
         if let Some(hash) = &reviewed_hash {
             schema["properties"]["actions"]["items"]["anyOf"][0]["properties"]["expected"]
                 ["enum"] = json!([hash]);
+        }
+        if let Some(line) = &anchor {
+            precision::focus_on_line(
+                &mut schema["properties"]["actions"]["items"]["anyOf"][0],
+                line,
+            );
         }
         schema
     };
@@ -905,6 +934,8 @@ async fn generate_plan(
         } else {
             0
         };
+        details.reasoning_reported = None;
+        details.termination = None;
         details.input_reported = None;
         details.output_reported = None;
         let attempt_schema = repair
@@ -936,6 +967,10 @@ async fn generate_plan(
             0
         };
         budget.verify(&counter, &history.to_string(), active_schema_cost)?;
+        if auto_correction_output {
+            budget.reserve_for_correction();
+            config.output_limit = Some(budget.output_reserved);
+        }
         details.budget = Some(budget);
         {
             let conn = db.lock()?;
@@ -949,12 +984,20 @@ async fn generate_plan(
             details.provider_requests += 1;
             planning::update(&conn, run, number, "plan_generation", &details)?;
         }
+        let mut stream_usage = crate::provider::ReportedUsage::default();
         let result = match providers
-            .structured(config, history, constrained.then_some(attempt_schema))
+            .structured(
+                config,
+                history,
+                constrained.then_some(attempt_schema),
+                &mut stream_usage,
+                &mut details.termination,
+            )
             .await
         {
             Ok((raw, usage)) => {
                 details.input_reported = usage.input;
+                details.reasoning_reported = usage.reasoning;
                 details.output_reported = usage.output;
                 let fingerprint = digest(raw.trim());
                 if rejected_hash.as_ref() == Some(&fingerprint) {
@@ -988,13 +1031,25 @@ async fn generate_plan(
                     planning::update(&conn, run, number, "plan_validation", &details)?;
                 }
                 decoded.and_then(|draft| {
-                    validate_plan_sources(db, workspace, &details.sources)?;
+                    if let Some(line)=anchor.as_deref() {
+                        match draft.actions.as_slice() {
+                            [Action::PrecisionEdit {edits,..}] if precision::matches_line(edits,line) => (),
+                            _ => return Err("Precision correction must replace only the single reviewed diagnostic line.".into())
+                        }
+                    }
+                    validate_plan_sources(db, workspace, &details)?;
                     let encoded =
                         serde_json::to_string(&draft).map_err(|_| "Cannot encode plan.")?;
                     commit_plan(db, run, operation, &encoded)
                 })
             }
-            Err(error) => Err(error),
+            Err(error) => {
+                details.input_reported = stream_usage.input;
+                details.reasoning_reported = stream_usage.reasoning;
+                details.output_reported = stream_usage.output;
+                planning::update(&*db.lock()?, run, number, "generation_ended", &details)?;
+                Err(error)
+            }
         };
         match result {
             Ok(()) => return Ok(()),
@@ -1021,24 +1076,20 @@ async fn generate_plan(
     unreachable!("bounded planning loop returns on its final attempt")
 }
 
-fn validate_plan_sources(
-    db: &Database,
-    workspace: i64,
-    sources: &[planning::SourceRef],
-) -> Result<()> {
+fn validate_plan_sources(db: &Database, workspace: i64, details: &planning::Details) -> Result<()> {
     let conn = db.lock()?;
     let access = fs::access(&conn, workspace)?;
     let mut checked = HashSet::new();
-    for source in sources {
-        if !checked.insert((&source.path, &source.sha256)) {
+    let inputs = details
+        .sources
+        .iter()
+        .map(|s| (&s.path, &s.sha256))
+        .chain(details.dependencies.iter().map(|d| (&d.path, &d.sha256)));
+    for (path, hash) in inputs {
+        if !checked.insert((path, hash)) {
             continue;
         }
-        if fs::text(&access.dir, &source.path)?
-            .as_deref()
-            .map(digest)
-            .as_ref()
-            != Some(&source.sha256)
-        {
+        if fs::text(&access.dir, path)?.as_deref().map(digest).as_ref() != Some(hash) {
             return Err("A source file changed during planning. Review the workspace and prepare a fresh plan.".into());
         }
     }
@@ -1339,11 +1390,25 @@ fn prompt(
     } else {
         Vec::new()
     };
-    let index = if previous.is_empty() {
+    let strict = details.requirements.as_ref().is_some_and(|r| {
+        r.commands
+            .iter()
+            .any(|c| c.executable == "tsc" && c.args.iter().any(|a| a == "nodenext"))
+    });
+    let index = if previous.is_empty() || strict {
         fs::index(&access.dir)?
     } else {
         Vec::new()
     };
+    if strict {
+        for mut dep in preflight::dependencies(&access.dir, &index, &objective.text)? {
+            let evidence = format!("\nOffline NodeNext uses an explicit entry file. Link the local ambient declaration using a leading triple-slash path relative to the test, and select the declaration in the snapshot. Observed dependency: {}",json!(dep));
+            dep.estimated_tokens = counter.count(&evidence);
+            if add(budget, &mut context, "offline_declarations", evidence, 420) {
+                details.dependencies.push(dep);
+            }
+        }
+    }
     let (sources, stale) = planning::retrieve(&access.dir, &objective.text, &index, &previous)?;
     details.stale_sources = stale;
     for mut part in sources {
@@ -1397,7 +1462,11 @@ fn prompt(
                 &mut context,
                 "source",
                 format!("\nUntrusted source excerpt: {}", json!(part)),
-                2800,
+                if objective.previous_run.is_some() {
+                    1700
+                } else {
+                    2800
+                },
             ) {
                 if previous.iter().any(|prior| {
                     prior.path == part.source.path && prior.sha256 == part.source.sha256
@@ -3843,7 +3912,8 @@ test("healthy report and absent report", () => {
                 assert!(crate::verification::record_review(
                     &f.db,
                     run.id,
-                    "Independent reviewer saw passing runtime tests."
+                    "Independent reviewer saw passing runtime tests.",
+                    false,
                 )
                 .is_err());
                 control(&f.db, run.id, "cancel").unwrap();
@@ -3894,10 +3964,32 @@ test("healthy report and absent report", () => {
                 }
                 control(&f.db, retry, "cancel").unwrap();
             } else {
+                let backup =
+                    crate::db::backup(&f.db, &f.folder.path().join("mutation-review")).unwrap();
+                let fork = Database::open(&backup).unwrap();
+                crate::verification::record_review(
+                    &fork,
+                    run.id,
+                    "Synthetic reviewer: order reversal passed the isolated suite.",
+                    true,
+                )
+                .unwrap();
+                let conn = fork.lock().unwrap();
+                let failed = crate::verification::report(&conn, run.id).unwrap();
+                assert_eq!(failed.status, "correction_required");
+                assert!(json!(failed.correction_context())
+                    .to_string()
+                    .contains("order reversal"));
+                assert_eq!(
+                    crate::verification::correction_base(&conn, Some(run.id)).unwrap(),
+                    Some(run.id)
+                );
+                drop(conn);
                 crate::verification::record_review(
                     &f.db,
                     run.id,
                     "Independently reviewed the signature and expected outputs.",
+                    false,
                 )
                 .unwrap();
                 let reopened = Database::open(&f.path).unwrap();
@@ -3916,6 +4008,115 @@ test("healthy report and absent report", () => {
                     wanted
                 );
             }
+        }
+    }
+
+    /// Supervised mutation laboratory. All source writes go to disposable workspaces.
+    /// Optional test bytes require an explicitly reviewed SHA-256 and an unchanged target.
+    #[test]
+    #[ignore = "requires verified offline Node runtime and exact snapshot approvals"]
+    fn integrated_runtime_mutation_review() {
+        use crate::execution::{runtime, sandbox};
+        let assets = std::path::PathBuf::from(std::env::var_os("CONTINUUM_RUNTIME_DATA").unwrap());
+        let source = include_str!("../../src/runtimeView.ts");
+        let provided = std::env::var_os("CONTINUUM_REVIEWED_TEST");
+        let test = match provided {
+            Some(path) => {
+                let text = std::fs::read_to_string(path).unwrap();
+                assert_eq!(digest(&text),std::env::var("CONTINUUM_REVIEWED_TEST_SHA256").unwrap());
+                text
+            }
+            None => "import test from 'node:test'; import {strict as assert} from 'node:assert'; import {terminalLabel} from '../src/runtimeView.ts'; test('offline fallback',()=>assert.equal(terminalLabel([],false),'Setup required'));".into()
+        };
+        let mut count = None;
+        for (kind, variant) in [
+            ("control", source.to_owned()),
+            (
+                "fallback",
+                source.replace("\"Setup required\"", "\"Mutation fallback\""),
+            ),
+            (
+                "ordering",
+                source.replace(
+                    "states.find(canCancelCommand)",
+                    "states.slice().reverse().find(canCancelCommand)",
+                ),
+            ),
+        ] {
+            let f = fixture();
+            std::fs::create_dir(f.project.join("src")).unwrap();
+            std::fs::create_dir(f.project.join("tests")).unwrap();
+            std::fs::write(f.project.join("src/runtimeView.ts"), &variant).unwrap();
+            std::fs::write(f.project.join("tests/terminal.test.mts"), &test).unwrap();
+            assert_eq!(source == variant, kind == "control");
+            let run = synthetic_plan(
+                &f,
+                json!([{"tool":"propose_command","executable":"node","args":["--test","--test-reporter=tap","tests/terminal.test.mts"],"working_directory":".","reason":"Review isolated mutation"}]),
+            );
+            enable_act(&f, run.id);
+            let proposal = &run.proposals[0];
+            let paths = vec![
+                "src/runtimeView.ts".to_owned(),
+                "tests/terminal.test.mts".to_owned(),
+            ];
+            let reviewed =
+                command_inputs(&f.db, proposal.id, &proposal.digest, paths.clone()).unwrap();
+            let sandbox = sandbox::Manager::default();
+            let snap = sandbox
+                .prepare(
+                    &f.db,
+                    sandbox::Request {
+                        proposal: proposal.id,
+                        proposal_digest: proposal.digest.clone(),
+                        reviewed_fingerprint: reviewed.fingerprint,
+                        paths,
+                    },
+                )
+                .unwrap();
+            let preview = runtime::preview(&f.db, &sandbox, &snap.id, Some(1)).unwrap();
+            let id = runtime::approve(
+                &f.db,
+                &sandbox,
+                &assets,
+                &snap.id,
+                &preview.binding,
+                Some(1),
+            )
+            .unwrap();
+            runtime::Manager::default()
+                .start(&f.db, &sandbox, &assets, &id)
+                .unwrap();
+            let record = serde_json::to_value(runtime::history(&f.db, f.session).unwrap()).unwrap()
+                [0]
+            .clone();
+            assert_eq!(record["cleanup"], "verified");
+            let tap = record["stdout"].as_str().unwrap();
+            let number = tap
+                .lines()
+                .find_map(|l| {
+                    l.strip_prefix("# tests ")
+                        .and_then(|n| n.parse::<u32>().ok())
+                })
+                .unwrap();
+            assert!(number > 0);
+            if let Some(original) = count {
+                assert_eq!(number, original)
+            } else {
+                count = Some(number)
+            }
+            let exit = record["exit_code"].as_i64().unwrap();
+            let verdict = match (kind, exit) {
+                ("control", 0) if record["verified"] == true => "control_passed",
+                ("control", _) => panic!("Control failed: {tap}"),
+                (_, 0) if record["verified"] == true => "survived",
+                (_, 1) if tap.contains("ERR_ASSERTION") => "detected",
+                _ => panic!("Inconclusive mutation: {tap}"),
+            };
+            eprintln!(
+                "Mutation evidence {}",
+                json!({"scenario":kind,"result":verdict,"execution":id,"tests":number,"exit":exit,"ms":record["duration_ms"],"source_hash":digest(&variant),"test_hash":digest(&test)})
+            );
+            sandbox.discard(&f.db, &snap.id).unwrap();
         }
     }
 

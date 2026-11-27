@@ -539,9 +539,19 @@ fn evaluate(db: &Connection, run: i64, include_review: bool) -> Result<Report> {
         );
         let signature = review_signature(&checks)?;
         if let Some(review) = review.and_then(|s| serde_json::from_str::<Review>(&s).ok()) {
+            result.required |= review.survived_mutation;
             if review_ready && review.signature == signature {
-                result.status = "passed";
-                result.diagnostics.push(review.note.clone());
+                if review.survived_mutation {
+                    result.status = "failed";
+                    result.title = "Independent mutation review".into();
+                    result.diagnostics.push(format!(
+                        "Reviewer observed a surviving mutation: {}",
+                        review.note
+                    ));
+                } else {
+                    result.status = "passed";
+                    result.diagnostics.push(review.note.clone());
+                }
                 result.review = Some(review);
             } else {
                 result.status = "stale";
@@ -627,6 +637,8 @@ pub(crate) fn guard_change(path: &str, before: &str, after: &str) -> Result<()> 
 
 #[derive(Serialize, Deserialize)]
 struct Review {
+    #[serde(default)]
+    survived_mutation: bool,
     note: String,
     journal: String,
     checkpoint: i64,
@@ -639,7 +651,12 @@ fn review_signature(checks: &[Check]) -> Result<String> {
         .map_err(|_| "Cannot encode reviewed verification evidence.".into())
 }
 
-pub(crate) fn record_review(db: &Database, run: i64, note: &str) -> Result<()> {
+pub(crate) fn record_review(
+    db: &Database,
+    run: i64,
+    note: &str,
+    survived_mutation: bool,
+) -> Result<()> {
     let note = note.trim();
     if !(12..=320).contains(&note.len())
         || fs::sensitive(note)
@@ -662,6 +679,9 @@ pub(crate) fn record_review(db: &Database, run: i64, note: &str) -> Result<()> {
                 .into(),
         );
     }
+    if report(&tx, run)?.checks.iter().any(|c| c.review.is_some()) {
+        return Err("These exact checks have already been independently reviewed.".into());
+    }
     let checkpoint = crate::continuity::checkpoint(
         &tx,
         Some(session),
@@ -679,6 +699,7 @@ pub(crate) fn record_review(db: &Database, run: i64, note: &str) -> Result<()> {
     crate::journal::start(&tx, &journal)?;
     crate::journal::finish(&tx, &journal, "completed", true, Some(checkpoint))?;
     let receipt = Review {
+        survived_mutation,
         note: note.into(),
         journal,
         checkpoint,
