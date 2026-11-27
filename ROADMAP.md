@@ -77,3 +77,7 @@ Hash-bound corrections and targeted declaration inspection. The next planned mil
 ## 0.9.1 · Security & Stability
 
 Project Genesis — Final Validation will exercise every mandatory release function through the native application. Each criterion requires retained evidence, bounded correction cycles and regression testing before 1.0. This phase is planned.
+
+## After 0.4.5
+
+0.5.0 Alpha · Developer Tools & MCP remains planned: Plugin Manager, MCP integration, manual @mentions, automatic intent-based tool selection, bounded tool discovery, per-tool permissions and an activity inspector. Project Genesis — Final Validation remains planned for 0.9.1.

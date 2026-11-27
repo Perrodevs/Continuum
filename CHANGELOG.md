@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.5 Alpha · Adaptive Correction Engine
+
+Persist per-stage retry charges across related planning runs, reserve capacity for failed verification, and check relative TypeScript module paths before proposing writes. The verification inspector links bounded compiler diagnostics to execution evidence. SQLite schema 010 is unchanged.
+
 ## 0.4.4 Alpha · Precision Editing Engine
 
 - Add six versioned edit instructions, source-hash conflicts, native review and bounded schema repair.

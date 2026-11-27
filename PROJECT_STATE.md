@@ -1,6 +1,6 @@
 # Project state · Continuum
 
-Current version: 0.4.4 Alpha · Precision Editing Engine. Tagline: Persistent Intelligence. Developer: PoshoDEV. See the current milestone at the end of this log.
+Current version: 0.4.5 Alpha · Adaptive Correction Engine. Tagline: Persistent Intelligence. Developer: PoshoDEV. See the current milestone at the end of this log.
 
 ## Previous milestone · 0.2.0
 
@@ -237,3 +237,13 @@ The validated 0.4.1 commits were synchronized to the private planning-reliabilit
 Local branch feature/precision-editing. The private Verification Engine baseline was synchronized at 5b1b4cf. The release is PARTIAL. Versioned operations, declaration inspection, diff review and restoration use the existing approvals and SQLite schema 010. The final regression runs passed 84 Rust tests, seven frontend tests and nine separate offline VM scenarios. Strict Clippy and the native production build passed.
 
 [Genesis 006](docs/genesis/EXPERIMENT_006.md) failed static and runtime verification. The persisted 4/4 limit prevented another model correction. The native app recovered both failures and the checkpoint after restarting. The generated file remains in the disposable clone. Next reliability work should validate destination-relative imports and reserve correction capacity for actual verification diagnostics. The roadmap retains 0.5.0 Developer Tools & MCP.
+
+## 0.4.5 Alpha · Adaptive Correction Engine
+
+Status PARTIAL. Retry accounting, source preflight, compiler diagnostic locations and correction history are implemented on feature/adaptive-correction. Schema 010 is unchanged. The verified 0.4.4 ancestry was synchronized to private feature/precision-editing at 33e766c. New work stays local. See docs/ADAPTIVE_CORRECTION.md, docs/DIAGNOSTIC_INTELLIGENCE.md and docs/genesis/EXPERIMENT_007.md.
+
+Genesis 007 FAILED. Qwen generated five passing Node tests but missed the declaration reference; strict checking failed, and the tests missed a reversal of the active-state selection order. Three reserved diagnostic iterations were available and consumed; none produced an applicable correction. The same execution IDs survived the native restart. The delivered contract excludes nested creation on an existing reviewed file and distinguishes truncated provider output. These final fixes have regression coverage; live success on this task remains unverified.
+
+Next work: use a separate controlled trial to verify short edits against compiler diagnostics and independently verify input-order assertions. Consider deterministic validation of explicitly required ambient declaration references when omitted. Keep future Developer Tools & MCP on the roadmap.
+
+Delivery checks: 90 Rust tests and seven frontend tests passed. Nine opt-in real guest scenarios passed, including approval, cancellation, timeout and crash recovery. Formatting, strict Clippy, frontend and native release build passed. The additional opt-in cases were not counted as passing.
