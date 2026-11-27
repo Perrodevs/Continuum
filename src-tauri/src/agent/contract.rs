@@ -31,24 +31,33 @@ pub(super) fn schema() -> Value {
         action("propose_command",&["executable","args","working_directory","reason"])]}}}})
 }
 
-pub(super) fn review_schema(required: &requirements::Requirements, outline_saved: bool) -> Value {
+pub(super) fn review_schema(
+    required: &requirements::Requirements,
+    outline_saved: bool,
+    verification_correction: bool,
+) -> Value {
     let mut contract = schema();
-    if !required.files.is_empty() || !required.commands.is_empty() {
+    if verification_correction || !required.files.is_empty() || !required.commands.is_empty() {
         let actions = contract["properties"]["actions"]["items"]["anyOf"]
             .as_array_mut()
             .expect("action schema");
         actions.retain(|action| {
             let tool = action["properties"]["tool"]["enum"][0].as_str();
-            if !required.files.is_empty() {
+            if verification_correction {
+                matches!(tool, Some("edit_file" | "apply_patch"))
+            } else if !required.files.is_empty() {
                 tool == Some("create_file")
             } else {
                 tool != Some("propose_command")
             }
         });
         if let Some(path) = required.files.first() {
-            let mut action = actions[0].clone();
-            action["properties"]["path"]["enum"] = json!([path]);
-            contract["properties"]["actions"]["items"] = action;
+            for action in actions.iter_mut() {
+                action["properties"]["path"]["enum"] = json!([path]);
+            }
+            if !verification_correction {
+                contract["properties"]["actions"]["items"] = actions[0].clone();
+            }
             contract["properties"]["actions"]["minItems"] = json!(1);
             contract["properties"]["actions"]["maxItems"] = json!(1);
         }
@@ -65,15 +74,26 @@ pub(super) fn review_schema(required: &requirements::Requirements, outline_saved
 pub(super) fn attach_requirements(
     required: &requirements::Requirements,
     actions: &mut Vec<Action>,
+    correction: bool,
 ) -> Result<()> {
     if let Some(path) = required.files.first() {
         let mut files = actions
             .iter()
             .filter(|action| !matches!(action, Action::ProposeCommand { .. }));
-        if !matches!(files.next(),Some(Action::CreateFile {path: found,..}) if found == path)
-            || files.next().is_some()
-        {
-            return Err("The file stage must create exactly the requested workspace file.".into());
+        let valid = match files.next() {
+            Some(Action::CreateFile { path: found, .. }) => !correction && found == path,
+            Some(Action::EditFile { path: found, .. } | Action::ApplyPatch { path: found, .. }) => {
+                correction && found == path
+            }
+            _ => false,
+        };
+        if !valid || files.next().is_some() {
+            return Err(if correction {
+                "Correct only the originally requested workspace file."
+            } else {
+                "The file stage must create exactly the requested workspace file."
+            }
+            .into());
         }
     }
     if required.commands.is_empty() {
@@ -266,5 +286,37 @@ mod semantic_tests {
                 valid
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod correction_tests {
+    use super::*;
+
+    #[test]
+    fn verification_correction_schema_can_edit_the_exact_previously_created_path() {
+        let required = requirements::Requirements::extract(
+            "Propose exactly one create_file for tests/check.test.mts. Propose node --test --test-reporter=tap tests/check.test.mts.", 2,
+        ).unwrap();
+        let schema = review_schema(&required, false, true);
+        let actions = schema["properties"]["actions"]["items"]["anyOf"]
+            .as_array()
+            .unwrap();
+        assert_eq!(actions.len(), 2);
+        assert!(actions
+            .iter()
+            .all(|action| action["properties"]["path"]["enum"][0] == "tests/check.test.mts"));
+        assert!(actions
+            .iter()
+            .all(|action| action["properties"]["tool"]["enum"][0] != "create_file"));
+        let mut edits = vec![Action::EditFile {
+            path: "tests/check.test.mts".into(),
+            find: "a".into(),
+            replace: "b".into(),
+            reason: "Correct failed check".into(),
+        }];
+        assert!(attach_requirements(&required, &mut edits, false).is_err());
+        attach_requirements(&required, &mut edits, true).unwrap();
+        assert_eq!(edits.len(), 2);
     }
 }

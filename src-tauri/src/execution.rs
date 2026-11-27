@@ -1,4 +1,4 @@
-pub mod input;
+pub(crate) mod input;
 pub mod runtime;
 pub mod sandbox;
 

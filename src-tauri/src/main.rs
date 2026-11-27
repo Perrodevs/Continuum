@@ -25,6 +25,7 @@ mod semantic;
 #[cfg(test)]
 mod stress;
 mod tokenizer;
+mod verification;
 mod workspace;
 
 use db::{sql, Database, Result};
@@ -1024,6 +1025,15 @@ fn agent_task_create(
     agent_tasks::create(&state.db, run, draft)
 }
 #[tauri::command]
+fn agent_verification_review(
+    state: State<'_, AppState>,
+    run: i64,
+    observation: String,
+) -> Result<()> {
+    verification::record_review(&state.db, run, &observation)
+}
+
+#[tauri::command]
 fn agent_task_verify(state: State<'_, AppState>, id: i64) -> Result<()> {
     agent_tasks::verify(&state.db, id)
 }
@@ -1158,6 +1168,7 @@ fn main() {
             agent_group_inspect,
             agent_task_create,
             agent_task_verify,
+            agent_verification_review,
             agent_preview,
             agent_inspect,
             agent_revert,

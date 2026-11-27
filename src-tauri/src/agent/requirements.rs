@@ -2,7 +2,7 @@ use crate::{agent_workspace as fs, db::Result, execution::Command};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
-pub(super) struct Requirements {
+pub(crate) struct Requirements {
     pub files: Vec<String>,
     pub commands: Vec<Command>,
 }
@@ -67,6 +67,19 @@ fn parse_command(rest: &str) -> Result<Option<(&str, Vec<&str>)>> {
         ),
         ("node --check ", "node", &["--check"]),
         ("python3 -I -m ast ", "python3", &["-I", "-m", "ast"]),
+        (
+            "tsc --noEmit --strict --target es2022 --module nodenext --allowImportingTsExtensions ",
+            "tsc",
+            &[
+                "--noEmit",
+                "--strict",
+                "--target",
+                "es2022",
+                "--module",
+                "nodenext",
+                "--allowImportingTsExtensions",
+            ],
+        ),
         (
             "tsc --noEmit --strict --target es2022 ",
             "tsc",

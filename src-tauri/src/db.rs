@@ -7,7 +7,7 @@ use std::{
 
 pub type Result<T> = std::result::Result<T, String>;
 
-pub const SCHEMA: usize = 9;
+pub const SCHEMA: usize = 10;
 pub struct Database(Mutex<Option<Connection>>);
 
 pub struct DatabaseGuard<'a>(MutexGuard<'a, Option<Connection>>);
@@ -195,6 +195,7 @@ fn migrate_until(connection: &mut Connection, target: usize) -> rusqlite::Result
         include_str!("../migrations/007_runtime.sql"),
         include_str!("../migrations/008_runtime_expansion.sql"),
         include_str!("../migrations/009_planning_attempts.sql"),
+        include_str!("../migrations/010_verification_evidence.sql"),
     ];
     let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let version: usize = transaction.pragma_query_value(None, "user_version", |row| row.get(0))?;
@@ -242,6 +243,56 @@ pub fn enabled(db: &Connection, key: &str) -> Result<bool> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn verification_upgrade_preserves_legacy_evidence_without_inventing_a_receipt() {
+        let folder = tempfile::tempdir().unwrap();
+        let primary = folder.path().join("primary.sqlite3");
+        let safety = folder.path().join("backups");
+        {
+            let mut old = Connection::open(&primary).unwrap();
+            migrate_until(&mut old, 9).unwrap();
+            old.execute("INSERT INTO runtime_commands (id,snapshot,binding,fingerprint,paths_json,limits_json,command_json,backend,state,expires_at,verified,cleanup) VALUES('old','snapshot','approval','fingerprint','[]','{}','{}','vm','completed',0,1,'verified')", []).unwrap();
+        }
+        let migrated = Database::open_managed(&primary, &safety).unwrap();
+        let migrated = migrated.lock().unwrap();
+        assert_eq!(schema_version(&migrated).unwrap(), 10);
+        verify(&migrated).unwrap();
+        let result: (bool, Option<String>) = migrated
+            .query_row(
+                "SELECT verified,evidence_json FROM runtime_commands WHERE id='old'",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(result, (true, None));
+        let backup = std::fs::read_dir(&safety)
+            .unwrap()
+            .filter_map(|entry| entry.ok().map(|e| e.path()))
+            .find(|path| path.extension().is_some_and(|ext| ext == "sqlite3"))
+            .unwrap();
+        let original =
+            Connection::open_with_flags(backup, OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
+        assert_eq!(schema_version(&original).unwrap(), 9);
+        verify_schema(&original, 9).unwrap();
+        let restore = folder.path().join("restored.sqlite3");
+        let mut restored = Connection::open(&restore).unwrap();
+        copy(&original, &mut restored).unwrap();
+        drop(restored);
+        let restored = Database::open(&restore).unwrap();
+        assert_eq!(
+            restored
+                .lock()
+                .unwrap()
+                .query_row(
+                    "SELECT state FROM runtime_commands WHERE id='old'",
+                    [],
+                    |row| row.get::<_, String>(0)
+                )
+                .unwrap(),
+            "completed"
+        );
+    }
 
     #[test]
     fn runtime_expansion_migrates_old_journal_evidence_and_restores_the_backup() {

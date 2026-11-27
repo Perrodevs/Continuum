@@ -1,6 +1,7 @@
 import { allocatedPlanTokens } from "./planningView";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ChangeSets, TaskGraph, TerminalPanel } from "./ExecutionPanels";
+import { VerificationInspector } from "./VerificationInspector";
 import { api, type AgentProposal, type AgentRun, type ModelConfig, type SourceRef } from "./api";
 
 const activePlanning = ["analyzing", "planning"];
@@ -111,7 +112,7 @@ export default function AgentCore({ session, workspace, config, changed }: {
       </form>}
       {run && <div className="card stack">
         <strong>{run.objective}</strong>
-        <p className="subtle">{run.model} · Iteration {run.iteration}/{run.max_iterations} · {run.state.replaceAll("_", " ")} · {run.proposals.filter((item) => item.state === "applied").length} verified</p>
+        <p className="subtle">{run.model} · Iteration {run.iteration}/{run.max_iterations} · {run.state.replaceAll("_", " ")} · {run.proposals.filter((item) => item.state === "applied").length} applied</p>
         {run.checkpoint_id && <p className="subtle">Plan checkpoint #{run.checkpoint_id}</p>}
         {run.error && <p className="error-text">{run.error}</p>}
         <div className="inline-actions wrap-actions">
@@ -132,7 +133,7 @@ export default function AgentCore({ session, workspace, config, changed }: {
               if (run.state === "paused") await api.agentControl(run.id,"cancel");
               setObjective(run.objective); setPreviousRun(run.id);
             });
-          }}>Prepare the next iteration</button>}
+          }}>{run.verification?.status === "correction_required" ? "Prepare verification correction" : "Prepare the next iteration"}</button>}
         </div>
         {run.planning_recoverable && <button className="button self-start" disabled={busy || planning} onClick={() => {
           setObjective(run.objective); setPreviousRun(run.id);
@@ -156,6 +157,7 @@ export default function AgentCore({ session, workspace, config, changed }: {
         </article>)}
       </div>}
       {run && <ChangeSets key={`changes-${run.id}`} run={run} busy={busy} canApprove={!!canApprove} perform={perform} />}
+      {run?.verification && <VerificationInspector key={run.id} run={run} busy={busy} perform={perform} />}
       {run && <TaskGraph key={`tasks-${run.id}`} run={run} busy={busy} perform={perform} />}
       {preview && draft && <div className="card stack">
         <div className="toolbar" ref={previewHeading} tabIndex={-1}><strong>Operation #{preview.id} · {preview.path}</strong><button className="button" onClick={() => setPreview(null)}>Close preview</button></div>

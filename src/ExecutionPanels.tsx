@@ -83,7 +83,7 @@ export function TaskGraph({run, busy, perform}: ActionProps) {
 
   return <details className="card stack"><summary>Task dependencies ({run.tasks.length})</summary>
     {run.tasks.map((task) => <article key={task.id} className="records">
-      <strong>{task.title} · {task.state.replaceAll("_", " ")}</strong>
+      <strong>{task.title} · {(task.state === "completed" && task.verification_status && !["fully_verified", "not_applicable"].includes(task.verification_status) ? "linked evidence recorded" : task.state.replaceAll("_", " "))}</strong>
       <p className="subtle">{task.criterion} · Priority {task.priority}{task.parent_id ? ` · Parent ${name(task.parent_id)}` : ""}</p>
       {task.dependencies.length > 0 && <p className="subtle">Depends on {task.dependencies.map(name).join(", ")}</p>}
       {task.blockers.length > 0 && <p className="subtle">Waiting for {task.blockers.map(name).join(", ")}</p>}

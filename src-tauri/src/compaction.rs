@@ -242,7 +242,7 @@ pub fn safe_boundary(db: &Connection) -> Result<bool> {
 }
 
 fn agent_state(db: &Connection, session: i64) -> Result<Option<serde_json::Value>> {
-    db.query_row("SELECT json_object(
+    let value = db.query_row("SELECT json_object(
         'run',r.id,'objective',r.objective,'stage',r.state,'checkpoint',r.checkpoint_id,'error',r.error,
         'permissions',json_object('read',p.read_enabled,'write',p.agent_write),
         'requirements',json_extract(a.details,'$.requirements'),'sources',json_extract(a.details,'$.sources'),
@@ -257,7 +257,14 @@ fn agent_state(db: &Connection, session: i64) -> Result<Option<serde_json::Value
         LEFT JOIN planning_attempts a ON a.run_id=r.id AND a.attempt=(SELECT max(attempt) FROM planning_attempts WHERE run_id=r.id)
         WHERE r.session_id=?1 AND p.read_enabled
         ORDER BY r.id DESC LIMIT 1", [session], |r| r.get::<_,String>(0)).optional().map_err(sql)?
-        .map(|encoded|serde_json::from_str(&encoded).map_err(|_|"Cannot encode Agent continuation evidence.".into())).transpose()
+        .map(|encoded|serde_json::from_str::<serde_json::Value>(&encoded).map_err(|_|"Cannot encode Agent continuation evidence.".to_owned())).transpose()?;
+    let Some(mut value) = value else {
+        return Ok(None);
+    };
+    if let Some(run) = value["run"].as_i64() {
+        value["verification"] = crate::verification::snapshot_refs(db, run)?;
+    }
+    Ok(Some(value))
 }
 
 pub fn manual(db: &Connection, session: i64) -> Result<Vec<Version>> {

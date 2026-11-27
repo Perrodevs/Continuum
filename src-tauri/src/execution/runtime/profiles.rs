@@ -13,7 +13,7 @@ pub(super) const PROFILES: [Profile; 3] = [Profile::Python, Profile::Node, Profi
 pub struct Info {
     id: &'static str,
     language: &'static str,
-    version: &'static str,
+    pub(super) version: &'static str,
     min_memory_mib: u16,
     operations: &'static [&'static str],
     dependency: &'static str,
@@ -48,6 +48,7 @@ impl Profile {
                 min_memory_mib: 768,
                 operations: &[
                     "tsc --noEmit --strict --target es2022 <file>",
+                    "tsc --noEmit --strict --target es2022 --module nodenext --allowImportingTsExtensions <file>",
                     "node --test --test-reporter=tap <typed file>",
                 ],
                 dependency: "Signed Node APKs and integrity-pinned TypeScript compiler",
@@ -85,9 +86,12 @@ impl Profile {
             ("python3", ["-I", "-m", "ast", path], ".") => {
                 (Self::Python, Some((*path, &["py"][..])))
             }
-            ("tsc", ["--noEmit", "--strict", "--target", "es2022", path], ".") => {
-                (Self::TypeScript, Some((*path, ts)))
-            }
+            (
+                "tsc",
+                ["--noEmit", "--strict", "--target", "es2022", path]
+                | ["--noEmit", "--strict", "--target", "es2022", "--module", "nodenext", "--allowImportingTsExtensions", path],
+                ".",
+            ) => (Self::TypeScript, Some((*path, ts))),
             ("node", ["--test", "--test-reporter=tap", path], ".")
                 if path
                     .rsplit_once('.')

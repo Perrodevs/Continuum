@@ -275,7 +275,7 @@ pub fn save_evidence(db: &Database, id: &str) -> Result<()> {
     crate::agent_workspace::access(&tx, workspace)?;
     let body = match observed {
         Some(n) => format!("The {profile} guest command exited with code 0 and its test runner reported {n} passing tests. Execution {id}."),
-        None => format!("The {profile} guest syntax check exited with code 0. Execution {id}."),
+        None => format!("The {profile} guest validation command exited with code 0. Execution {id}."),
     };
     crate::memory::upsert(
         &tx,
@@ -308,7 +308,7 @@ pub fn verify_task_inputs(db: &Connection, root: &cap_std::fs::Dir, proposal: i6
             "SELECT p.digest,c.fingerprint,c.paths_json FROM runtime_commands c
          JOIN agent_proposals p ON p.id=c.proposal_id
          JOIN operation_journal j ON j.id=c.journal_id
-         WHERE c.proposal_id=?1 AND c.verified=1 AND c.exit_code=0 AND c.cleanup='verified'
+         WHERE c.proposal_id=?1 AND c.rowid=(SELECT max(latest.rowid) FROM runtime_commands latest WHERE latest.proposal_id=?1) AND c.verified=1 AND c.exit_code=0 AND c.cleanup='verified'
          AND c.state='completed' AND j.effect_verified=1
          AND (c.observed_tests>=c.expected_tests OR (c.expected_tests IS NULL AND
                (json_extract(c.command_json,'$.args[0]') IN ('--check','-I','--noEmit')))) ORDER BY c.rowid DESC LIMIT 1",
@@ -351,7 +351,30 @@ fn admission(
             "Enable the requested profile in Sandbox Manager before reviewing a command.".into(),
         );
     }
-    let expected_tests = profile.missing_expected(&source.command, expected)?;
+    let mut expected_tests = profile.missing_expected(&source.command, expected)?;
+    if let Some(minimum) = expected_tests {
+        let observed: Option<u32> = db
+            .query_row(
+                "WITH RECURSIVE prior(id) AS (
+                SELECT previous_run_id FROM agent_runs WHERE id=?1
+                UNION SELECT r.previous_run_id FROM agent_runs r JOIN prior p ON p.id=r.id
+            ) SELECT max(c.observed_tests) FROM runtime_commands c JOIN prior p ON p.id=c.run_id
+                WHERE c.command_json=?2 AND c.verified=1",
+                params![
+                    source.run,
+                    serde_json::to_string(&source.command).map_err(|_| "Cannot encode command.")?
+                ],
+                |r| r.get(0),
+            )
+            .map_err(sql)?;
+        if observed.is_some_and(|n| n > 10_000) {
+            return Err(
+                "The previous check exceeds the supported test count. Review this run separately."
+                    .into(),
+            );
+        }
+        expected_tests = Some(minimum.max(observed.unwrap_or(0)));
+    }
     crate::agent_tasks::check_proposal(db, &source.root, item.proposal)?;
     let live = input::capture(
         &source.root,
@@ -445,9 +468,14 @@ pub fn approve(
     let operation = uuid::Uuid::new_v4().to_string();
     let json = serde_json::to_string(&preview.command)
         .map_err(|_| "Cannot encode the approved command.")?;
-    if tx.execute("INSERT INTO runtime_commands(id,run_id,session_id,workspace_id,proposal_id,snapshot,binding,command_json,backend,fingerprint,paths_json,limits_json,profile,expected_tests,state,expires_at)
-        VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,'approved',unixepoch()+120) ON CONFLICT(snapshot) DO NOTHING",
-        params![operation,source.run,source.session,source.workspace,snapshot.proposal,id,binding,json,BACKEND,preview.fingerprint,serde_json::to_string(&snapshot.captured.files().map(|(path,_)|path).collect::<Vec<_>>()).map_err(|_| "Cannot encode approved paths.")?,serde_json::to_string(&preview.limits).map_err(|_| "Cannot encode approved limits.")?,profile.id(),preview.expected_tests]).map_err(sql)? != 1 {
+    if tx.execute("INSERT INTO runtime_commands(id,run_id,session_id,workspace_id,proposal_id,snapshot,binding,command_json,backend,fingerprint,paths_json,limits_json,profile,expected_tests,state,expires_at,evidence_json)
+        VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,'approved',unixepoch()+120,?15) ON CONFLICT(snapshot) DO NOTHING",
+        params![operation,source.run,source.session,source.workspace,snapshot.proposal,id,binding,json,BACKEND,preview.fingerprint,serde_json::to_string(&snapshot.captured.files().map(|(path,_)|path).collect::<Vec<_>>()).map_err(|_| "Cannot encode approved paths.")?,serde_json::to_string(&preview.limits).map_err(|_| "Cannot encode approved limits.")?,profile.id(),preview.expected_tests,serde_json::json!({
+            "manifest":snapshot.captured.manifest,
+            "toolchain":profile.info().version,
+            "runtime":match profile { Profile::Python => Profile::Python.info().version, _ => Profile::Node.info().version },
+            "guest":"Alpine Linux 3.24.4 ARM64"
+        }).to_string()]).map_err(sql)? != 1 {
         return Err("This snapshot already has a command approval. Review a new snapshot.".into());
     }
     tx.commit().map_err(sql)?;
@@ -562,7 +590,7 @@ impl Manager {
         if !recover_resources(db, data)? {
             return Err("A previous guest needs cleanup verification.".into());
         }
-        let (preview, snapshot, journal_id, session, profile) = {
+        let (preview, snapshot, journal_id, session, profile, run) = {
             let mut db = db.lock()?;
             let tx = db.transaction().map_err(sql)?;
             let stored: Option<(String,String,Option<u32>)> = tx.query_row("SELECT snapshot,binding,expected_tests FROM runtime_commands WHERE id=?1 AND state='approved' AND expires_at>=unixepoch()", [id], |r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).optional().map_err(sql)?;
@@ -594,7 +622,7 @@ impl Manager {
                 return Err("Approval was already consumed.".into());
             }
             tx.commit().map_err(sql)?;
-            (preview, snapshot, op, source.session, profile)
+            (preview, snapshot, op, source.session, profile, source.run)
         };
 
         let began = Instant::now();
@@ -680,6 +708,13 @@ impl Manager {
             None
         };
         journal::finish(&tx, &journal_id, journal_state, verified, checkpoint)?;
+        let (_, _, _, agent_state, _) = agent::run_scope(&tx, run)?;
+        if matches!(
+            agent_state.as_str(),
+            "awaiting_approval" | "paused" | "completed"
+        ) {
+            agent::rollup(&tx, run)?;
+        }
         tx.commit().map_err(sql)
     }
 }

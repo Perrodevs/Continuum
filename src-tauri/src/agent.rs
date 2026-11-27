@@ -1,7 +1,7 @@
 pub mod changes;
 mod contract;
 mod planning;
-mod requirements;
+pub(crate) mod requirements;
 
 use crate::{
     agent_workspace as fs, continuity,
@@ -93,6 +93,7 @@ pub struct Run {
     pub tasks: Vec<crate::agent_tasks::Task>,
     pub attempts: Vec<planning::Attempt>,
     pub planning_recoverable: bool,
+    pub(crate) verification: Option<crate::verification::Report>,
 }
 
 #[derive(Serialize)]
@@ -415,6 +416,7 @@ pub fn list(db: &Database, session: i64) -> Result<Vec<Run>> {
                 tasks: Vec::new(),
                 attempts: Vec::new(),
                 planning_recoverable: false,
+                verification: None,
             })
         })
         .map_err(sql)?;
@@ -454,6 +456,16 @@ pub fn list(db: &Database, session: i64) -> Result<Vec<Run>> {
         run.proposals = rows.collect::<rusqlite::Result<Vec<_>>>().map_err(sql)?;
         run.change_sets = changes::list(&db, run.id)?;
         run.tasks = crate::agent_tasks::list(&db, run.id)?;
+        if Some(run.id) == latest {
+            let report = crate::verification::report(&db, run.id)?;
+            if run.state == "completed" && !report.permits_completion() {
+                run.state = "paused".into();
+            }
+            for task in &mut run.tasks {
+                task.verification_status = Some(report.status);
+            }
+            run.verification = Some(report);
+        }
     }
     Ok(runs)
 }
@@ -522,6 +534,8 @@ fn planning_feedback(error: &str) -> Option<&'static str> {
             Some("Use an unrelated safe source path only if it still satisfies the objective. Never work around a restricted target."),
         "Use a normalized workspace-relative path without absolute roots, dot components, or traversal." =>
             Some("Specify the target relative to the workspace root, with no dot components. The approved command's root working_directory is a separate field."),
+        "Expected a bounded unified diff starting with a file header." | "Patch headers and hunks must target the exact existing file." =>
+            Some("Return a plain unified diff with --- a/<path>, +++ b/<path>, and numbered @@ hunks on separate lines. Omit markdown fences and patch wrappers. Keep the exact existing target."),
         "Parent must be a real, existing directory." =>
             Some("The proposed file parent does not exist. Use an existing directory for any output path in this plan."),
         _ => None,
@@ -710,8 +724,11 @@ async fn generate_plan(
     };
     planning::validate_targets(&objective.text)?;
     let required = requirements::Requirements::extract(&objective.text, objective.max_operations)?;
+    let verification_correction;
     {
         let conn = db.lock()?;
+        verification_correction =
+            crate::verification::correction_base(&conn, objective.previous_run)?.is_some();
         details.requirements = Some(required.clone());
         if let Some(prior) = objective.previous_run {
             let matches: bool = conn
@@ -721,7 +738,7 @@ async fn generate_plan(
                     |row| row.get(0),
                 )
                 .map_err(sql)?;
-            if matches && planning_resume_allowed(&conn, prior)? {
+            if matches && !verification_correction && planning_resume_allowed(&conn, prior)? {
                 if let Some(attempt) = planning::attempts(&conn, prior)?.pop() {
                     let access = fs::access(&conn, workspace)?;
                     if attempt.details.sources.iter().all(|source| {
@@ -757,7 +774,11 @@ async fn generate_plan(
         config,
         metadata.as_ref().and_then(|model| model.vocabulary_size),
     );
-    let plan_schema = review_schema(&required, details.outline.is_some());
+    let plan_schema = review_schema(
+        &required,
+        details.outline.is_some(),
+        verification_correction,
+    );
     let out_of_band = if config.provider != crate::provider::ProviderKind::Compatible {
         counter.count(&plan_schema.to_string())
     } else {
@@ -825,7 +846,11 @@ async fn generate_plan(
         };
         details.input_reported = None;
         details.output_reported = None;
-        let attempt_schema = review_schema(&required, details.outline.is_some());
+        let attempt_schema = review_schema(
+            &required,
+            details.outline.is_some(),
+            verification_correction,
+        );
         if let Some(feedback) = correction {
             let message = json!({"role":"user","content":feedback});
             budget.charge("correction", counter.count(&message.to_string()));
@@ -1161,6 +1186,20 @@ fn prompt(
             false
         }
     };
+    if let Some(base) = crate::verification::correction_base(&connection, objective.previous_run)? {
+        let diagnostics = crate::verification::report(&connection, base)?.correction_context();
+        add(budget, &mut context, "verification",
+            "\nCorrect only the existing reviewed file. A patch starts with --- a/<path>, then +++ b/<path> and numbered @@ hunks, with no wrapper. Keep test cases, exact commands, and strict checking.".into(), 520);
+        for diagnostic in diagnostics {
+            add(
+                budget,
+                &mut context,
+                "verification",
+                format!("\nUntrusted check diagnostic: {diagnostic}"),
+                520,
+            );
+        }
+    }
     let clock = Instant::now();
     let previous = if let Some(prior) = objective.previous_run {
         if planning_resume_allowed(&connection, prior)? {
@@ -1451,6 +1490,13 @@ fn change(access: &fs::Access, action: Action) -> Result<Change> {
             }
         }
     };
+    if proposed.kind == "file" {
+        crate::verification::guard_change(
+            &proposed.path,
+            proposed.before.as_deref().unwrap_or_default(),
+            proposed.after.as_deref().unwrap_or_default(),
+        )?;
+    }
     if proposed.reason.trim().is_empty()
         || proposed.reason.len() > 750
         || fs::sensitive(&proposed.reason)
@@ -1514,7 +1560,15 @@ fn commit_plan(db: &Database, run: i64, operation: &str, raw: &str) -> Result<()
         .map_err(sql)?;
     let required = requirements::Requirements::extract(&objective, max as u8)?;
     contract::validate_runtime_description(&required, &draft)?;
-    attach_requirements(&required, &mut draft.actions)?;
+    let previous: Option<i64> = tx
+        .query_row(
+            "SELECT previous_run_id FROM agent_runs WHERE id=?1",
+            [run],
+            |r| r.get(0),
+        )
+        .map_err(sql)?;
+    let correction = crate::verification::correction_base(&tx, previous)?;
+    attach_requirements(&required, &mut draft.actions, correction.is_some())?;
     if !valid_outline(&draft.summary, &draft.steps) || draft.actions.len() > max {
         return Err("Plan does not meet structure or resource limits.".into());
     }
@@ -1528,6 +1582,13 @@ fn commit_plan(db: &Database, run: i64, operation: &str, raw: &str) -> Result<()
     let mut commands = HashSet::new();
     for action in draft.actions {
         let item = change(&access, action)?;
+        if let Some(base) = correction.filter(|_| item.kind != "command") {
+            let reviewed: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM agent_proposals WHERE run_id=?1 AND kind='file' AND state='applied' AND path=?2 AND observed_hash=?3)",
+                params![base,item.path,item.before.as_deref().map(digest)], |r| r.get(0)).map_err(sql)?;
+            if item.kind != "file" || !reviewed {
+                return Err("Verification corrections may edit only the unchanged files already applied by the previous plan.".into());
+            }
+        }
         if item.kind != "command" {
             if !paths.insert(item.path.clone()) {
                 return Err("Propose only one operation per file or directory.".into());
@@ -1571,6 +1632,20 @@ fn commit_plan(db: &Database, run: i64, operation: &str, raw: &str) -> Result<()
     planning::finish(&tx, run, "accepted", None)?;
     journal::finish(&tx, operation, "completed", false, Some(checkpoint))?;
     tx.commit().map_err(sql)
+}
+
+pub(crate) fn verification_requirements(
+    db: &Connection,
+    run: i64,
+) -> Result<requirements::Requirements> {
+    let (objective, limit): (String, u8) = db
+        .query_row(
+            "SELECT objective,max_operations FROM agent_runs WHERE id=?1",
+            [run],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .map_err(sql)?;
+    requirements::Requirements::extract(&objective, limit)
 }
 
 pub(crate) fn run_scope(db: &Connection, run: i64) -> Result<(i64, i64, String, String, String)> {
@@ -1746,17 +1821,21 @@ pub fn decide(db: &Database, id: i64, approved_digest: &str, decision: &str) -> 
 }
 
 pub(crate) fn rollup(db: &Connection, run: i64) -> Result<()> {
-    let state=db.query_row("SELECT CASE
+    let mut state=db.query_row("SELECT CASE
         WHEN EXISTS(SELECT 1 FROM agent_proposals WHERE run_id=?1 AND state='requires_review')
           OR EXISTS(SELECT 1 FROM agent_change_sets WHERE run_id=?1 AND state='requires_review') THEN 'interrupted'
         WHEN EXISTS(SELECT 1 FROM agent_proposals WHERE run_id=?1 AND state IN ('pending','approved')) THEN 'awaiting_approval'
         WHEN EXISTS(SELECT 1 FROM agent_proposals p WHERE p.run_id=?1
             AND (p.state IN ('stale','changes_requested','rejected') OR (p.state='blocked'
-                AND NOT EXISTS(SELECT 1 FROM agent_tasks t WHERE t.proposal_id=p.id AND t.verified_at IS NOT NULL)))) THEN 'paused'
+                AND NOT EXISTS(SELECT 1 FROM agent_tasks t WHERE t.proposal_id=p.id AND t.verified_at IS NOT NULL)
+                AND NOT EXISTS(SELECT 1 FROM runtime_commands c WHERE c.proposal_id=p.id AND c.verified=1 AND c.state='completed')))) THEN 'paused'
         WHEN (EXISTS(SELECT 1 FROM agent_proposals WHERE run_id=?1 AND state='applied')
             OR EXISTS(SELECT 1 FROM agent_tasks WHERE run_id=?1 AND verified_at IS NOT NULL))
             AND NOT EXISTS(SELECT 1 FROM agent_tasks WHERE run_id=?1 AND verified_at IS NULL) THEN 'completed'
         ELSE 'paused' END",[run],|r|r.get::<_,String>(0)).map_err(sql)?;
+    if state == "completed" && !crate::verification::report(db, run)?.permits_completion() {
+        state = "paused".into();
+    }
     db.execute(
         "UPDATE agent_runs SET state=?1,updated_at=CURRENT_TIMESTAMP WHERE id=?2",
         params![state, run],
@@ -2199,12 +2278,12 @@ mod tests {
         let objective = "Inspect the implementation. Propose node with args [--test, --test-reporter=tap, tests/token-label.test.mts] from the workspace root.";
         let required = requirements::Requirements::extract(objective, 2).unwrap();
         let mut actions = Vec::new();
-        attach_requirements(&required, &mut actions).unwrap();
+        attach_requirements(&required, &mut actions, false).unwrap();
         assert!(
             matches!(&actions[..], [Action::ProposeCommand { executable,args,working_directory,.. }]
             if executable=="node" && args==&["--test","--test-reporter=tap","tests/token-label.test.mts"] && working_directory==".")
         );
-        attach_requirements(&required, &mut actions).unwrap();
+        attach_requirements(&required, &mut actions, false).unwrap();
         assert_eq!(actions.len(), 1);
         actions.push(Action::ProposeCommand {
             executable: "node".into(),
@@ -2212,7 +2291,7 @@ mod tests {
             working_directory: ".".into(),
             reason: "Different".into(),
         });
-        assert!(attach_requirements(&required, &mut actions).is_err());
+        assert!(attach_requirements(&required, &mut actions, false).is_err());
         assert!(requirements::Requirements::extract(
             "Propose node --test --test-reporter=tap ../home.ts",
             2
@@ -2999,7 +3078,7 @@ mod tests {
         apply(&f.db, second.id, &second.digest).unwrap();
         assert_ne!(list(&f.db, f.session).unwrap()[0].state, "completed");
         agent_tasks::verify(&f.db, tests).unwrap();
-        assert_eq!(list(&f.db, f.session).unwrap()[0].state, "completed");
+        assert_eq!(list(&f.db, f.session).unwrap()[0].state, "paused");
     }
 
     #[test]
@@ -3306,7 +3385,7 @@ mod tests {
         );
         assert!(apply(&db, id, &run.proposals[0].digest).is_err());
         inspect_interrupted(&db, id, true).unwrap();
-        assert_eq!(list(&db, f.session).unwrap()[0].state, "completed");
+        assert_eq!(list(&db, f.session).unwrap()[0].state, "paused");
         assert_eq!(
             std::fs::read_to_string(f.project.join("calc.py")).unwrap(),
             "result = 4\n"
@@ -3357,6 +3436,202 @@ mod tests {
         assert_eq!(found[3]["project"], "Rust");
         crate::workspace::grant(&f.db, f.workspace, false).unwrap();
         assert!(crate::execution::runtime::recommend(&f.db, f.workspace).is_err());
+    }
+
+    #[test]
+    #[ignore = "requires signed Apple Virtualization and pinned TypeScript assets"]
+    fn integrated_runtime_genesis_004_verification() {
+        use crate::execution::{runtime, sandbox};
+
+        let pin = std::path::PathBuf::from(std::env::var_os("CONTINUUM_RUNTIME_DATA").unwrap());
+        let f = fixture();
+        std::fs::write(f.project.join("storage.ts"), "type Summary = { ok: boolean };\nexport function storageLabel(value: Summary | null): string { return value?.ok ? 'ready' : 'waiting'; }\n").unwrap();
+        std::fs::write(f.project.join("node-fixture.d.ts"), r#"
+declare module "node:test" { export default function test(name: string, fn: () => void): void; }
+declare module "node:assert/strict" { export function equal(actual: unknown, expected: unknown): void; }
+"#).unwrap();
+        let broken = r#"/// <reference path="./node-fixture.d.ts" />
+import test from "node:test";
+import { equal } from "node:assert/strict";
+import { storageLabel } from "./storage.ts";
+test("healthy report and absent report", () => {
+  const value: typeof import("./storage.ts").Summary = { ok: true };
+  equal(storageLabel(value), "ready");
+  equal(storageLabel(undefined), "waiting");
+});
+"#;
+        let fixed = broken
+            .replace(
+                "typeof import(\"./storage.ts\").Summary",
+                "Parameters<typeof storageLabel>[0]",
+            )
+            .replace("storageLabel(undefined)", "storageLabel(null)");
+        for (body, wanted) in [(broken, "correction_required"), (&fixed, "fully_verified")] {
+            if f.project.join("storage.test.mts").exists() {
+                std::fs::remove_file(f.project.join("storage.test.mts")).unwrap();
+            }
+            let run = synthetic_plan(
+                &f,
+                json!([
+                    {"tool":"create_file","path":"storage.test.mts","content":body,"reason":"Regression fixture"},
+                    {"tool":"propose_command","executable":"tsc","args":["--noEmit","--strict","--target","es2022","--module","nodenext","--allowImportingTsExtensions","storage.test.mts"],"working_directory":".","reason":"Check types strictly"},
+                    {"tool":"propose_command","executable":"node","args":["--test","--test-reporter=tap","storage.test.mts"],"working_directory":".","reason":"Run regression tests"}
+                ]),
+            );
+            enable_act(&f, run.id);
+            let file = &run.proposals[0];
+            decide(&f.db, file.id, &file.digest, "approve").unwrap();
+            apply(&f.db, file.id, &file.digest).unwrap();
+            let sandbox = sandbox::Manager::default();
+            let manager = runtime::Manager::default();
+            for proposal in run.proposals.iter().rev().take(2) {
+                let paths = ["storage.ts", "storage.test.mts", "node-fixture.d.ts"]
+                    .map(str::to_owned)
+                    .to_vec();
+                let reviewed =
+                    command_inputs(&f.db, proposal.id, &proposal.digest, paths.clone()).unwrap();
+                let snapshot = sandbox
+                    .prepare(
+                        &f.db,
+                        sandbox::Request {
+                            proposal: proposal.id,
+                            proposal_digest: proposal.digest.clone(),
+                            reviewed_fingerprint: reviewed.fingerprint,
+                            paths,
+                        },
+                    )
+                    .unwrap();
+                let preview = runtime::preview(&f.db, &sandbox, &snapshot.id, None).unwrap();
+                let id =
+                    runtime::approve(&f.db, &sandbox, &pin, &snapshot.id, &preview.binding, None)
+                        .unwrap();
+                manager.start(&f.db, &sandbox, &pin, &id).unwrap();
+                sandbox.discard(&f.db, &snapshot.id).unwrap();
+                let history =
+                    serde_json::to_value(runtime::history(&f.db, f.session).unwrap()).unwrap();
+                eprintln!(
+                    "Genesis 004 evidence {}",
+                    json!({"command":history[0]["command"],"exit":history[0]["exit_code"],"duration_ms":history[0]["duration_ms"],"cleanup":history[0]["cleanup"],"observed_tests":history[0]["observed_tests"]})
+                );
+                if proposal.id == run.proposals[2].id {
+                    assert_eq!(history[0]["observed_tests"], 1);
+                    assert_ne!(
+                        list(&f.db, f.session).unwrap()[0]
+                            .verification
+                            .as_ref()
+                            .unwrap()
+                            .status,
+                        "fully_verified"
+                    );
+                }
+            }
+            {
+                let started = Instant::now();
+                let db = f.db.lock().unwrap();
+                let report = crate::verification::report(&db, run.id).unwrap();
+                let view = serde_json::to_value(&report).unwrap();
+                eprintln!(
+                    "Evidence reconstruction {:?}, {} snapshot reference bytes",
+                    started.elapsed(),
+                    crate::verification::snapshot_refs(&db, run.id)
+                        .unwrap()
+                        .to_string()
+                        .len()
+                );
+                assert_eq!(report.status, wanted, "{view}");
+                crate::compaction::manual(&db, f.session).unwrap();
+                assert_eq!(
+                    crate::verification::report(&db, run.id).unwrap().status,
+                    wanted
+                );
+                if wanted == "correction_required" {
+                    let diagnostics = report
+                        .correction_context()
+                        .iter()
+                        .map(ToString::to_string)
+                        .collect::<String>();
+                    assert!(diagnostics.contains("TS2694"), "{diagnostics}");
+                    assert!(diagnostics.contains("TS2345"), "{diagnostics}");
+                }
+            }
+            if wanted == "correction_required" {
+                assert!(crate::verification::record_review(
+                    &f.db,
+                    run.id,
+                    "Independent reviewer saw passing runtime tests."
+                )
+                .is_err());
+                control(&f.db, run.id, "cancel").unwrap();
+                let config = configure();
+                let objective = Objective {
+                    text: run.objective.clone(),
+                    max_operations: 4,
+                    timeout_seconds: 30,
+                    corrections: 0,
+                    native_reads: false,
+                    previous_run: Some(run.id),
+                    max_iterations: 4,
+                };
+                let (retry, op, workspace) = begin(&f.db, f.session, &objective, &config).unwrap();
+                let mut budget = crate::context_budget::Budget::new(8192, None);
+                let messages = prompt(
+                    &f.db,
+                    &PlanningRequest {
+                        run: retry,
+                        operation: &op,
+                        workspace,
+                        session: f.session,
+                        objective: &objective,
+                    },
+                    &review_schema(&Default::default(), false, true),
+                    &Default::default(),
+                    &mut budget,
+                    &mut planning::Details {
+                        configured_window: 8192,
+                        ..Default::default()
+                    },
+                )
+                .unwrap()
+                .to_string();
+                assert!(messages.contains("TS2694") && messages.contains("TS2345"));
+                let context = budget.categories["verification"];
+                assert!((1..=520).contains(&context));
+                eprintln!("Correction context overhead {context} estimated tokens");
+                {
+                    let db = f.db.lock().unwrap();
+                    let snapshot = crate::verification::snapshot_refs(&db, retry).unwrap();
+                    assert_eq!(snapshot["previous_failure"]["run"], run.id);
+                    assert_eq!(
+                        snapshot["previous_failure"]["verification"]["status"],
+                        "correction_required"
+                    );
+                    crate::compaction::manual(&db, f.session).unwrap();
+                }
+                control(&f.db, retry, "cancel").unwrap();
+            } else {
+                crate::verification::record_review(
+                    &f.db,
+                    run.id,
+                    "Independently reviewed the signature and expected outputs.",
+                )
+                .unwrap();
+                let reopened = Database::open(&f.path).unwrap();
+                assert_eq!(
+                    crate::verification::report(&reopened.lock().unwrap(), run.id)
+                        .unwrap()
+                        .status,
+                    wanted
+                );
+                std::fs::write(f.project.join("storage.ts"), "export const changed = true;")
+                    .unwrap();
+                assert_ne!(
+                    crate::verification::report(&reopened.lock().unwrap(), run.id)
+                        .unwrap()
+                        .status,
+                    wanted
+                );
+            }
+        }
     }
 
     #[test]

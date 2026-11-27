@@ -30,6 +30,7 @@ pub struct Task {
     blockers: Vec<i64>,
     state: &'static str,
     evidence_journal_id: Option<String>,
+    pub(crate) verification_status: Option<&'static str>,
 }
 
 fn blockers(db: &Connection, id: i64) -> Result<Vec<i64>> {
@@ -58,6 +59,7 @@ pub fn list(db: &Connection, run: i64) -> Result<Vec<Task>> {
                     blockers: Vec::new(),
                     state: "pending_verification",
                     evidence_journal_id: r.get(8)?,
+                    verification_status: None,
                 },
                 r.get::<_, bool>(6)?,
                 r.get::<_, Option<String>>(7)?,
@@ -290,13 +292,14 @@ pub fn verify(db: &Database, id: i64) -> Result<()> {
             );
         }
     }
-    let checkpoint = crate::continuity::checkpoint(
-        &tx,
-        Some(session),
-        None,
-        "Agent task evidence verified",
-        "agent_task_verified",
-    )?;
+    let report = crate::verification::report(&tx, run)?;
+    let label = if report.permits_completion() {
+        "Agent task evidence verified"
+    } else {
+        "Linked task evidence recorded; mandatory verification remains"
+    };
+    let checkpoint =
+        crate::continuity::checkpoint(&tx, Some(session), None, label, "agent_task_verified")?;
     let op = journal::pending(
         &tx,
         Some(workspace),

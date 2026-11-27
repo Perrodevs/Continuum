@@ -1,21 +1,21 @@
 use super::Command;
 use crate::{agent_workspace as workspace, db::Result, integrity::digest};
 use cap_std::fs::Dir;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::{collections::HashSet, path::Path};
 use unicode_normalization::UnicodeNormalization;
 
 const MAX_FILES: usize = 64;
 const MAX_TOTAL: usize = 512 * 1024;
 
-#[derive(Clone, Serialize)]
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 pub struct File {
-    path: String,
+    pub(crate) path: String,
     bytes: usize,
-    sha256: String,
+    pub(crate) sha256: String,
 }
 
-#[derive(Clone, Serialize)]
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 pub struct Manifest {
     pub fingerprint: String,
     pub files: Vec<File>,

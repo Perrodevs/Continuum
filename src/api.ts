@@ -43,7 +43,7 @@ export type AgentProposal = { id: number; kind: "file" | "directory" | "command"
 export type AgentChangeSet = { id: number; digest: string; state: string; members: { proposal_id: number; phase: string }[] };
 export type GroupObservation = { proposal_id: number; path: string; observed: string; can_reverse: boolean; stage_hint: string | null };
 export type AgentTaskDraft = { title: string; criterion: string; priority: number; parent_id: number | null; proposal_id: number | null; dependencies: number[] };
-export type AgentTask = Omit<AgentTaskDraft, "dependencies"> & { id: number; dependencies: number[]; blockers: number[]; state: string; evidence_journal_id: string | null };
+export type AgentTask = Omit<AgentTaskDraft, "dependencies"> & { id: number; dependencies: number[]; blockers: number[]; state: string; evidence_journal_id: string | null; verification_status: string | null };
 export type CommandInputs = {fingerprint: string; total_bytes: number; files: {path: string; bytes: number; sha256: string}[]};
 export type SandboxLimits = {memory_mib:number; cpus:number; disk_mib:number; timeout_seconds:number; output_kib:number};
 export type SandboxSnapshot = {id:string; command_proposal:number; file_count:number; total_bytes:number; input_fingerprint:string; policy_digest:string};
@@ -64,8 +64,21 @@ export type PlanningAttempt = {
     stale_sources:number; reused_sources:number; input_reported:number|null; output_reported:number|null;
     compaction_id?:number|null; history_before?:number;history_used?:number;compaction_deferred?:boolean; context_ms:number|null; retrieval_ms:number|null; provider_requests:number};
 };
+export type VerificationReport = {
+  status: string; review_ready: boolean;
+  checks: {
+    title: string; required: boolean; status: string; diagnostics: string[];
+    command: { executable: string; args: string[]; working_directory: string } | null;
+    evidence: {
+      id: string; approval: string; journal: string | null; checkpoint: number | null;
+      duration_ms: number | null; finished_at: string | null; exit_code: number | null; artifacts: string[];
+      receipt: { toolchain: string; runtime: string; guest: string; manifest: { files: {path: string; sha256: string}[] } } | null;
+    } | null;
+    review: {note: string; journal: string; checkpoint: number} | null;
+  }[];
+};
 export type AgentRun = { id:number; session_id:number; workspace_id:number; objective:string; mode:"plan"|"act"; state:string;
-  model:string; provider:string; iteration:number; max_iterations:number; plan:{summary:string;steps:{title:string;criteria:string}[]} | null; error:string|null; checkpoint_id:number|null; can_write:boolean; proposals:AgentProposal[]; change_sets:AgentChangeSet[]; tasks:AgentTask[]; attempts:PlanningAttempt[]; planning_recoverable:boolean };
+  model:string; provider:string; iteration:number; max_iterations:number; plan:{summary:string;steps:{title:string;criteria:string}[]} | null; error:string|null; checkpoint_id:number|null; can_write:boolean; proposals:AgentProposal[]; change_sets:AgentChangeSet[]; tasks:AgentTask[]; attempts:PlanningAttempt[]; planning_recoverable:boolean; verification: VerificationReport | null };
 export const api = {
   agentPlan: (session:number, objective:{text:string;max_operations:number;timeout_seconds:number;native_reads:boolean;corrections:number;previous_run:number|null;max_iterations:number},config:ModelConfig) => invoke<number>("agent_plan",{session,objective,config}),
   agentRuns: (session:number)=>invoke<AgentRun[]>("agent_runs",{session}),
@@ -99,6 +112,7 @@ export const api = {
   agentGroupApply: (id: number, digest: string) => invoke("agent_group_apply", {id, digest}),
   agentGroupInspect: (id: number, acknowledge: boolean) => invoke<GroupObservation[]>("agent_group_inspect", {id, acknowledge}),
   agentTaskCreate: (run: number, draft: AgentTaskDraft) => invoke<number>("agent_task_create", {run, draft}),
+  agentVerificationReview: (run: number, observation: string) => invoke("agent_verification_review", {run, observation}),
   agentTaskVerify: (id: number) => invoke("agent_task_verify", {id}),
   agentRegistry: ()=>invoke<unknown>("agent_registry"),
   agentRead: (session:number,name:string,args:Record<string,string|number>)=>invoke<unknown>("agent_read_tool",{session,name,args}),
