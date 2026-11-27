@@ -1,6 +1,6 @@
 # Project state · Continuum
 
-Current version: 0.4.3 Alpha · Verification Engine. Tagline: Persistent Intelligence. Developer: PoshoDEV. See the current milestone at the end of this log.
+Current version: 0.4.4 Alpha · Precision Editing Engine. Tagline: Persistent Intelligence. Developer: PoshoDEV. See the current milestone at the end of this log.
 
 ## Previous milestone · 0.2.0
 
@@ -231,3 +231,9 @@ The validated 0.4.1 commits were synchronized to the private planning-reliabilit
 - The unchanged Genesis 004 experiment remains PARTIAL. The new isolated regression reproduces passing runtime tests with TS2694 and TS2345, refuses full verification, and succeeds on a corrected equivalent. AutoCompact and restart preserve the distinction.
 - See [Verification Engine](docs/VERIFICATION_ENGINE.md), [profiles](docs/VERIFICATION_PROFILES.md) and [measurements](docs/PERFORMANCE.md).
 - Native Genesis 005 is FAILED. It exercised the exact file and command approval paths, caught real static and Node failures, and safely exhausted three corrections. Restart recovered the failure and command history without replay. [Genesis 005](docs/genesis/EXPERIMENT_005.md)
+
+## 0.4.4 Alpha · Precision Editing Engine
+
+Local branch feature/precision-editing. The private Verification Engine baseline was synchronized at 5b1b4cf. The release is PARTIAL. Versioned operations, declaration inspection, diff review and restoration use the existing approvals and SQLite schema 010. The final regression runs passed 84 Rust tests, seven frontend tests and nine separate offline VM scenarios. Strict Clippy and the native production build passed.
+
+[Genesis 006](docs/genesis/EXPERIMENT_006.md) failed static and runtime verification. The persisted 4/4 limit prevented another model correction. The native app recovered both failures and the checkpoint after restarting. The generated file remains in the disposable clone. Next reliability work should validate destination-relative imports and reserve correction capacity for actual verification diagnostics. The roadmap retains 0.5.0 Developer Tools & MCP.

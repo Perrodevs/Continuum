@@ -69,3 +69,11 @@ Prioritize Continuum Presence, Lexicon and Continuum Voice as optional visual an
 - **0.5.0 · Developer Tools & MCP.** Continuum Integrations, Plugin Manager, MCP client and server management, manual `@mentions` with autocomplete, intent-based automatic tool selection, tool discovery with concise descriptions, and per-tool permissions and activity.
 - **Later milestones.** Multi-Agent Engine, Goal Mode, Remote Status and completion notifications, Personality Studio, Continuum Voice, Lexicon and Presence.
 - **Deferred.** Orbit Pets and Memory Galaxy.
+
+## 0.4.4 · Precision Editing Engine
+
+Hash-bound corrections and targeted declaration inspection. The next planned milestone is **0.5.0 Alpha · Developer Tools & MCP**.
+
+## 0.9.1 · Security & Stability
+
+Project Genesis — Final Validation will exercise every mandatory release function through the native application. Each criterion requires retained evidence, bounded correction cycles and regression testing before 1.0. This phase is planned.

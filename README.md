@@ -2,7 +2,7 @@
 
 # Continuum
 
-**Persistent Intelligence** · PoshoDEV · **0.4.3 Alpha · Verification Engine**
+**Persistent Intelligence** · PoshoDEV · **0.4.4 Alpha · Precision Editing Engine**
 
 AutoCompact keeps long Chat and Agent sessions usable by rebuilding a bounded context from versioned snapshots and original records. Agent snapshots retain explicit requirements and execution evidence for inspection. Genesis 003 verified one supervised contribution with Qwen3.5 9B at 8,192 tokens. Continuum supplied context, validation, and the approval workflow, while the model generated the test. [AutoCompact](docs/AUTO_COMPACT.md) · [Genesis 003](docs/genesis/EXPERIMENT_003.md)
 
@@ -57,3 +57,5 @@ Genesis tests whether Continuum can make a supervised contribution in a disposab
 ![Continuum reviews an offline TypeScript command in a disposable workspace](docs/images/genesis-003-terminal.jpg)
 
 [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Testing](docs/TESTING.md) · [Agent benchmarks](docs/AGENT_BENCHMARKS.md)
+
+Structured corrections use hash-bound source anchors and produce a reviewable diff before individual approval. [Precision editing](docs/PRECISION_EDITING.md) · [Source inspection](docs/SOURCE_INTELLIGENCE.md)

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.4 Alpha · Precision Editing Engine
+
+- Add six versioned edit instructions, source-hash conflicts, native review and bounded schema repair.
+- Inspect observed TypeScript declarations during planning. Preserve accepted edit evidence in schema 010.
+
 ## 0.4.3 Alpha · Verification Engine
 
 - Require current static and runtime evidence before completing a typed coding task.

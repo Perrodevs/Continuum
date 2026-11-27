@@ -87,3 +87,9 @@ The Genesis 004 verification regression used the pinned Alpine ARM64 TypeScript 
 | Corrected equivalent | Exit 0 · 4.051 s | 1 pass · 3.255 s | 0.738 ms | 1,101 bytes |
 
 The reconstruction times measure the local report computation before serializing it for display. The byte count is compact snapshot metadata rather than model token usage. The correction prompt admits at most four unique diagnostic lines and allocates at most 520 estimated tokens for this category. The targeted regression measured 385 estimated tokens for the correction context. Command output remains in bounded runtime records. The host and guest memory peaks were not measured independently.
+
+## 0.4.4 Alpha · Precision Editing
+
+Genesis 006 charged 361 estimated declaration tokens per planning attempt on the 8,192-token configuration. Planning took 109.724 s across four iterations. Actual provider counts appear in the experiment report. Its two failed managed guest checks took 3.534 s (strict TypeScript) and 2.497 s (Node). There is no successful task-completion time for this experiment.
+
+In the separate controlled VM regression, the faulty fixture passed one Node test in 3.234 s and failed strict TypeScript in 4.020 s. Two exact structured replacements produced a reviewed diff. After approval, one Node test passed in 3.282 s and strict TypeScript passed in 4.014 s. Evidence reconstruction took 1.036–1.038 ms. The diagnostic correction context used 423 estimated tokens. The nine real VM scenarios took 119.14 s in this run.
