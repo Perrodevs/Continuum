@@ -22,3 +22,7 @@ Final checks passed with 118 normal Rust tests and 9 frontend tests. Ten real Ap
 **BLOCKED** for the authenticated and interactive scope. Verified the 0.5.1 production signature and the separately signed disposable bundle before requesting native access. That request returned “Computer Use was not approved to use Continuum.” The disposable profile has no database available to inspect yet. No authenticated request or native operation was performed in this pass. REST and official MCP both await manual authorization, and each transport will be recorded independently.
 
 The existing build and regression evidence remains applicable. No production code changed. The targeted schema 011 restoration test passed again on a temporary database, including integrity and foreign-key validation. The earlier live Qwen backend test and the replay checks remain backend evidence. [Manual handoff](../PENDING_USER_ACTIONS.md)
+
+### Deferral decision
+
+The project owner deferred authenticated GitHub REST/MCP and final native interactive validation to 0.9.1 on 2026-11-27. The blocked checkpoint above remains historical evidence. Keep 0.5.1 **PARTIAL**. [Deferred acceptance checks](TECHNICAL_DEBT.md#deferred-to-project-genesis--final-validation-091)

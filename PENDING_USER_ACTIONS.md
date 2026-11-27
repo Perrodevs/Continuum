@@ -22,6 +22,4 @@ No physical macOS action is pending. Genesis 005 used all three correction itera
 
 ## Connected Intelligence 0.5.1
 
-1. Open the signed **Continuum Connected Validation** app. Approve Computer Use access to that disposable window when prompted. The access request was rejected during the final validation attempt.
-2. In **Plugin Manager → GitHub**, enter `Perrodevs/Continuum` and select **GitHub REST**. Create a short-lived, fine-grained token for that one repository with **Contents: Read-only** and **Metadata: Read-only**. Enter it yourself in **Authorize with Keychain** and select **Test and connect**. Report only the connection status. [GitHub setup](docs/GITHUB_INTEGRATION.md)
-3. Validate the official GitHub MCP transport separately after completing REST and obtaining separate consent for that endpoint. The supported integration remains blocked until authorization and the native Agent checks are complete.
+GitHub account authorization and final native interactive checks are deferred to Project Genesis — Final Validation (0.9.1). No token or window access is needed for 0.6.0 preparation. [Deferred checks](docs/TECHNICAL_DEBT.md#deferred-to-project-genesis--final-validation-091)

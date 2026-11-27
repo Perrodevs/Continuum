@@ -16,7 +16,13 @@ Keep Genesis paused. Reserve Genesis 009 for a controlled comparison of the same
 
 ## Connected Intelligence follow-up
 
-Complete the native Agent sequence and validate a real, explicitly authorized GitHub account. Deliver generic MCP OAuth with maintained discovery/PKCE and issuer/resource checks. Third-party stdio requires an independently verified process boundary. External ranking still needs grounded model assistance, and explicit bounded evidence consumption needs further validation before autonomous follow-up.
+Generic MCP OAuth, PKCE, refresh, model-assisted external ranking and stdin/stdout isolation for arbitrary third-party executables remain engineering work. Continuum 0.5.1 stays **PARTIAL**. Work on 0.6.0 proceeds with local tools, the offline runtime and existing models.
 
+## Deferred to Project Genesis — Final Validation (0.9.1)
 
-The 0.5.1 closure is gated on the first authenticated repository read and the interactive Agent/permission/restart sequence. The backend regression and signed bundle can be reused for the next attempt. [Final integration checkpoint](TOOL_INTELLIGENCE_VALIDATION_002.md#051-final-integration-validation--2026-11-27)
+On 2026-11-27 the project owner deferred GitHub account authorization and final native interaction to 0.9.1. No user action is due for these checks during 0.6.0. Reuse the existing backend, signed-build and regression evidence as historical records. Obtain fresh authorization before these remaining checks:
+
+- **GitHub REST and official MCP, recorded independently.** Use an explicitly authorized repository, minimal read permissions and an audience-bound credential in macOS Keychain. Verify real authenticated repository reads, automatic routing and explicit `@mentions`, accurate summaries grounded in returned data, redacted receipts, and SQLite storage of the opaque reference and approved configuration.
+- **Native Agent and session permissions.** Use a disposable profile. Verify a read-only plan, relevant workspace and GitHub reads, exact approvals, grant reuse within scope, scope rejection, revoke, expiry, checkpoint and restart recovery without replay or restored grants. Capture only sanitized screenshots and retain evidence with the release record.
+
+[Prior checkpoint and backend evidence](TOOL_INTELLIGENCE_VALIDATION_002.md)

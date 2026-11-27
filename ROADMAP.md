@@ -40,12 +40,14 @@ Coordinated edits, task dependencies, bounded manual replanning, backend diagnos
 | 0.4.2 | AutoCompact · Persistent Context & Semantic Reliability |
 | 0.4.3 | Verification Engine |
 | 0.5.0 | Developer Tools & MCP |
+| 0.5.1 | Connected Intelligence · PARTIAL |
 | 0.6.0 | Advanced Intelligence |
 | 0.7.0 | Personality Engine |
 | Later | Orbit Pets · deferred |
 | 0.8.0 | Continuum Voice |
 | 0.8.1 | Lexicon & Presence |
 | 0.9.0 | Cross Platform & Beta |
+| 0.9.1 | Security & Stability · Project Genesis — Final Validation |
 | 1.0.0 | Stable Release |
 
 [Continuum Presence](docs/CONTINUUM_PRESENCE.md) and [Continuum — Genesis](docs/GENESIS.md) are future milestones. Genesis depends on the sandbox acceptance tests.
@@ -76,7 +78,7 @@ Hash-bound corrections and targeted declaration inspection. The next planned mil
 
 ## 0.9.1 · Security & Stability
 
-Project Genesis — Final Validation will exercise every mandatory release function through the native application. Each criterion requires retained evidence, bounded correction cycles and regression testing before 1.0. This phase is planned.
+Project Genesis — Final Validation will exercise mandatory release functions through the native application. It includes the deferred 0.5.1 authenticated GitHub REST and official MCP checks, recorded separately, and the interactive Agent workflow, session permissions and restart without replay. Use a disposable profile, fresh user authorization for the selected repository and minimal read permissions. Capture sanitized evidence and run regressions before 1.0. [Deferred acceptance checks](docs/TECHNICAL_DEBT.md#deferred-to-project-genesis--final-validation-091)
 
 ## 0.5.0 Alpha · Developer Tools & MCP
 
@@ -84,10 +86,10 @@ Implemented local Streamable HTTP discovery and individually reviewed calls, a r
 
 ## 0.5.1 · Connected Intelligence
 
-Keychain-backed GitHub presets, bundled stdio, scoped session permissions and catalog ranking. Full native Agent and authenticated account validation remain open. [Validation 002](docs/TOOL_INTELLIGENCE_VALIDATION_002.md)
+Status **PARTIAL**. Keychain-backed GitHub presets, bundled stdio, scoped session permissions and catalog ranking are implemented. Authenticated GitHub and final native interactive validation are deferred to 0.9.1. [Validation 002](docs/TOOL_INTELLIGENCE_VALIDATION_002.md)
 
 ## 0.6.0 · Advanced Intelligence
 
-Planned work includes Model Routing across general-purpose, coding-specialized and reasoning-specialized models, capability-aware selection, resource-aware loading, Architect, Developer, Tester and Reviewer subagents, bounded Goal Mode, multi-agent orchestration and persistent agent task state. Compare local models in a fixed supervised workflow before expanding permissions or autonomy.
+Planned work includes Model Routing across general-purpose, coding-specialized and reasoning-specialized models, capability-aware selection, resource-aware loading, Architect, Developer, Tester and Reviewer subagents, bounded Goal Mode, multi-agent orchestration and persistent agent task state. Start with resource-aware routing and sequential role handoffs using the existing local model and offline guest. Compare eligible local models in a fixed supervised workflow before expanding permissions or autonomy. [0.6.0 architecture proposal](docs/ADVANCED_INTELLIGENCE.md)
 
 Project Genesis remains paused. Reserve Genesis 009 for future controlled validation and Project Genesis — Final Validation for 0.9.1 Security & Stability.
