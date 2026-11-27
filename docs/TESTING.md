@@ -112,3 +112,9 @@ In the native debug validation bundle on macOS arm64, a synthetic reserved path 
 Schema 008 was backed up and checked before migrating a disposable copy of Genesis history. The safety backup retained one conversation, two messages, five checkpoints and three historical Agent runs. On the migrated and restored profile, integrity, foreign keys and the planning attempt history passed. FTS was verified on a standalone post-migration copy. The profile had no prior memory or runtime rows. The separate populated database tests cover retained runtime evidence.
 
 The final live fixture verified a pending file proposal and a separately blocked command proposal, with zero applied files and zero commands run. The signed optimized bundle also opened a native window under its own disposable bundle identifier and displayed 0.4.0 Alpha. Interactive inspection, recovery, and backup restore used the debug validation profile.
+
+## Planning Reliability · 0.4.1
+
+Verified 71 Rust tests, seven frontend tests, eight real-guest scenarios, formatting, strict Clippy, and the signed local production build. The signed debug validation app reported 0.4.1 Alpha and completed the native Genesis flow. A disposable SQLite 009 copy passed integrity, foreign keys and FTS checks. No migration was required.
+
+[Benchmark procedure and results](AGENT_BENCHMARKS.md) · [Genesis 003](genesis/EXPERIMENT_003.md)

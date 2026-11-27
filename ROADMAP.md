@@ -36,6 +36,7 @@ Coordinated edits, task dependencies, bounded manual replanning, backend diagnos
 | --- | --- |
 | 0.3.2 | Sandbox Engine |
 | 0.4.0 | Continuity Engine |
+| 0.4.1 | Planning Reliability |
 | 0.5.0 | Developer Tools & MCP |
 | 0.6.0 | Advanced Intelligence |
 | 0.7.0 | Personality Engine |
@@ -60,3 +61,9 @@ Runtime Expansion extends 0.3.2. Genesis follows native workflow verification. R
 ## Visual priorities after 0.3.2
 
 Prioritize Continuum Presence, Lexicon and Continuum Voice as optional visual and audio experiences. Presence reacts to idle, processing, listening, speaking and coding. Lexicon includes animated ASCII, kinetic typography and rotating three-dimensional text spheres. Voice targets local recognition and synthesis where feasible and supplies events to Presence and Lexicon. Provide reduced-motion and low-resource modes. Orbit Pets is deferred and Memory Galaxy remains postponed. [Continuum Presence](docs/CONTINUUM_PRESENCE.md)
+
+## Planned integrations and agent controls
+
+- **0.5.0 · Developer Tools & MCP.** Continuum Integrations, Plugin Manager, MCP client and server management, manual `@mentions` with autocomplete, intent-based automatic tool selection, tool discovery with concise descriptions, and per-tool permissions and activity.
+- **Later milestones.** Multi-Agent Engine, Goal Mode, Remote Status and completion notifications, Personality Studio, Continuum Voice, Lexicon and Presence.
+- **Deferred.** Orbit Pets and Memory Galaxy.

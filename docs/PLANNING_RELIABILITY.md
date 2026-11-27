@@ -1,0 +1,16 @@
+# Planning Reliability · 0.4.1 Alpha
+
+Genesis 001 exposed planner context saturation and a false positive in the path filter. Continuum 0.4.0 corrected both. Genesis 002 exposed a different failure: the preflight treated an import specifier as a workspace target, and the planner required the model to reconstruct the exact command even when the user had given it explicitly. Schema-invalid responses also discarded their otherwise usable outline.
+
+| Stage | Input and output | Validation and persistence |
+| --- | --- | --- |
+| Requirements | Objective → explicit file targets and offline commands | Recognized syntax only. Check the exact file path, operation profile and proposal count before inference. Store the registry in the attempt. |
+| Discovery and retrieval | Authorized workspace → bounded excerpts | Existing permission and identity checks, line ranges and hashes. Relative module specifiers mentioned in explicit import context stay source text. |
+| Model contract | Requirements and excerpts → outline and typed actions | Exact single-file tasks get a narrow contract. LM Studio receives JSON Schema and Ollama receives its format schema. Generic compatible servers get a JSON prompt. |
+| Correction and recovery | Validated outline plus validation error → repaired action stage | Preserve the outline even if actions fail schema or consistency checks. Retain it only for the same objective and freshly verified source references after restart. Retry is bounded. |
+| Admission | Typed actions plus explicit requirements → reviewable plan | Validate operation scope, file consistency and exact commands. Add the preserved command independently of the model result. Reject conflicting and duplicate operations. Write proposals, plan and checkpoint transactionally. |
+| Approval and execution | Exact file or command proposal → review and journal evidence | Existing Act, grant, input snapshot, approval and offline guest controls apply. Recovery never replays previous writes or commands. |
+
+Use `Propose exactly one create_file for tests/example.test.mts` for an exact file constraint, and `Propose node --test --test-reporter=tap tests/example.test.mts` for an exact Node TAP command. The registry also recognizes Python unittest and AST checks, Node syntax checks, and the fixed offline TypeScript type-check form. Use supported exact arguments and finish the command clause before adding unrelated instructions. Free-form acceptance criteria remain visible in the objective and require human review. Unsupported or conflicting operations fail closed. Relative imports remain subject to normal runtime resolution against the isolated copy. The path classifier does not authorize filesystem access.
+
+The release uses the existing schema 009 attempt table, compatible with old rows. Only an outline and requirements are recovered. Failed model action bodies are discarded. The default context is 8,192. The optional native inspection has its own reserve. An unknown compatible endpoint uses prompt-based structured JSON. An LM Studio or Ollama 400/422 on constrained generation can use a bounded plain-JSON correction. All provider responses still pass the same local validators. [LM Studio JSON Schema](https://lmstudio.ai/docs/developer/openai-compat/structured-output)

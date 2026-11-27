@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.1 Alpha · Planning Reliability
+
+- Preserve explicit offline command and exact-file requirements independently of the model response.
+- Narrow typed planning contracts and retain validated outlines for targeted correction and recovery.
+- Distinguish relative source imports from workspace targets during preflight.
+- Request structured schemas through supported local providers and retain a bounded JSON fallback.
+
+
 ## 0.4.0 Alpha · Continuity Engine
 
 - Added persistent Agent planning attempts, separate context diagnostics, and recovery of eligible failed or interrupted plans.
