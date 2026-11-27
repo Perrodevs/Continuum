@@ -593,6 +593,19 @@ impl Manager {
         let (preview, snapshot, journal_id, session, profile, run) = {
             let mut db = db.lock()?;
             let tx = db.transaction().map_err(sql)?;
+            let inference_active: bool = tx
+                .query_row(
+                    "SELECT EXISTS(SELECT 1 FROM intelligence_goals WHERE state='running')",
+                    [],
+                    |r| r.get(0),
+                )
+                .map_err(sql)?;
+            if inference_active {
+                return Err(
+                    "Wait for the active Goal model inference before starting the offline guest."
+                        .into(),
+                );
+            }
             let stored: Option<(String,String,Option<u32>)> = tx.query_row("SELECT snapshot,binding,expected_tests FROM runtime_commands WHERE id=?1 AND state='approved' AND expires_at>=unixepoch()", [id], |r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).optional().map_err(sql)?;
             let (snapshot_id, binding, expected) =
                 stored.ok_or("Approval expired, was cancelled, or was already used.")?;

@@ -271,3 +271,7 @@ details .field-grid { padding-top: 6px; }
 .tool-inspector-content { max-height: min(34vh, 330px); overflow: auto; overscroll-behavior: contain; }
 .tool-json { max-height: 210px; overflow: auto; overflow-wrap: anywhere; white-space: pre-wrap; background: #111318; border: 1px solid #363844; padding: 8px; border-radius: 6px; font-size: 12px; }
 .tool-history { display: grid; gap: 4px; padding: 7px 0; overflow-wrap: anywhere; }
+
+.goal-roles { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.goal-roles .card { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 900px) { .goal-roles { grid-template-columns: 1fr; } }

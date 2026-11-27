@@ -17,6 +17,7 @@ mod db;
 mod execution;
 mod health;
 mod integrity;
+mod intelligence;
 mod journal;
 mod memory;
 mod provider;
@@ -43,6 +44,7 @@ struct AppState {
     db: Database,
     providers: ProviderManager,
     generation: chat::Generation,
+    goals: intelligence::Scheduler,
     sandbox: execution::sandbox::Manager,
     runtime: execution::runtime::Manager,
     tools: tools::Manager,
@@ -71,8 +73,10 @@ fn delete_conversation(state: State<'_, AppState>, id: i64, confirmed: bool) -> 
     if !confirmed {
         return Err("Confirm conversation deletion.".into());
     }
-    chat::delete(&state.db, id)?;
-    state.sandbox.invalidate_session(id)
+    state.goals.when_idle(|| {
+        chat::delete(&state.db, id)?;
+        state.sandbox.invalidate_session(id)
+    })
 }
 #[tauri::command]
 async fn generate(
@@ -540,14 +544,16 @@ async fn restore_backup(
     name: String,
     confirmed: bool,
 ) -> Result<String> {
-    state.runtime.when_idle(|| {
-        let path = state.generation.when_idle(|| {
-            state.tools.reset_after_restore(|| {
-                backups::restore(&state.db, &state.data.join("backups"), &name, confirmed)
-            })
-        })?;
-        state.sandbox.revoke(None)?;
-        Ok(path.to_string_lossy().into_owned())
+    state.goals.when_idle(|| {
+        state.runtime.when_idle(|| {
+            let path = state.generation.when_idle(|| {
+                state.tools.reset_after_restore(|| {
+                    backups::restore(&state.db, &state.data.join("backups"), &name, confirmed)
+                })
+            })?;
+            state.sandbox.revoke(None)?;
+            Ok(path.to_string_lossy().into_owned())
+        })
     })
 }
 
@@ -1084,6 +1090,61 @@ async fn agent_read_tool(
 }
 
 #[tauri::command]
+async fn intelligence_models(
+    state: State<'_, AppState>,
+) -> Result<intelligence::models::Inventory> {
+    let mut inventory = intelligence::models::inventory(&state.providers).await;
+    intelligence::observations(&state.db, &mut inventory)?;
+    Ok(inventory)
+}
+
+#[tauri::command]
+fn intelligence_resources() -> intelligence::resources::Sample {
+    intelligence::resources::sample()
+}
+
+#[tauri::command]
+fn goal_latest(state: State<'_, AppState>, session: i64) -> Result<Option<intelligence::Goal>> {
+    intelligence::latest(&state.db, session)
+}
+
+#[tauri::command]
+fn goal_create(
+    state: State<'_, AppState>,
+    session: i64,
+    draft: intelligence::Draft,
+) -> Result<i64> {
+    intelligence::create(&state.db, session, draft)
+}
+
+#[tauri::command]
+async fn goal_advance(state: State<'_, AppState>, id: i64) -> Result<()> {
+    intelligence::advance(
+        &state.goals,
+        &state.db,
+        &state.providers,
+        &state.generation,
+        id,
+    )
+    .await
+}
+
+#[tauri::command]
+fn goal_control(state: State<'_, AppState>, id: i64, action: &str) -> Result<()> {
+    intelligence::control(&state.goals, &state.db, id, action)
+}
+
+#[tauri::command]
+fn goal_link_run(state: State<'_, AppState>, id: i64, run: i64) -> Result<()> {
+    intelligence::link_run(&state.db, id, run)
+}
+
+#[tauri::command]
+fn goal_finalize(state: State<'_, AppState>, id: i64, reviewed: bool) -> Result<()> {
+    intelligence::finalize(&state.db, id, reviewed)
+}
+
+#[tauri::command]
 fn tool_integrations(state: State<'_, AppState>) -> Result<Vec<tools::Integration>> {
     state.tools.integrations(&state.db)
 }
@@ -1257,6 +1318,7 @@ fn main() {
                 db,
                 providers,
                 generation: Default::default(),
+                goals: Default::default(),
                 sandbox: Default::default(),
                 runtime: Default::default(),
                 tools: tools::Manager::new()?,
@@ -1290,6 +1352,14 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            intelligence_models,
+            intelligence_resources,
+            goal_latest,
+            goal_create,
+            goal_advance,
+            goal_control,
+            goal_link_run,
+            goal_finalize,
             tool_integrations,
             tool_catalog,
             tool_schema,

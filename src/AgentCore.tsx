@@ -2,6 +2,7 @@ import { allocatedPlanTokens } from "./planningView";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ChangeSets, TaskGraph, TerminalPanel } from "./ExecutionPanels";
 import { ToolComposer, ToolInspector } from "./ToolPanels";
+import GoalPanel from "./GoalPanel";
 import { VerificationInspector } from "./VerificationInspector";
 import { api, type AgentProposal, type AgentRun, type ModelConfig, type SourceRef } from "./api";
 
@@ -221,6 +222,7 @@ export default function AgentCore({ session, workspace, config, changed }: {
         <div key={item.id}><p className="subtle">#{item.id} · {item.state} · {item.objective}</p><PlanningAttempts run={item} /></div>)}</details>}
     </div>
   </details>
+  <GoalPanel session={session} config={config} agentRuns={runs} />
   <ToolInspector session={session} revision={run?.id ?? 0} objective={run?.objective} />
   </>;
 }

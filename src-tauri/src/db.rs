@@ -7,7 +7,7 @@ use std::{
 
 pub type Result<T> = std::result::Result<T, String>;
 
-pub const SCHEMA: usize = 11;
+pub const SCHEMA: usize = 12;
 pub struct Database(Mutex<Option<Connection>>);
 
 pub struct DatabaseGuard<'a>(MutexGuard<'a, Option<Connection>>);
@@ -79,6 +79,7 @@ impl Database {
         crate::continuity::reconcile(&recovery)?;
         crate::journal::reconcile(&recovery)?;
         crate::tools::reconcile(&recovery)?;
+        crate::intelligence::reconcile(&recovery)?;
         crate::agent::reconcile(&recovery)?;
         crate::execution::runtime::reconcile(&recovery)?;
         recovery.commit().map_err(sql)?;
@@ -198,6 +199,7 @@ fn migrate_until(connection: &mut Connection, target: usize) -> rusqlite::Result
         include_str!("../migrations/009_planning_attempts.sql"),
         include_str!("../migrations/010_verification_evidence.sql"),
         include_str!("../migrations/011_tool_intelligence.sql"),
+        include_str!("../migrations/012_advanced_intelligence.sql"),
     ];
     let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let version: usize = transaction.pragma_query_value(None, "user_version", |row| row.get(0))?;
@@ -247,6 +249,37 @@ mod tests {
     use super::*;
 
     #[test]
+    fn intelligence_upgrade_from_eleven_preserves_tool_config_and_restores_backup() {
+        let temp = tempfile::tempdir().unwrap();
+        let database = temp.path().join("profile.sqlite3");
+        let backups = temp.path().join("backups");
+        {
+            let mut old = Connection::open(&database).unwrap();
+            migrate_until(&mut old, 11).unwrap();
+            old.execute("INSERT INTO tool_integrations(id,name,endpoint,enabled) VALUES('fixture','Local fixture','http://127.0.0.1:8750/mcp',0)",[]).unwrap();
+            verify_schema(&old, 11).unwrap();
+            verify(&old).unwrap();
+        }
+        let opened = Database::open_managed(&database, &backups).unwrap();
+        let backup = crate::backups::list(&backups).unwrap().remove(0);
+        assert_eq!(backup.schema, Some(11));
+        crate::backups::validate(&backups, &backup.name).unwrap();
+        crate::backups::restore(&opened, &backups, &backup.name, true).unwrap();
+        let conn = opened.lock().unwrap();
+        assert_eq!(schema_version(&conn).unwrap(), SCHEMA);
+        assert_eq!(
+            conn.query_row(
+                "SELECT count(*) FROM tool_integrations WHERE id='fixture'",
+                [],
+                |row| row.get::<_, i64>(0)
+            )
+            .unwrap(),
+            1
+        );
+        verify(&conn).unwrap();
+    }
+
+    #[test]
     fn tools_upgrade_backs_up_schema_ten_and_restores_existing_records() {
         let temp = tempfile::tempdir().unwrap();
         let path = temp.path().join("primary.sqlite3");
@@ -262,14 +295,14 @@ mod tests {
         .unwrap();
         {
             let connection = old.lock().unwrap();
-            connection.execute_batch("DROP TABLE tool_invocations; DROP TABLE tool_selections; DROP TABLE tool_integrations; PRAGMA user_version=10;").unwrap();
+            connection.execute_batch("DROP TABLE intelligence_steps; DROP TABLE intelligence_goals; DROP TABLE tool_invocations; DROP TABLE tool_selections; DROP TABLE tool_integrations; PRAGMA user_version=10;").unwrap();
             verify_schema(&connection, 10).unwrap();
             verify(&connection).unwrap();
         }
         drop(old);
         let latest = Database::open_managed(&path, &backups).unwrap();
         let connection = latest.lock().unwrap();
-        assert_eq!(schema_version(&connection).unwrap(), 11);
+        assert_eq!(schema_version(&connection).unwrap(), SCHEMA);
         verify(&connection).unwrap();
         drop(connection);
         let backup = crate::backups::list(&backups).unwrap().remove(0);

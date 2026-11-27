@@ -25,6 +25,8 @@ pub struct Summary {
     pub agent: Option<serde_json::Value>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tool_evidence: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub goal: Option<serde_json::Value>,
 }
 
 #[derive(Serialize)]
@@ -91,12 +93,28 @@ pub fn validate(
     let Ok(summary) = serde_json::from_str::<Summary>(encoded) else {
         return Ok(None);
     };
-    if (summary.excerpts.is_empty() && summary.agent.is_none() && summary.tool_evidence.is_empty())
+    if (summary.excerpts.is_empty()
+        && summary.agent.is_none()
+        && summary.tool_evidence.is_empty()
+        && summary.goal.is_none())
         || summary.excerpts.len() > 18
         || summary.tasks.len() > 100
         || summary.tool_evidence.len() > 8
     {
         return Ok(None);
+    }
+    if let Some(goal) = summary.goal.as_ref() {
+        let id = goal["goal"].as_i64().unwrap_or_default();
+        if !db
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM intelligence_goals WHERE id=?1 AND session_id=?2)",
+                params![id, session],
+                |row| row.get::<_, bool>(0),
+            )
+            .map_err(sql)?
+        {
+            return Ok(None);
+        }
     }
     for id in &summary.tool_evidence {
         if !db
@@ -214,7 +232,8 @@ fn save(
         }
     }
     let tool_evidence = crate::tools::snapshot_refs(db, session)?;
-    if excerpts.is_empty() && agent.is_none() && tool_evidence.is_empty() {
+    let goal = crate::intelligence::context_reference(db, session)?;
+    if excerpts.is_empty() && agent.is_none() && tool_evidence.is_empty() && goal.is_none() {
         return Ok((None, false));
     }
     let encoded = serde_json::to_string(&Summary {
@@ -224,6 +243,7 @@ fn save(
         tasks: crate::continuity::tasks(db, session)?,
         agent,
         tool_evidence,
+        goal,
     })
     .map_err(|_| "Cannot encode context compaction.")?;
     let checksum = digest(&encoded);
@@ -256,7 +276,8 @@ pub fn safe_boundary(db: &Connection) -> Result<bool> {
     db.query_row("SELECT NOT EXISTS(SELECT 1 FROM runtime_commands WHERE state IN ('preparing','starting','running','stopping'))
         AND NOT EXISTS(SELECT 1 FROM agent_proposals WHERE state='applying')
         AND NOT EXISTS(SELECT 1 FROM agent_change_sets WHERE state='applying')
-        AND NOT EXISTS(SELECT 1 FROM tool_invocations WHERE state='running')", [], |r| r.get(0)).map_err(sql)
+        AND NOT EXISTS(SELECT 1 FROM tool_invocations WHERE state='running')
+        AND NOT EXISTS(SELECT 1 FROM intelligence_goals WHERE state='running')", [], |r| r.get(0)).map_err(sql)
 }
 
 fn agent_state(db: &Connection, session: i64) -> Result<Option<serde_json::Value>> {

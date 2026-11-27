@@ -136,6 +136,31 @@ impl ProviderManager {
         Ok(models)
     }
 
+    pub async fn intelligence_catalog(
+        &self,
+        provider: ProviderKind,
+    ) -> Result<Vec<crate::intelligence::models::Model>> {
+        if !matches!(provider, ProviderKind::LmStudio | ProviderKind::Ollama) {
+            return Err("Only local default providers are supported in the model registry.".into());
+        }
+        let adapter = Adapter::for_kind(provider, None)?;
+        let fetch = |path: &str| {
+            self.client
+                .get(adapter.url(path))
+                .timeout(Duration::from_secs(4))
+                .send()
+        };
+        let mut response = checked(fetch(adapter.discovery).await)?;
+        let installed = bounded_registry_body(&mut response).await?;
+        let active = if provider == ProviderKind::Ollama {
+            let mut response = checked(fetch("/api/ps").await)?;
+            bounded_registry_body(&mut response).await?
+        } else {
+            Value::Null
+        };
+        crate::intelligence::models::parse_inventory(provider, &installed, &active)
+    }
+
     pub async fn embeddings(&self, model: &str, input: &[String]) -> Result<Vec<Vec<f64>>> {
         #[derive(Deserialize)]
         struct Entry {
@@ -409,6 +434,21 @@ impl ProviderManager {
             },
         ))
     }
+}
+
+async fn bounded_registry_body(response: &mut Response) -> Result<Value> {
+    let mut data = Vec::new();
+    while let Some(chunk) = response
+        .chunk()
+        .await
+        .map_err(|_| "Local registry disconnected.")?
+    {
+        if data.len() + chunk.len() > 1024 * 1024 {
+            return Err("Local model registry response is too large.".into());
+        }
+        data.extend_from_slice(&chunk);
+    }
+    serde_json::from_slice(&data).map_err(|_| "Invalid local model registry.".into())
 }
 
 pub fn output_budget(limit: usize, configured: Option<usize>) -> usize {
