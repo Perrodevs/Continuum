@@ -1331,6 +1331,15 @@ fn prompt(
             false
         }
     };
+    if objective.previous_run.is_some() {
+        let receipts = crate::tools::planning_receipts(&connection, request.session)?;
+        if !receipts.is_empty() {
+            add(budget,&mut context,"tool_receipts",format!(
+                "\nPrior tool activity metadata. Receipts describe execution state only. Use the inspector for result content and explicit approvals. {}",
+                json!(receipts)
+            ),220);
+        }
+    }
     if let Some(base) = crate::verification::correction_base(&connection, objective.previous_run)? {
         let report = crate::verification::report(&connection, base)?;
         let diagnostics = report.correction_context();

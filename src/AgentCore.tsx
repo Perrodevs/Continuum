@@ -1,7 +1,7 @@
 import { allocatedPlanTokens } from "./planningView";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ChangeSets, TaskGraph, TerminalPanel } from "./ExecutionPanels";
-import { ToolComposer } from "./ToolPanels";
+import { ToolComposer, ToolInspector } from "./ToolPanels";
 import { VerificationInspector } from "./VerificationInspector";
 import { api, type AgentProposal, type AgentRun, type ModelConfig, type SourceRef } from "./api";
 
@@ -92,7 +92,8 @@ export default function AgentCore({ session, workspace, config, changed }: {
   const canApprove = inApproval && run?.mode === "act" && run.can_write;
   const previewReserved = run?.change_sets.some((group) => group.state === "approved" && group.members.some((member) => member.proposal_id === preview?.id));
   const draft = preview && run?.proposals.find((item) => item.id === preview.id);
-  return <details className="agent-core task-drawer" open>
+  return <>
+  <details className="agent-core task-drawer" open>
     <summary>Agent Core <span className="subtle"> · {run?.state.replaceAll("_", " ") ?? "idle"}</span></summary>
     <div className="stack drawer-content">
       <p className="subtle">Use this drawer for plans, workspace inspection, and approvals. The Tool Inspector below reviews individual calls in this session.</p>
@@ -219,7 +220,9 @@ export default function AgentCore({ session, workspace, config, changed }: {
       {!!historic.length && <details><summary>Previous objectives</summary>{historic.map((item) =>
         <div key={item.id}><p className="subtle">#{item.id} · {item.state} · {item.objective}</p><PlanningAttempts run={item} /></div>)}</details>}
     </div>
-  </details>;
+  </details>
+  <ToolInspector session={session} revision={run?.id ?? 0} objective={run?.objective} />
+  </>;
 }
 
 function PlanningAttempts({run, read}: {run:AgentRun; read?:(source:SourceRef)=>void}) {

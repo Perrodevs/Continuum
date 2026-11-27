@@ -1,12 +1,18 @@
+pub mod credentials;
+mod github;
+mod grants;
 mod mcp;
 mod reference;
 mod registry;
+mod stdio;
+pub use stdio::serve as serve_stdio_fixture;
 
 use crate::{
     db::{sql, Database, Result},
     integrity::digest,
     journal,
 };
+pub use github::{resource as github_resource, Transport as GitHubTransport};
 pub use registry::{Descriptor, Selection};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::Serialize;
@@ -32,6 +38,8 @@ pub struct Integration {
     tool_count: usize,
     discovery_ms: Option<u64>,
     error: Option<String>,
+    resource: Option<String>,
+    transport: Option<GitHubTransport>,
 }
 
 #[derive(Clone)]
@@ -40,6 +48,7 @@ struct Connected {
     tools: Vec<Descriptor>,
     discovery_ms: u64,
     revision: String,
+    github: Option<github::Config>,
 }
 
 pub struct Manager {
@@ -49,10 +58,13 @@ pub struct Manager {
     control: tokio::sync::Mutex<()>,
     active: Mutex<Option<Active>>,
     counter: AtomicU32,
+    grants: Mutex<grants::Grants>,
+    keychain: credentials::Keychain,
 }
 
 struct Active {
     id: String,
+    session: i64,
     integration: String,
     cancel: CancellationToken,
 }
@@ -75,6 +87,9 @@ pub struct Proposal {
     tool: Descriptor,
     endpoint: Option<String>,
     arguments: Value,
+    resource: Option<String>,
+    can_grant: bool,
+    session_granted: bool,
     schema_tokens_estimate: usize,
 }
 
@@ -120,6 +135,8 @@ impl Manager {
             active: Default::default(),
             control: Default::default(),
             counter: Default::default(),
+            grants: Default::default(),
+            keychain: credentials::Keychain::new("dev.posho.continuum.github"),
         })
     }
 
@@ -139,6 +156,8 @@ impl Manager {
                     tool_count: 0,
                     discovery_ms: None,
                     error: None,
+                    resource: None,
+                    transport: None,
                 })
             })
             .map_err(sql)?
@@ -154,7 +173,46 @@ impl Manager {
             tool_count: 0,
             discovery_ms: None,
             error: None,
+            resource: None,
+            transport: None,
         }];
+        let github = github::Config::load(db)?;
+        integrations.push(Integration {
+            id: github::ID.into(),
+            name: "GitHub".into(),
+            endpoint: Some(
+                github
+                    .as_ref()
+                    .map_or(github::ENDPOINT, |c| c.transport.endpoint())
+                    .into(),
+            ),
+            enabled: true,
+            status: if github.is_some() {
+                "disconnected"
+            } else {
+                "authorization required"
+            }
+            .into(),
+            protocol: None,
+            tool_count: 0,
+            discovery_ms: None,
+            error: None,
+            transport: github.as_ref().map(|c| c.transport),
+            resource: github.map(|c| c.resource),
+        });
+        integrations.push(Integration {
+            id: stdio::ID.into(),
+            name: "Continuum Stdio Reference".into(),
+            endpoint: None,
+            enabled: true,
+            status: "disconnected".into(),
+            protocol: None,
+            tool_count: 0,
+            discovery_ms: None,
+            error: None,
+            resource: None,
+            transport: None,
+        });
         integrations.extend(stored);
         Ok(integrations)
     }
@@ -173,6 +231,10 @@ impl Manager {
             return Err("Wait for the tool invocation to finish before restoring a backup.".into());
         }
         let result = restore()?;
+        self.grants
+            .lock()
+            .map_err(|_| "Tool permissions unavailable.")?
+            .clear();
         self.connections
             .lock()
             .map_err(|_| "Tool state unavailable.")?
@@ -199,11 +261,18 @@ impl Manager {
                 item.status = "disabled".into();
             } else if let Some(connection) = connections.get(&item.id) {
                 item.status = "connected".into();
-                item.protocol = Some(connection.session.protocol.clone());
+                item.protocol = Some(
+                    match connection.github.as_ref().map(|config| config.transport) {
+                        Some(GitHubTransport::Rest) => "REST".into(),
+                        _ => connection.session.protocol.clone(),
+                    },
+                );
                 item.tool_count = connection.tools.len();
                 item.discovery_ms = Some(connection.discovery_ms);
             } else if let Some(error) = status.get(&item.id) {
-                item.status = if error.starts_with("Authentication required") {
+                item.status = if error.contains("expired, invalid") {
+                    "expired or revoked"
+                } else if error.starts_with("Authentication required") {
                     "authentication required"
                 } else {
                     "error"
@@ -239,6 +308,68 @@ impl Manager {
         Ok(id)
     }
 
+    pub fn github_link(
+        &self,
+        db: &Database,
+        resource: &str,
+        transport: GitHubTransport,
+        token: &str,
+    ) -> Result<()> {
+        let _control = self
+            .control
+            .try_lock()
+            .map_err(|_| "Another integration change is underway.")?;
+        if self
+            .active
+            .lock()
+            .map_err(|_| "Tool state unavailable.")?
+            .as_ref()
+            .is_some_and(|active| active.integration == github::ID)
+        {
+            return Err(
+                "Wait for the running GitHub request before replacing its credential.".into(),
+            );
+        }
+        github::validate_token(token)?;
+        let requested = github::resource(resource)?;
+        let configured = github::Config::load(&*db.lock()?)?;
+        let new = configured.is_none();
+        let config = match configured {
+            Some(existing) if existing.resource == requested && existing.transport == transport => {
+                existing
+            }
+            Some(_) => {
+                return Err(
+                    "Revoke the existing GitHub scope before changing repositories or transports."
+                        .into(),
+                )
+            }
+            None => github::Config::new(&requested, transport)?,
+        };
+        self.grants
+            .lock()
+            .map_err(|_| "Tool permissions unavailable.")?
+            .revoke_provider(github::ID);
+        self.connections
+            .lock()
+            .map_err(|_| "Tool state unavailable.")?
+            .remove(github::ID);
+        self.status
+            .lock()
+            .map_err(|_| "Tool state unavailable.")?
+            .remove(github::ID);
+        revoke(db, github::ID)?;
+        self.keychain.write(&config.id(), token.as_bytes())?;
+        if new {
+            let saved = db.lock().and_then(|db| config.save(&db));
+            if saved.is_err() {
+                self.keychain.delete(&config.id())?;
+            }
+            saved?;
+        }
+        Ok(())
+    }
+
     pub async fn connect(&self, db: &Database, id: &str) -> Result<()> {
         let _control = self
             .control
@@ -267,8 +398,54 @@ impl Manager {
             revoke(db, id)?;
             mcp::close(&self.client, &previous.session).await;
         }
+        self.grants
+            .lock()
+            .map_err(|_| "Tool permissions unavailable.")?
+            .revoke_provider(id);
         let start = Instant::now();
         let discovery = async {
+            if id == github::ID {
+                let config = github::Config::load(&*db.lock()?)?
+                    .ok_or("Authentication required. Use Connect GitHub first.")?;
+                let token = self.keychain.read(&config.id())?;
+                let (session, tools) = match config.transport {
+                    GitHubTransport::Rest => {
+                        github::read(&self.client, &config, &token, "repository").await?;
+                        (mcp::discover(&self.client, None).await?, github::catalog())
+                    }
+                    GitHubTransport::Mcp => {
+                        let token = github::auth_header(&token)?;
+                        let session = mcp::discover_github(&self.client, &token).await?;
+                        let listed = mcp::call_github(
+                            &self.client,
+                            &session,
+                            &token,
+                            "tools/list",
+                            json!({}),
+                        )
+                        .await?;
+                        let tools = github::mcp_catalog(&session.protocol, &listed)?;
+                        (session, tools)
+                    }
+                };
+                return Ok(Connected {
+                    session,
+                    tools,
+                    discovery_ms: millis(start),
+                    revision: uuid::Uuid::new_v4().to_string(),
+                    github: Some(config),
+                });
+            }
+            if id == stdio::ID {
+                let listing = stdio::request("tools/list", json!({})).await?;
+                return Ok(Connected {
+                    session: mcp::legacy_fixture(),
+                    tools: registry::mcp(id, stdio::VERSION, &listing)?,
+                    discovery_ms: millis(start),
+                    revision: uuid::Uuid::new_v4().to_string(),
+                    github: None,
+                });
+            }
             let session = mcp::discover(&self.client, item.endpoint.as_deref()).await?;
             let request = uuid::Uuid::new_v4().to_string();
             let tools = mcp::call(
@@ -293,6 +470,7 @@ impl Manager {
                     tools,
                     discovery_ms: millis(start),
                     revision: uuid::Uuid::new_v4().to_string(),
+                    github: None,
                 }),
                 Err(error) => {
                     mcp::close(&self.client, &session).await;
@@ -329,7 +507,8 @@ impl Manager {
             .try_lock()
             .map_err(|_| "Another integration change is underway.")?;
         if !matches!(action, "disconnect" | "enable" | "disable" | "remove")
-            || id == reference::ID && action != "disconnect"
+            || matches!(id, reference::ID | stdio::ID) && action != "disconnect"
+            || id == github::ID && !matches!(action, "disconnect" | "remove")
         {
             return Err("Unsupported integration change.".into());
         }
@@ -358,6 +537,10 @@ impl Manager {
         {
             active.cancel.cancel();
         }
+        self.grants
+            .lock()
+            .map_err(|_| "Tool permissions unavailable.")?
+            .revoke_provider(id);
         self.status
             .lock()
             .map_err(|_| "Tool state unavailable.")?
@@ -369,6 +552,20 @@ impl Manager {
             .remove(id);
         if let Some(previous) = previous {
             mcp::close(&self.client, &previous.session).await;
+        }
+        if id == github::ID && action == "remove" {
+            let config = github::Config::load(&*db.lock()?)?;
+            if let Some(config) = config {
+                self.keychain.delete(&config.id())?;
+            }
+            github::Config::forget(&*db.lock()?)?;
+            self.status
+                .lock()
+                .map_err(|_| "Tool state unavailable.")?
+                .insert(
+                    id.into(),
+                    "Authentication required. GitHub credential was removed.".into(),
+                );
         }
         Ok(())
     }
@@ -423,7 +620,7 @@ impl Manager {
         let found = registry::select(&self.catalog(db, session)?, input, limit);
         if let Some(session) = session.filter(|_| persist) {
             db.lock()?.execute("INSERT INTO tool_selections(session_id,intent,selected,selection_us) VALUES(?1,?2,?3,?4)",
-                params![session,found.intent,json!({"tools":found.tools,"unavailable":found.unavailable}).to_string(),found.selection_us]).map_err(sql)?;
+                params![session,found.intent,json!({"tools":found.tools,"unavailable":found.unavailable,"candidates":found.candidates,"method":found.method,"registry_size":found.registry_size}).to_string(),found.selection_us]).map_err(sql)?;
         }
         Ok(found)
     }
@@ -458,6 +655,14 @@ impl Manager {
         connection: Option<&Connected>,
         args: &Value,
     ) -> Result<String> {
+        if tool.effect != "read only" {
+            let plan: bool = db.query_row("SELECT mode='agent' AND NOT EXISTS(
+                SELECT 1 FROM agent_runs WHERE id=(SELECT max(id) FROM agent_runs WHERE session_id=?1)
+                  AND mode='act') FROM conversations WHERE id=?1",[session],|row|row.get(0)).map_err(sql)?;
+            if plan {
+                return Err("Agent Plan permits only verified read-only tools.".into());
+            }
+        }
         let scope = workspace(db, session)?;
         let identity = if tool.provider == "builtin" {
             let scope = scope.ok_or("Choose a workspace in an Agent session.")?;
@@ -467,6 +672,7 @@ impl Manager {
         };
         Ok(digest(json!({"session":session,"workspace":scope,"workspace_identity":identity,"tool":tool.id,"provider":tool.provider,
             "permission":tool.permission,"effect":tool.effect,"connection":connection.map(|c| &c.revision),
+            "resource":connection.and_then(|c|c.github.as_ref()).map(|g|&g.resource),
             "schema":tool.schema,"args":args}).to_string()))
     }
 
@@ -505,6 +711,16 @@ impl Manager {
             VALUES(?1,?2,?3,?4,?5,?6,'proposed',unixepoch()+120)",params![op,session,tool.provider,tool.id,hash,encoded.len()]).map_err(sql)?;
         tx.commit().map_err(sql)?;
         let schema_tokens_estimate = tool.schema.to_string().len().div_ceil(3);
+        let resource = connected
+            .as_ref()
+            .and_then(|c| c.github.as_ref())
+            .map(|g| g.resource.clone());
+        let can_grant = grants::eligible(&tool);
+        let session_granted = self
+            .grants
+            .lock()
+            .map_err(|_| "Tool permissions unavailable.")?
+            .allows(session, &hash);
         Ok(Proposal {
             id: op,
             digest: hash,
@@ -512,6 +728,9 @@ impl Manager {
             tool,
             endpoint,
             arguments: args,
+            resource,
+            can_grant,
+            session_granted,
             schema_tokens_estimate,
         })
     }
@@ -544,12 +763,25 @@ impl Manager {
         Ok(())
     }
 
+    #[cfg(test)]
     pub async fn execute(
         &self,
         db: &Database,
         proposal: &str,
         reviewed: &str,
         args: Value,
+    ) -> Result<Output> {
+        self.execute_authorized(db, proposal, reviewed, args, "once")
+            .await
+    }
+
+    pub async fn execute_authorized(
+        &self,
+        db: &Database,
+        proposal: &str,
+        reviewed: &str,
+        args: Value,
+        decision: &str,
     ) -> Result<Output> {
         let control = self
             .control
@@ -571,30 +803,116 @@ impl Manager {
             let mut connection = db.lock()?;
             let tx = connection.transaction().map_err(sql)?;
             let hash = Self::binding(&tx, session, &tool, connected.as_ref(), &args)?;
+            let grant = {
+                let grants = self
+                    .grants
+                    .lock()
+                    .map_err(|_| "Tool permissions unavailable.")?;
+                match decision {
+                    "once" => "exact single-use approval",
+                    "grant" if grants::eligible(&tool) => "explicit scoped session read approval",
+                    "session" if grants::eligible(&tool) && grants.allows(session, &hash) => {
+                        "scoped session read grant"
+                    }
+                    _ => return Err("This invocation requires an exact approval.".into()),
+                }
+            };
             if hash != reviewed || tx.execute("UPDATE tool_invocations SET state='running' WHERE id=?1 AND state='proposed'
                 AND expiry>unixepoch() AND digest=?2",params![proposal,hash]).map_err(sql)? != 1 {
                 return Err("Approval does not match the current operation.".into());
             }
             journal::start(&tx, proposal)?;
             tx.execute(
-                "UPDATE operation_journal SET permission='exact single-use approval' WHERE id=?1",
-                [proposal],
+                "UPDATE operation_journal SET permission=?2 WHERE id=?1",
+                params![proposal, grant],
             )
             .map_err(sql)?;
             tx.commit().map_err(sql)?;
+            if decision == "grant" {
+                self.grants
+                    .lock()
+                    .map_err(|_| "Tool permissions unavailable.")?
+                    .grant(session, &tool, hash);
+            }
         }
         let cancellation = CancellationToken::new();
         *self.active.lock().map_err(|_| "Tool state unavailable.")? = Some(Active {
             id: proposal.into(),
+            session,
             integration: tool.provider.clone(),
             cancel: cancellation.clone(),
         });
         let _active = ActiveGuard(&self.active);
         drop(control);
         let start = Instant::now();
-        let external = connected.is_some() && tool.provider != reference::ID;
+        let github = connected.as_ref().and_then(|c| c.github.as_ref());
+        let external = connected.is_some()
+            && !matches!(tool.provider.as_str(), reference::ID | stdio::ID)
+            && github.is_none();
         let mut transport_error = None;
-        let mut result = if let Some(connection) = connected {
+        let mut result = if let Some(config) = github {
+            let request = async {
+                let token = self.keychain.read(&config.id())?;
+                match config.transport {
+                    GitHubTransport::Rest => github::read(&self.client, config, &token, &tool.name)
+                        .await
+                        .map(|value| {
+                            bounded(if looks_sensitive(&value) {
+                                json!({"redacted":true})
+                            } else {
+                                value
+                            })
+                        }),
+                    GitHubTransport::Mcp => {
+                        let session = &connected
+                            .as_ref()
+                            .ok_or("GitHub session unavailable.")?
+                            .session;
+                        let arguments = github::mcp_arguments(config, &tool.name)?;
+                        let token = github::auth_header(&token)?;
+                        let result = mcp::call_github(
+                            &self.client,
+                            session,
+                            &token,
+                            "tools/call",
+                            json!({"name":tool.name,"arguments":arguments}),
+                        )
+                        .await?;
+                        Ok(from_mcp(result))
+                    }
+                }
+            };
+            match tokio::select! {
+                _ = cancellation.cancelled() => Err("GitHub read cancelled.".into()),
+                reading = request => reading,
+            } {
+                Ok(output) => output,
+                Err(error) => {
+                    if error.contains("expired, invalid") || error.contains("Keychain") {
+                        transport_error = Some(error.clone());
+                    }
+                    outcome(
+                        if cancellation.is_cancelled() {
+                            "cancelled"
+                        } else if error.contains("timed out") {
+                            "timed_out"
+                        } else {
+                            "failed"
+                        },
+                        Some(error),
+                    )
+                }
+            }
+        } else if tool.provider == stdio::ID {
+            let request = stdio::request("tools/call", json!({"name":tool.name,"arguments":args}));
+            tokio::select! {
+                _ = cancellation.cancelled() => outcome("cancelled", Some("Bundled stdio process cancelled.".into())),
+                value = request => match value {
+                    Ok(value) => from_mcp(value),
+                    Err(error) => outcome(if error.contains("timed out") {"timed_out"} else {"failed"},Some(error)),
+                }
+            }
+        } else if let Some(connection) = connected {
             let request_id = uuid::Uuid::new_v4().to_string();
             let work = async {
                 let params = json!({"name":tool.name,"arguments":args});
@@ -671,6 +989,10 @@ impl Manager {
         tx.commit().map_err(sql)?;
         drop(conn);
         if let Some(error) = transport_error {
+            self.grants
+                .lock()
+                .map_err(|_| "Tool permissions unavailable.")?
+                .revoke_provider(&tool.provider);
             self.connections
                 .lock()
                 .map_err(|_| "Tool state unavailable.")?
@@ -681,6 +1003,46 @@ impl Manager {
                 .insert(tool.provider, error);
         }
         Ok(result)
+    }
+
+    pub fn grants(&self, session: i64) -> Result<Vec<grants::PublicGrant>> {
+        Ok(self
+            .grants
+            .lock()
+            .map_err(|_| "Tool permissions unavailable.")?
+            .list(session))
+    }
+
+    pub fn revoke_grants(&self, db: &Database, session: i64) -> Result<()> {
+        let _control = self
+            .control
+            .try_lock()
+            .map_err(|_| "An integration is changing.")?;
+        let mut connection = db.lock()?;
+        let tx = connection.transaction().map_err(sql)?;
+        tx.execute("UPDATE operation_journal SET state='cancelled',completed_at=CURRENT_TIMESTAMP
+            WHERE id IN (SELECT id FROM tool_invocations WHERE session_id=?1 AND state='proposed') AND state='pending'",[session]).map_err(sql)?;
+        tx.execute(
+            "UPDATE tool_invocations SET state='denied',error='Session permission revoked.'
+            WHERE session_id=?1 AND state='proposed'",
+            [session],
+        )
+        .map_err(sql)?;
+        tx.commit().map_err(sql)?;
+        self.grants
+            .lock()
+            .map_err(|_| "Tool permissions unavailable.")?
+            .revoke_session(session);
+        if let Some(active) = self
+            .active
+            .lock()
+            .map_err(|_| "Tool state unavailable.")?
+            .as_ref()
+            .filter(|item| item.session == session)
+        {
+            active.cancel.cancel();
+        }
+        Ok(())
     }
 
     pub fn history(&self, db: &Database, session: i64) -> Result<Vec<Activity>> {
@@ -809,6 +1171,27 @@ pub fn native_workspace_tool(name: &str) -> bool {
     )
 }
 
+pub fn planning_receipts(db: &Connection, session: i64) -> Result<Vec<Value>> {
+    let mut statement = db
+        .prepare(
+            "SELECT t.id,t.tool,t.state,j.checkpoint_id FROM tool_invocations t
+        JOIN operation_journal j ON j.id=t.id WHERE t.session_id=?1
+          AND t.state IN ('completed','outcome_unknown')
+          AND (t.integration IN ('github','reference','stdio-reference') OR t.integration='builtin')
+        ORDER BY t.rowid DESC LIMIT 4",
+        )
+        .map_err(sql)?;
+    let rows = statement
+        .query_map([session], |row| {
+            Ok(json!({
+                "receipt":row.get::<_,String>(0)?,"tool":row.get::<_,String>(1)?,
+                "state":row.get::<_,String>(2)?,"checkpoint":row.get::<_,Option<i64>>(3)?
+            }))
+        })
+        .map_err(sql)?;
+    rows.collect::<rusqlite::Result<_>>().map_err(sql)
+}
+
 pub fn snapshot_refs(db: &Connection, session: i64) -> Result<Vec<String>> {
     let mut statement = db
         .prepare("SELECT id FROM tool_invocations WHERE session_id=?1 ORDER BY rowid DESC LIMIT 8")
@@ -885,6 +1268,252 @@ mod tests {
         manager.connect(&db, reference::ID).await.unwrap();
         let session = crate::chat::create(&db, "chat", None).unwrap();
         (db, manager, session)
+    }
+
+    #[tokio::test]
+    async fn grants_hold_exact_scope_and_revoke_pending_proposals() {
+        let (db, manager, session) = reference_session().await;
+        let other_session = crate::chat::create(&db, "chat", None).unwrap();
+        let direct = manager
+            .propose(&db, session, "reference:counter_read", json!({}))
+            .unwrap();
+        assert!(manager
+            .execute_authorized(
+                &db,
+                &direct.id,
+                &direct.digest,
+                direct.arguments.clone(),
+                "session"
+            )
+            .await
+            .is_err());
+        assert_eq!(
+            manager
+                .execute_authorized(&db, &direct.id, &direct.digest, direct.arguments, "grant")
+                .await
+                .unwrap()
+                .status,
+            "completed"
+        );
+        let followup = manager
+            .propose(&db, session, "reference:counter_read", json!({}))
+            .unwrap();
+        assert!(followup.session_granted);
+        assert_eq!(
+            manager
+                .execute_authorized(
+                    &db,
+                    &followup.id,
+                    &followup.digest,
+                    followup.arguments,
+                    "session"
+                )
+                .await
+                .unwrap()
+                .status,
+            "completed"
+        );
+        let other = manager
+            .propose(&db, other_session, "reference:counter_read", json!({}))
+            .unwrap();
+        assert!(!other.session_granted);
+        assert!(manager
+            .execute_authorized(&db, &other.id, &other.digest, other.arguments, "session")
+            .await
+            .is_err());
+        let mutation = manager
+            .propose(
+                &db,
+                session,
+                "reference:counter_increment",
+                json!({"amount":1}),
+            )
+            .unwrap();
+        assert!(!mutation.can_grant);
+        assert!(manager
+            .execute_authorized(
+                &db,
+                &mutation.id,
+                &mutation.digest,
+                mutation.arguments,
+                "grant"
+            )
+            .await
+            .is_err());
+        let pending = manager
+            .propose(&db, session, "reference:counter_read", json!({}))
+            .unwrap();
+        manager.revoke_grants(&db, session).unwrap();
+        assert!(manager.grants(session).unwrap().is_empty());
+        assert!(manager
+            .execute_authorized(
+                &db,
+                &pending.id,
+                &pending.digest,
+                pending.arguments,
+                "session"
+            )
+            .await
+            .is_err());
+    }
+
+    #[tokio::test]
+    async fn agent_plan_runs_reads_and_rejects_external_mutation() {
+        let db = Database::open(Path::new(":memory:")).unwrap();
+        let manager = Manager::new().unwrap();
+        manager.connect(&db, reference::ID).await.unwrap();
+        let temp = tempfile::tempdir().unwrap();
+        std::fs::write(temp.path().join("README.md"), "Synthetic read evidence.").unwrap();
+        let id = crate::workspace::register(&db, temp.path().to_str().unwrap()).unwrap();
+        crate::workspace::grant(&db, id, true).unwrap();
+        let session = crate::chat::create(&db, "agent", Some(id)).unwrap();
+        let selection = manager
+            .select(
+                &db,
+                Some(session),
+                "Inspect the workspace and read the reference counter",
+                4,
+                true,
+            )
+            .unwrap();
+        assert!(selection
+            .tools
+            .iter()
+            .any(|tool| tool.id == "builtin:list_directory"));
+        assert!(selection
+            .tools
+            .iter()
+            .any(|tool| tool.id == "reference:counter_read"));
+        assert!(manager
+            .propose(
+                &db,
+                session,
+                "reference:counter_increment",
+                json!({"amount":1})
+            )
+            .is_err());
+        for (tool, args) in [
+            ("builtin:read_file", json!({"path":"README.md"})),
+            ("reference:counter_read", json!({})),
+        ] {
+            let proposed = manager.propose(&db, session, tool, args).unwrap();
+            assert_eq!(
+                manager
+                    .execute(&db, &proposed.id, &proposed.digest, proposed.arguments)
+                    .await
+                    .unwrap()
+                    .status,
+                "completed"
+            );
+        }
+        assert_eq!(manager.history(&db, session).unwrap().len(), 2);
+        let conn = db.lock().unwrap();
+        assert_eq!(
+            crate::compaction::manual(&conn, session).unwrap()[0]
+                .summary
+                .as_ref()
+                .unwrap()
+                .tool_evidence
+                .len(),
+            2
+        );
+    }
+
+    #[tokio::test]
+    #[ignore = "Requires Qwen3.5 9B in LM Studio with an 8192-token context"]
+    async fn live_qwen_agent_read_workflow_002() {
+        let folder = tempfile::tempdir().unwrap();
+        let project = folder.path().join("workspace");
+        std::fs::create_dir(&project).unwrap();
+        std::fs::write(
+            project.join("README.md"),
+            "Synthetic fixture for a read-only inspection.",
+        )
+        .unwrap();
+        let path = folder.path().join("validation.sqlite3");
+        let db = Database::open(&path).unwrap();
+        let manager = Manager::new().unwrap();
+        manager.connect(&db, reference::ID).await.unwrap();
+        let workspace = crate::workspace::register(&db, project.to_str().unwrap()).unwrap();
+        crate::workspace::grant(&db, workspace, true).unwrap();
+        let session = crate::chat::create(&db, "agent", Some(workspace)).unwrap();
+        let text = "Inspect the workspace README.md and read the reference counter. Create a brief review plan with measurable criteria and an empty actions array. This is read-only.";
+        let choice = manager.select(&db, Some(session), text, 4, true).unwrap();
+        assert!(choice
+            .tools
+            .iter()
+            .any(|tool| tool.id == "builtin:list_directory"));
+        assert!(choice
+            .tools
+            .iter()
+            .any(|tool| tool.id == "reference:counter_read"));
+        let started = Instant::now();
+        let planned = crate::agent::plan(
+            &db,
+            &crate::provider::ProviderManager::new().unwrap(),
+            &crate::chat::Generation::default(),
+            session,
+            crate::agent::Objective {
+                text: text.into(),
+                max_operations: 2,
+                native_reads: true,
+                timeout_seconds: 90,
+                corrections: 1,
+                previous_run: None,
+                max_iterations: 3,
+            },
+            crate::provider::ModelConfig {
+                model: "qwen/qwen3.5-9b".into(),
+                context_limit: 8192,
+                ..Default::default()
+            },
+        )
+        .await;
+        eprintln!(
+            "Qwen planning ms={} outcome={}",
+            millis(started),
+            if planned.is_ok() {
+                "accepted"
+            } else {
+                "rejected"
+            }
+        );
+        let run = crate::agent::list(&db, session).unwrap().remove(0);
+        if let Err(error) = &planned {
+            eprintln!("Planning error: {error}");
+        }
+        assert!(planned.is_ok());
+        assert!(run.proposals.is_empty());
+        assert!(run.checkpoint_id.is_some());
+        for (tool, args) in [
+            ("builtin:list_directory", json!({"path":"."})),
+            ("reference:counter_read", json!({})),
+        ] {
+            let proposal = manager.propose(&db, session, tool, args).unwrap();
+            let output = manager
+                .execute(&db, &proposal.id, &proposal.digest, proposal.arguments)
+                .await
+                .unwrap();
+            assert_eq!(output.status, "completed");
+        }
+        let before: Vec<_> = manager
+            .history(&db, session)
+            .unwrap()
+            .into_iter()
+            .map(|op| op.id)
+            .collect();
+        drop(db);
+        let reopened = Database::open(&path).unwrap();
+        let restarted = Manager::new().unwrap();
+        let after: Vec<_> = restarted
+            .history(&reopened, session)
+            .unwrap()
+            .into_iter()
+            .map(|op| op.id)
+            .collect();
+        assert_eq!(before, after);
+        assert_eq!(after.len(), 2);
+        assert!(restarted.grants(session).unwrap().is_empty());
     }
 
     #[tokio::test]

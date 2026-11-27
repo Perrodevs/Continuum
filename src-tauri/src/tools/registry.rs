@@ -141,7 +141,7 @@ pub fn mcp(integration: &str, version: &str, tools: &Value) -> Result<Vec<Descri
         {
             continue;
         }
-        let reference = integration == super::reference::ID;
+        let reference = matches!(integration, super::reference::ID | super::stdio::ID);
         let read = reference && name != "counter_increment";
         descriptors.push(Descriptor {
             id: format!("{integration}:{name}"),
@@ -206,6 +206,8 @@ pub struct Choice {
 pub struct Selection {
     pub intent: &'static str,
     pub tools: Vec<Choice>,
+    pub candidates: Vec<Choice>,
+    pub method: &'static str,
     pub unavailable: Vec<&'static str>,
     pub registry_size: usize,
     pub selection_us: u64,
@@ -265,8 +267,16 @@ pub fn select(catalog: &[Descriptor], input: &str, limit: usize) -> Selection {
         }
     }
     let mut unavailable = Vec::new();
+    let github = has(&["github"]);
+    let write_request = has(&["push", "delete", "merge", "modify", "elimina", "modifica"]);
+    let available_github = catalog
+        .iter()
+        .any(|tool| tool.provider == super::github::ID);
     for name in ["github", "figma", "browser", "documents"] {
-        if words.contains(name) && (inspect || exact.contains(name)) {
+        if words.contains(name)
+            && (inspect || exact.contains(name))
+            && (name != "github" || !available_github)
+        {
             unavailable.push(name);
         }
     }
@@ -281,7 +291,21 @@ pub fn select(catalog: &[Descriptor], input: &str, limit: usize) -> Selection {
             }
         }
     };
-    if inspect && workspace {
+    if github && available_github && !write_request && (inspect || exact.contains("github")) {
+        if has(&["branch", "branches", "ramas"]) {
+            add("github:list_branches", "GitHub branch inspection");
+        }
+        if has(&["commit", "commits", "recent", "activity", "actividad"]) {
+            add("github:list_commits", "GitHub recent development activity");
+        }
+        if has(&["repository", "repo", "repositorio", "metadata"]) {
+            add("github:repository", "Authorized GitHub repository metadata");
+        }
+    }
+    if github && write_request {
+        unavailable.push("GitHub write access");
+    }
+    if inspect && workspace && !github {
         if has(&["git", "repo", "repository", "github"]) {
             add("builtin:get_git_status", "Repository inspection");
         }
@@ -305,15 +329,64 @@ pub fn select(catalog: &[Descriptor], input: &str, limit: usize) -> Selection {
     if verify && (workspace || inspect) {
         add("builtin:verification", "Verification requested");
     }
-    if (inspect && workspace || memory) && !catalog.iter().any(|tool| tool.provider == "builtin") {
+    if (inspect && workspace && !github || memory)
+        && !catalog.iter().any(|tool| tool.provider == "builtin")
+    {
         unavailable.push("approved workspace");
     }
+    let mut candidates = Vec::new();
+    if inspect && tools.is_empty() && unavailable.is_empty() {
+        let mut scored = catalog
+            .iter()
+            .filter(|tool| tool.capability == "local network")
+            .filter_map(|tool| {
+                let common = tool
+                    .name
+                    .split(|c: char| !c.is_alphanumeric())
+                    .filter(|word| {
+                        word.len() >= 3
+                            && !matches!(*word, "read" | "list" | "show" | "get" | "search")
+                    })
+                    .filter(|word| words.contains(&word.to_ascii_lowercase()))
+                    .count();
+                (common > 0).then_some((common, tool))
+            })
+            .collect::<Vec<_>>();
+        scored.sort_by(|(a_score, a), (b_score, b)| b_score.cmp(a_score).then(a.id.cmp(&b.id)));
+        let tied = scored
+            .first()
+            .zip(scored.get(1))
+            .is_some_and(|(a, b)| a.0 == b.0);
+        candidates = scored
+            .iter()
+            .take(limit.clamp(1, 6))
+            .map(|(_, tool)| Choice {
+                id: tool.id.clone(),
+                label: tool.label.clone(),
+                reason: "Tool name matches the request",
+            })
+            .collect();
+        if !tied {
+            tools.extend(candidates.first().cloned());
+        }
+    }
     tools.truncate(limit.clamp(1, 6));
+    let ambiguous = !candidates.is_empty() && tools.is_empty();
     Selection {
+        method: if ambiguous {
+            "clarification required"
+        } else {
+            "deterministic"
+        },
+        candidates,
         intent: if !exact.is_empty() {
             "explicit selection"
         } else if inspect && has(&["counter", "contador"]) {
             "reference inspection"
+        } else if github {
+            "GitHub repository"
+        } else if ambiguous {
+            "ambiguous catalog match"
         } else if inspect && workspace {
             "workspace inspection"
         } else if memory {
@@ -366,6 +439,70 @@ mod tests {
             select(&[], "Inspect my workspace", 3).unavailable,
             ["approved workspace"]
         );
+    }
+
+    #[test]
+    fn selects_only_connected_github_reads_by_intent() {
+        let mut catalog = builtins(true);
+        catalog.extend(super::super::github::catalog());
+        let found=select(&catalog,"Inspect my Continuum repository on GitHub and summarize its current branches and recent development activity.",4);
+        assert_eq!(
+            found
+                .tools
+                .iter()
+                .map(|tool| tool.id.as_str())
+                .collect::<Vec<_>>(),
+            [
+                "github:list_branches",
+                "github:list_commits",
+                "github:repository"
+            ]
+        );
+        assert!(select(&catalog, "Push changes to GitHub", 4)
+            .tools
+            .is_empty());
+        let mention = select(&catalog, "@github:list_branches show its branches", 4);
+        assert_eq!(mention.tools[0].reason, "Explicit mention");
+    }
+
+    #[test]
+    fn bounded_catalog_ranking_prefers_clarification_for_ties() {
+        for size in [10usize, 50, 100, 500] {
+            let mut catalog = Vec::new();
+            for index in 0..size {
+                let mut descriptor = super::super::github::catalog().remove(0);
+                let name = match index {
+                    0 => "read_weather_forecast".into(),
+                    1 => "read_weather_alerts".into(),
+                    _ => format!("read_catalog_{index}"),
+                };
+                descriptor.id = format!("test:{name}");
+                descriptor.name = name;
+                descriptor.capability = "local network";
+                descriptor.provider = "test".into();
+                catalog.push(descriptor);
+            }
+            let start = std::time::Instant::now();
+            let mut samples = Vec::with_capacity(60);
+            for _ in 0..30 {
+                let tied = select(&catalog, "Read weather", 4);
+                assert_eq!(tied.method, "clarification required");
+                assert_eq!(tied.candidates.len(), 2);
+                assert!(tied.tools.is_empty());
+                samples.push(tied.selection_us);
+                let precise = select(&catalog, "Read the weather forecast", 4);
+                assert_eq!(precise.tools[0].id, "test:read_weather_forecast");
+                assert!(precise.schema_tokens_estimate == 0);
+                samples.push(precise.selection_us);
+            }
+            samples.sort_unstable();
+            eprintln!(
+                "catalog={size} samples=60 p50={}us p95={}us elapsed={:?}",
+                samples[30],
+                samples[56],
+                start.elapsed()
+            );
+        }
     }
 
     #[test]

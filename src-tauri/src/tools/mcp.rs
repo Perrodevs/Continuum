@@ -14,6 +14,14 @@ pub struct Session {
     session_id: Option<reqwest::header::HeaderValue>,
 }
 
+pub fn legacy_fixture() -> Session {
+    Session {
+        protocol: LEGACY.into(),
+        endpoint: None,
+        session_id: None,
+    }
+}
+
 pub fn endpoint(input: &str) -> Result<Url, &'static str> {
     let url = Url::parse(input).map_err(|_| "Enter a valid MCP endpoint.")?;
     let loopback = match url.host() {
@@ -71,7 +79,12 @@ struct Reply {
     session: Option<reqwest::header::HeaderValue>,
 }
 
-async fn post(client: &Client, session: &Session, wire: &Value) -> Result<Reply, String> {
+async fn post(
+    client: &Client,
+    session: &Session,
+    wire: &Value,
+    authorization: Option<&reqwest::header::HeaderValue>,
+) -> Result<Reply, String> {
     let url = session.endpoint.as_ref().ok_or("Missing MCP endpoint.")?;
     let method = wire["method"].as_str().ok_or("Invalid MCP request.")?;
     let mut request = client
@@ -79,6 +92,14 @@ async fn post(client: &Client, session: &Session, wire: &Value) -> Result<Reply,
         .header("Accept", "application/json, text/event-stream")
         .header("MCP-Protocol-Version", &session.protocol)
         .header("Mcp-Method", method);
+    if let Some(token) = authorization {
+        if url.as_str() != super::github::MCP_ENDPOINT {
+            return Err("MCP credentials cannot be forwarded to this endpoint.".into());
+        }
+        request = request
+            .header(reqwest::header::AUTHORIZATION, token)
+            .header("X-MCP-Readonly", "true");
+    }
     if method == "tools/call" {
         request = request.header(
             "Mcp-Name",
@@ -99,10 +120,16 @@ async fn post(client: &Client, session: &Session, wire: &Value) -> Result<Reply,
     })?;
     let status = response.status();
     if matches!(status, StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN) {
-        return Err(
-            "Authentication required. This build does not send credentials to MCP endpoints."
-                .into(),
-        );
+        return Err(if authorization.is_some() {
+            if status == StatusCode::UNAUTHORIZED {
+                "GitHub credential expired, invalid or revoked."
+            } else {
+                "GitHub MCP rejected this credential or repository permission."
+            }
+        } else {
+            "Authentication required. Local endpoints do not receive credentials."
+        }
+        .into());
     }
     if status.is_redirection() {
         return Err("MCP endpoint redirects are blocked.".into());
@@ -207,9 +234,26 @@ fn result(body: Value, id: &str) -> Result<Value, String> {
 }
 
 pub async fn discover(client: &Client, address: Option<&str>) -> Result<Session, String> {
+    negotiate(client, address.map(endpoint).transpose()?, None).await
+}
+
+pub async fn discover_github(
+    client: &Client,
+    token: &reqwest::header::HeaderValue,
+) -> Result<Session, String> {
+    let address =
+        Url::parse(super::github::MCP_ENDPOINT).map_err(|_| "Invalid GitHub MCP endpoint.")?;
+    negotiate(client, Some(address), Some(token)).await
+}
+
+async fn negotiate(
+    client: &Client,
+    address: Option<Url>,
+    token: Option<&reqwest::header::HeaderValue>,
+) -> Result<Session, String> {
     let mut session = Session {
         protocol: MODERN.into(),
-        endpoint: address.map(endpoint).transpose()?,
+        endpoint: address,
         session_id: None,
     };
     if session.endpoint.is_none() {
@@ -220,27 +264,36 @@ pub async fn discover(client: &Client, address: Option<&str>) -> Result<Session,
         client,
         &session,
         &message(Some(&id), "server/discover", json!({}), MODERN),
+        token,
     )
     .await?;
-    if probe.status.is_success() {
+    if probe.status.is_success() && probe.body.get("result").is_some() {
         let data = result(probe.body, &id)?;
         if !data["capabilities"]["tools"].is_object() {
             return Err("MCP server does not advertise tools.".into());
         }
         return Ok(session);
     }
+    let rpc_error = probe.body["jsonrpc"] == "2.0" && probe.body["id"] == id;
     let code = probe.body["error"]["code"].as_i64();
-    if !matches!(probe.status.as_u16(), 400 | 404 | 405 | 422)
-        || (code == Some(-32022)
-            && !probe.body["error"]["data"]["supported"]
-                .as_array()
-                .is_some_and(|items| items.iter().any(|item| item == LEGACY)))
-    {
+    let http_legacy =
+        matches!(probe.status.as_u16(), 400 | 404 | 405 | 422) && code != Some(-32022);
+    let rpc_legacy = rpc_error
+        && (code == Some(-32601)
+            || code == Some(-32022)
+                && probe.body["error"]["data"]["supported"]
+                    .as_array()
+                    .is_some_and(|items| {
+                        items.iter().any(|item| {
+                            matches!(item.as_str(), Some(LEGACY | "2025-06-18" | "2025-03-26"))
+                        })
+                    }));
+    if !http_legacy && !rpc_legacy {
         return Err("No supported MCP protocol could be negotiated.".into());
     }
     session.protocol = LEGACY.into();
     let initialized = post(client, &session, &message(Some(&id), "initialize",
-        json!({"protocolVersion":LEGACY,"capabilities":{},"clientInfo":{"name":"Continuum","version":env!("CARGO_PKG_VERSION")}}), LEGACY)).await?;
+        json!({"protocolVersion":LEGACY,"capabilities":{},"clientInfo":{"name":"Continuum","version":env!("CARGO_PKG_VERSION")}}), LEGACY),token).await?;
     if !initialized.status.is_success() {
         return Err("MCP initialization failed.".into());
     }
@@ -258,6 +311,7 @@ pub async fn discover(client: &Client, address: Option<&str>) -> Result<Session,
         client,
         &session,
         &message(None, "notifications/initialized", json!({}), version),
+        token,
     )
     .await?;
     if notification.status != StatusCode::ACCEPTED {
@@ -268,6 +322,9 @@ pub async fn discover(client: &Client, address: Option<&str>) -> Result<Session,
 
 pub async fn close(client: &Client, session: &Session) {
     if let (Some(endpoint), Some(id)) = (&session.endpoint, &session.session_id) {
+        if endpoint.as_str() == super::github::MCP_ENDPOINT {
+            return;
+        }
         let _ = client
             .delete(endpoint.clone())
             .header("MCP-Protocol-Version", &session.protocol)
@@ -288,7 +345,7 @@ pub async fn call(
 ) -> Result<Value, String> {
     let wire = message(Some(id), method, params, &session.protocol);
     let body = if session.endpoint.is_some() {
-        let reply = post(client, session, &wire).await?;
+        let reply = post(client, session, &wire, None).await?;
         if !reply.status.is_success() {
             return Err("MCP server rejected the request or ended its session.".into());
         }
@@ -299,6 +356,22 @@ pub async fn call(
     result(body, id)
 }
 
+pub async fn call_github(
+    client: &Client,
+    session: &Session,
+    token: &reqwest::header::HeaderValue,
+    method: &str,
+    params: Value,
+) -> Result<Value, String> {
+    let id = uuid::Uuid::new_v4().to_string();
+    let wire = message(Some(&id), method, params, &session.protocol);
+    let reply = post(client, session, &wire, Some(token)).await?;
+    if !reply.status.is_success() {
+        return Err("GitHub MCP request failed.".into());
+    }
+    result(reply.body, &id)
+}
+
 pub async fn cancel(client: &Client, session: &Session, id: &str) {
     if session.endpoint.is_some() {
         let notification = message(
@@ -307,8 +380,11 @@ pub async fn cancel(client: &Client, session: &Session, id: &str) {
             json!({"requestId":id,"reason":"Client stopped waiting"}),
             &session.protocol,
         );
-        let _ = tokio::time::timeout(Duration::from_secs(1), post(client, session, &notification))
-            .await;
+        let _ = tokio::time::timeout(
+            Duration::from_secs(1),
+            post(client, session, &notification, None),
+        )
+        .await;
     }
 }
 
@@ -332,6 +408,28 @@ mod tests {
         ] {
             assert!(endpoint(addr).is_err(), "{addr}");
         }
+    }
+
+    #[tokio::test]
+    async fn authentication_header_cannot_reach_a_loopback_mcp_endpoint() {
+        let session = Session {
+            protocol: MODERN.into(),
+            session_id: None,
+            endpoint: Some(endpoint("http://127.0.0.1:1234/mcp").unwrap()),
+        };
+        let auth = super::super::github::auth_header(b"synthetic").unwrap();
+        assert_eq!(
+            post(
+                &client().unwrap(),
+                &session,
+                &message(Some("test"), "tools/list", json!({}), MODERN),
+                Some(&auth)
+            )
+            .await
+            .err()
+            .unwrap(),
+            "MCP credentials cannot be forwarded to this endpoint."
+        );
     }
 
     #[test]
@@ -439,7 +537,7 @@ mod tests {
                         }
                     }
                     Mode::Legacy => match step {
-                        0 => ("400 Bad Request", "", String::new()),
+                        0 => ("200 OK", "", json!({"jsonrpc":"2.0","id":rpc["id"],"error":{"code":-32601,"message":"Method not found"}}).to_string()),
                         1 => {
                             assert_eq!(rpc["method"], "initialize");
                             (

@@ -84,6 +84,8 @@ export function PluginManager() {
   const [endpoint,setEndpoint] = useState("");
   const [busy,setBusy] = useState("");
   const [error,setError] = useState("");
+  const [repository,setRepository] = useState("");
+  const [transport,setTransport] = useState<"rest" | "mcp">("rest");
   async function update() {
     const [items, available] = await Promise.all([tools.integrations(),tools.catalog(null)]);
     setIntegrations(items);
@@ -120,15 +122,31 @@ export function PluginManager() {
       <div className="inline-actions wrap-actions">{item.endpoint ? <Blocks size={18}/> : <FlaskConical size={18}/>}<h2>{item.name}</h2>
         <span className="plan-label">{busy === item.id ? "Updating…" : item.status}</span></div>
       <p className="subtle">{item.endpoint ?? "Bundled reference · temporary counter and controlled output"}
-        {item.protocol && <> · MCP {item.protocol} · {item.tool_count} tools · {item.discovery_ms} ms</>}</p>
+        {item.protocol && <> · {item.protocol === "REST" ? "GitHub REST" : "MCP " + item.protocol} · {item.tool_count} tools · {item.discovery_ms} ms</>}</p>
       {item.error && <p className="error-text">{item.error}</p>}
-      <div className="inline-actions wrap-actions">
+      {item.id === "github" ? <div className="stack">
+        <p className="subtle">Branches and recent commits for one repository. REST also shows repository metadata. GitHub requires a fine-grained token with Contents: Read.</p>
+        {item.resource ? <strong>{item.resource}</strong> : <label>Authorized repository<input value={repository} maxLength={201}
+          placeholder="owner/repository" onChange={event => setRepository(event.target.value)} /></label>}
+        {!item.resource && <label>GitHub transport<select value={transport} onChange={event => setTransport(event.target.value === "mcp" ? "mcp" : "rest")}>
+          <option value="rest">GitHub REST · fixed read operations</option>
+          <option value="mcp">Official GitHub MCP · read-only endpoint</option>
+        </select></label>}
+        <div className="inline-actions wrap-actions">
+          <button className="button" disabled={!!busy || !(item.resource || repository.includes("/"))} onClick={() => void perform(item.id,() => tools.linkGitHub(item.resource ?? repository, item.transport ?? transport))}>
+            {item.resource ? "Replace token in Keychain" : "Authorize with Keychain"}</button>
+          {item.resource && <button className="button" disabled={!!busy} onClick={() => void perform(item.id,() => tools.connect(item.id,"connect"))}>Test and connect</button>}
+          {item.status === "connected" && <button className="button" disabled={!!busy} onClick={() => void perform(item.id,() => tools.connect(item.id,"disconnect"))}>Disconnect</button>}
+          {item.resource && <button className="button" disabled={!!busy} onClick={() => void perform(item.id,() => tools.connect(item.id,"remove"))}>Revoke local credential</button>}
+        </div>
+        {item.resource && <p className="subtle">Server-side revocation is available in your GitHub token settings.</p>}
+      </div> :       <div className="inline-actions wrap-actions">
         {item.enabled && <button className="button" disabled={!!busy} onClick={() => void perform(item.id,() => tools.connect(item.id,"connect"))}>
           {item.status === "connected" ? "Refresh tools" : "Test and connect"}</button>}
         {item.status === "connected" && <button className="button" disabled={!!busy} onClick={() => void perform(item.id,() => tools.connect(item.id,"disconnect"))}>Disconnect and revoke</button>}
         {item.endpoint && <><button className="button" disabled={!!busy} onClick={() => void perform(item.id,() => tools.connect(item.id,item.enabled ? "disable" : "enable"))}>{item.enabled ? "Disable" : "Enable"}</button>
           <button className="button" disabled={!!busy} onClick={() => void perform(item.id,() => tools.connect(item.id,"remove"))}>Remove configuration</button></>}
-      </div>
+      </div>}
       {catalog.filter(tool => tool.provider === item.id).map(tool => <details key={tool.id}>
         <summary>{tool.label} · {tool.effect}</summary><p className="subtle">{tool.description} · {tool.permission}</p>
         <ToolSchema session={null} id={tool.id} />
@@ -179,11 +197,25 @@ export function ToolInspector({ session, revision, objective }:{session:number;r
       {objective && <p className="subtle">{objective}</p>}
       {error && <p className="error-text" role="alert">{error}</p>}
       {history?.selection && <div className="stack">
-        <p className="subtle">{history.selection.intent} · {history.selection.selection_us} µs · 0 schemas added to the model context by this selector</p>
+        <p className="subtle">{history.selection.intent} · {history.selection.details.method ?? "deterministic"} · {history.selection.selection_us} µs · 0 schemas added to the model context by this selector</p>
         <div className="inline-actions wrap-actions">{history.selection.details.tools.map(tool => <button key={tool.id} type="button" className="button"
           title={tool.reason} disabled={!!proposal || busy || !available.some(item => item.id===tool.id)} onClick={() => useTool(tool.id)}>{tool.label} · {tool.reason}</button>)}</div>
         {history.selection.details.unavailable.length > 0 && <p className="subtle">Unavailable here: {history.selection.details.unavailable.join(", ")}. See Plugin Manager for local MCP connections.</p>}
       </div>}
+      {!!history?.selection?.details.candidates?.length && <section className="stack">
+        <strong>Catalog candidates</strong>
+        {history.selection.details.method === "clarification required" && <p className="subtle">Several tools matched equally. Choose one to review its schema.</p>}
+        <div className="inline-actions wrap-actions">{history.selection.details.candidates.map(candidate =>
+          <button type="button" className="button" key={candidate.id} disabled={busy || !!proposal || !available.some(tool => tool.id === candidate.id)}
+            onClick={() => useTool(candidate.id)}>{candidate.label}</button>)}</div>
+      </section>}
+      {!!history?.grants.length && <section className="stack">
+        <strong>Current session read permissions</strong>
+        {history.grants.map(grant => <span className="subtle" key={grant.tool}>{grant.tool} · expires within {grant.remaining_seconds} s</span>)}
+        <button type="button" className="button self-start" disabled={busy} onClick={() => void perform(async () => {
+          await tools.revoke(session); setProposal(null);
+        })}>Revoke session permissions</button>
+      </section>}
       {available.length > 0 && !proposal && <form className="stack" onSubmit={event => {
         event.preventDefault();
         if (!active) return;
@@ -199,16 +231,21 @@ export function ToolInspector({ session, revision, objective }:{session:number;r
           <button className="button self-start" disabled={busy}>Review invocation</button></>}
       </form>}
       {proposal && <section className="card stack" aria-label="Exact tool approval">
-        <strong>{proposal.tool.label} · {proposal.tool.effect}</strong>
+        <strong>{proposal.tool.provider_name} · {proposal.tool.label} · {proposal.tool.effect}</strong>
+        {proposal.resource && <span className="subtle">Repository scope · {proposal.resource}</span>}
         <p className="subtle">{proposal.endpoint ?? proposal.tool.provider} · expires in {proposal.deadline_seconds} s from review · {proposal.schema_tokens_estimate} estimated schema tokens, omitted from the model prompt</p>
         <pre className="tool-json">{JSON.stringify(proposal.arguments,null,2)}</pre>
         <div className="inline-actions wrap-actions">{running
           ? <button className="button" disabled={!proposal.tool.cancellable} onClick={() => void tools.cancel(proposal.id).catch(reason=>setError(String(reason)))}>Request cancel</button>
-          : <><button className="button accent" disabled={busy} onClick={() => void perform(async () => {
-            setRunning(true);
-            try { setResult(await tools.approve(proposal)); setProposal(null); }
-            finally { setRunning(false); }
-          })}>Approve exact call and run</button>
+          : <>{(["once", ...(proposal.session_granted ? ["session"] : proposal.can_grant ? ["grant"] : [])] as const).map(value => {
+            const decision = value as "once" | "session" | "grant";
+            const labels = {once:"Approve exact call and run",session:"Run with session permission",grant:"Allow this read for 10 min and run"};
+            return <button className={decision === "once" ? "button accent" : "button"} key={decision} disabled={busy} onClick={() => void perform(async () => {
+              setRunning(true);
+              try { setResult(await tools.approve(proposal,decision)); setProposal(null); }
+              finally { setRunning(false); }
+            })}>{labels[decision]}</button>;
+          })}
           <button className="button" disabled={busy} onClick={() => void perform(async () => {
             await tools.deny(proposal.id).finally(() => setProposal(null));
           })}>Deny</button></>}</div>

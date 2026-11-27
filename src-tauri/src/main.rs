@@ -1128,6 +1128,36 @@ async fn tool_integration_control(
 }
 
 #[tauri::command]
+async fn tool_link_github(
+    app: tauri::AppHandle,
+    resource: String,
+    transport: tools::GitHubTransport,
+) -> Result<()> {
+    let resource = tools::github_resource(&resource)?;
+    let (send, receive) = tokio::sync::oneshot::channel();
+    let handle = app.clone();
+    app.run_on_main_thread(move || {
+        let result =
+            tools::credentials::prompt(&resource, transport.endpoint()).and_then(|secret| {
+                let state = handle.state::<AppState>();
+                state
+                    .tools
+                    .github_link(&state.db, &resource, transport, &secret)
+            });
+        let _ = send.send(result);
+    })
+    .map_err(|_| "Could not open the native credential dialog.")?;
+    receive
+        .await
+        .map_err(|_| "The native credential dialog closed unexpectedly.")?
+}
+
+#[tauri::command]
+fn tool_revoke_session(state: State<'_, AppState>, session: i64) -> Result<()> {
+    state.tools.revoke_grants(&state.db, session)
+}
+
+#[tauri::command]
 fn tool_select(
     state: State<'_, AppState>,
     session: Option<i64>,
@@ -1158,10 +1188,17 @@ async fn tool_approve_and_run(
     id: String,
     digest: String,
     arguments: serde_json::Value,
+    decision: Option<String>,
 ) -> Result<tools::Output> {
     state
         .tools
-        .execute(&state.db, &id, &digest, arguments)
+        .execute_authorized(
+            &state.db,
+            &id,
+            &digest,
+            arguments,
+            decision.as_deref().unwrap_or("once"),
+        )
         .await
 }
 
@@ -1173,7 +1210,7 @@ fn tool_cancel(state: State<'_, AppState>, id: &str) -> Result<()> {
 #[tauri::command]
 fn tool_history(state: State<'_, AppState>, session: i64) -> Result<serde_json::Value> {
     Ok(
-        serde_json::json!({"activities":state.tools.history(&state.db,session)?, "selection":state.tools.recent_selection(&state.db,session)?}),
+        serde_json::json!({"activities":state.tools.history(&state.db,session)?, "selection":state.tools.recent_selection(&state.db,session)?, "grants":state.tools.grants(session)?}),
     )
 }
 
@@ -1193,6 +1230,9 @@ fn integrity_reports_for_older_schemas_are_not_displayed_as_current() {
 }
 
 fn main() {
+    if tools::serve_stdio_fixture() {
+        return;
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
@@ -1255,6 +1295,8 @@ fn main() {
             tool_schema,
             tool_add_integration,
             tool_integration_control,
+            tool_link_github,
+            tool_revoke_session,
             tool_select,
             tool_propose,
             tool_deny,

@@ -261,7 +261,7 @@ export default function App() {
           </button>)}
         </div>}
       </nav>
-      <div className="sidebar-foot" title="PoshoDEV · 0.5.0 Alpha"><span>PoshoDEV</span><small>0.5.0 Alpha</small></div>
+      <div className="sidebar-foot" title="PoshoDEV · 0.5.1 Alpha"><span>PoshoDEV</span><small>0.5.1 Alpha</small></div>
     </aside>
     <main className="main">
       {isChat && <header className="pagebar">
@@ -435,7 +435,7 @@ function ChatView({ mode, selected, current, revision, active, usage, workspace,
         {visibleStream && <MessageCard role="assistant" text={visibleStream.text} status="streaming" model={null} />}
       </div>}
     </div>
-    {selected !== null && <ToolInspector key={selected} session={selected} revision={revision} objective={messages.filter(message => message.role === "user").at(-1)?.content} />}
+    {selected !== null && (!agent || current?.workspace_id == null) && <ToolInspector key={selected} session={selected} revision={revision} objective={messages.filter(message => message.role === "user").at(-1)?.content} />}
     <div className="composer-wrap">
       {usage?.stage === "warning" && <p className="context-note">Context is approaching its configured warning threshold.</p>}
       {usage?.stage === "prepared" && <p className="context-note">A source-linked compaction is ready for later requests.</p>}
