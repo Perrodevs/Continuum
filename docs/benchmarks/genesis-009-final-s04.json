@@ -1,0 +1,183 @@
+{
+  "scope": "supplemental null check, frozen reports unchanged",
+  "candidates": [
+    {
+      "candidate_sha256": "ad7763d71d5f3d1fb65f1824ddd6096fd47fa329433bf36c1decbdc521744427",
+      "evidence": [
+        {
+          "after_sha256": "ad7763d71d5f3d1fb65f1824ddd6096fd47fa329433bf36c1decbdc521744427",
+          "before_sha256": "9a9be5a783715d06d99074010c025b547c18ffb77650f64db020784afa59f82c",
+          "checkpoint": 3,
+          "diff_sha256": "100bf21431ed1a36999b6fb72bcd4a86c17380b5d28e8585322f0c08bfe6395a",
+          "observed_sha256": "ad7763d71d5f3d1fb65f1824ddd6096fd47fa329433bf36c1decbdc521744427",
+          "phase": "file_approval",
+          "proposal_digest": "c903c2f15ba48fd28510b71831b53a2a0adf76f95e3ce6d02182aa06cc589e68"
+        },
+        {
+          "approval_binding": "987b98fb6de2fadfeadec44a688685e091667dac0b63a69ffba20afcf41c34a4",
+          "bound_inputs": "6b6735abb1e7bd0929f46849c43825fd40745801697999201ad19986f8197d8e",
+          "cleanup": "verified",
+          "command": {
+            "args": [
+              "--check",
+              "subject.mjs"
+            ],
+            "executable": "node",
+            "working_directory": "."
+          },
+          "diagnostics": [],
+          "discovered_tests": null,
+          "duration_ms": 3206,
+          "execution": "f042ddb5-1beb-4e3b-94d4-a8860474a5b8",
+          "exit_code": 0,
+          "expected_tests": null,
+          "journal": "33c40d70-2161-45b2-a842-f5a7200ba490",
+          "limits": {
+            "cpus": 1,
+            "disk_mib": 1024,
+            "memory_mib": 1024,
+            "output_kib": 64,
+            "timeout_seconds": 45
+          },
+          "observed_tests": null,
+          "output_sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+          "phase": "static",
+          "profile": "node",
+          "snapshot": "84d82d88-6ffd-4294-89ac-c94442cb8b88",
+          "state": "completed",
+          "truncated": false,
+          "verified": true
+        },
+        {
+          "approval_binding": "cf682b6b20b240be951af81466f8b509ee48ee3b09bdd1785ffd1442005d63a6",
+          "bound_inputs": "f0ce61c19636dfb917f28ffe924b9d8a0e87fe7cf047d6c55e426ba16bdd4398",
+          "cleanup": "verified",
+          "command": {
+            "args": [
+              "--test",
+              "--test-reporter=tap",
+              "evaluate.mjs"
+            ],
+            "executable": "node",
+            "working_directory": "."
+          },
+          "diagnostics": [],
+          "discovered_tests": 4,
+          "duration_ms": 3137,
+          "execution": "3bf91081-bedc-436c-831c-234ceb76ffcf",
+          "exit_code": 0,
+          "expected_tests": 4,
+          "journal": "5bcd60bb-90f3-47fe-ab64-6a5cfeae715d",
+          "limits": {
+            "cpus": 1,
+            "disk_mib": 1024,
+            "memory_mib": 1024,
+            "output_kib": 64,
+            "timeout_seconds": 45
+          },
+          "observed_tests": 4,
+          "output_sha256": "f9de32746e4b805591ef4c912158fa75c12b725b269a7bda46a245c7df6d0603",
+          "phase": "runtime",
+          "profile": "node",
+          "snapshot": "5f692832-506f-4a47-b918-19508977f7a7",
+          "state": "completed",
+          "truncated": false,
+          "verified": true
+        }
+      ],
+      "historical_run": "genesis-061-development",
+      "status": "supplementally_verified",
+      "strategy": "anchored",
+      "task": "S04"
+    },
+    {
+      "candidate_sha256": "f46e83ac06a37084414be82733d6388f05f9694a88888b6b2b79909c0935281e",
+      "evidence": [
+        {
+          "after_sha256": "f46e83ac06a37084414be82733d6388f05f9694a88888b6b2b79909c0935281e",
+          "before_sha256": "9a9be5a783715d06d99074010c025b547c18ffb77650f64db020784afa59f82c",
+          "checkpoint": 3,
+          "diff_sha256": "91c47e33c4b6374b13255b30f77a47d8712a116a1e530c950d319b90a1d0c8bf",
+          "observed_sha256": "f46e83ac06a37084414be82733d6388f05f9694a88888b6b2b79909c0935281e",
+          "phase": "file_approval",
+          "proposal_digest": "c0ea3cc4b8f46377d213943ff3b8485d86d22fc1f6fd84313640c72e6d6cd394"
+        },
+        {
+          "approval_binding": "d41ba4e465f729f0f5e790d0aee449d12ba8d1e2ad0c693bf179614dab6d98b3",
+          "bound_inputs": "8d47ba868c1c43aafbcae5e4305dc15f99a4cc8f4407d7f9d512c2559e77e874",
+          "cleanup": "verified",
+          "command": {
+            "args": [
+              "--check",
+              "subject.mjs"
+            ],
+            "executable": "node",
+            "working_directory": "."
+          },
+          "diagnostics": [],
+          "discovered_tests": null,
+          "duration_ms": 2930,
+          "execution": "8cd57775-8e7c-4c65-b03b-3f9549085c02",
+          "exit_code": 0,
+          "expected_tests": null,
+          "journal": "d9adb21d-5ff3-4025-bffc-cd5244998a7e",
+          "limits": {
+            "cpus": 1,
+            "disk_mib": 1024,
+            "memory_mib": 1024,
+            "output_kib": 64,
+            "timeout_seconds": 45
+          },
+          "observed_tests": null,
+          "output_sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+          "phase": "static",
+          "profile": "node",
+          "snapshot": "c29893a6-03bf-4f06-a429-d3abca75617b",
+          "state": "completed",
+          "truncated": false,
+          "verified": true
+        },
+        {
+          "approval_binding": "e03e7c8c3b43119ebcbda4df841ea1aefbc3f402455442714b02088809a849f6",
+          "bound_inputs": "8a02db2940e74e6574b0f204d6c430ed1e5f656f89da90499532284a288c3a92",
+          "cleanup": "verified",
+          "command": {
+            "args": [
+              "--test",
+              "--test-reporter=tap",
+              "evaluate.mjs"
+            ],
+            "executable": "node",
+            "working_directory": "."
+          },
+          "diagnostics": [],
+          "discovered_tests": 4,
+          "duration_ms": 3144,
+          "execution": "d3ae9529-98a3-47d3-aa6d-3ecc8a66f194",
+          "exit_code": 0,
+          "expected_tests": 4,
+          "journal": "f4b38907-dd0a-4c50-877d-425a7db6c35b",
+          "limits": {
+            "cpus": 1,
+            "disk_mib": 1024,
+            "memory_mib": 1024,
+            "output_kib": 64,
+            "timeout_seconds": 45
+          },
+          "observed_tests": 4,
+          "output_sha256": "87dd90080f7711053b13a6af624b2dbc81b9bcd43632557c5f1a91f9f59d9835",
+          "phase": "runtime",
+          "profile": "node",
+          "snapshot": "f838d7d1-2a16-44af-8cb0-a31d807a27ff",
+          "state": "completed",
+          "truncated": false,
+          "verified": true
+        }
+      ],
+      "historical_run": "genesis-009-final-ab",
+      "status": "supplementally_verified",
+      "strategy": "hash_bound",
+      "task": "S04"
+    }
+  ]
+}

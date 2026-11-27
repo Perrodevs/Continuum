@@ -1,0 +1,416 @@
+{
+  "cells": [
+    {
+      "attempts": [
+        {
+          "accepted_edits": 1,
+          "anchor_dependent": false,
+          "estimated_input": 541,
+          "evidence": [
+            {
+              "first_content_ms": 254,
+              "phase": "inference_observation"
+            },
+            {
+              "after_sha256": "741823b450d7de2f20a86b1724492aeab810d934cb27060a6b644f5be1acc66e",
+              "before_sha256": "942f5e628e2618c1d860cca8451f3eb48b574bc67ffd529983365882a7bec498",
+              "checkpoint": 3,
+              "diff_sha256": "b6195f7b6180d2f23bf3ceeb2a947d1e8160f62eeb345e4db36a9b27809fc5e6",
+              "observed_sha256": "741823b450d7de2f20a86b1724492aeab810d934cb27060a6b644f5be1acc66e",
+              "phase": "file_approval",
+              "proposal_digest": "a30b613144ad7fb5bce764db772727658733b6a75b32770eb90a015684a00ab5"
+            },
+            {
+              "approval_binding": "37c86a43c879870314e13ad768383e008cf4c9fca55d392ee09864ac0685fcb1",
+              "bound_inputs": "11637dd75895b2761d7bd2ae52834094773911c7dd30d8e42ef223d4caa2c7b3",
+              "cleanup": "verified",
+              "command": {
+                "args": [
+                  "--check",
+                  "subject.mjs"
+                ],
+                "executable": "node",
+                "working_directory": "."
+              },
+              "diagnostics": [],
+              "discovered_tests": null,
+              "duration_ms": 3056,
+              "execution": "7884b197-622b-401f-abf1-f6c86250baa2",
+              "exit_code": 0,
+              "expected_tests": null,
+              "journal": "791dad1e-da86-4d49-926f-08b63fad3d38",
+              "limits": {
+                "cpus": 1,
+                "disk_mib": 1024,
+                "memory_mib": 1024,
+                "output_kib": 64,
+                "timeout_seconds": 45
+              },
+              "observed_tests": null,
+              "output_sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+              "phase": "static",
+              "profile": "node",
+              "snapshot": "763fa2ad-eb62-46e7-b1e4-08addfcebfc5",
+              "state": "completed",
+              "truncated": false,
+              "verified": true
+            },
+            {
+              "approval_binding": "3e3db46cf3a8d2a2dd880fa0bd24e8c05ea6220eac3808f69b25200c908da123",
+              "bound_inputs": "6baa7785405ac19b00438d3e541a295491b2468066211de9ad4319b2ef07cb27",
+              "cleanup": "verified",
+              "command": {
+                "args": [
+                  "--test",
+                  "--test-reporter=tap",
+                  "evaluate.mjs"
+                ],
+                "executable": "node",
+                "working_directory": "."
+              },
+              "diagnostics": [],
+              "discovered_tests": 2,
+              "duration_ms": 3071,
+              "execution": "e733e30a-cfbd-4020-9b66-e59b0e215da2",
+              "exit_code": 0,
+              "expected_tests": 2,
+              "journal": "51847c1f-657c-4f30-af09-6de9b9695712",
+              "limits": {
+                "cpus": 1,
+                "disk_mib": 1024,
+                "memory_mib": 1024,
+                "output_kib": 64,
+                "timeout_seconds": 45
+              },
+              "observed_tests": 2,
+              "output_sha256": "11ed0ef3017d082924cbd903ba7d55ccf4110d0390a6cc95380fd3f2ae9e61d5",
+              "phase": "runtime",
+              "profile": "node",
+              "snapshot": "c7e646bc-5e5d-45c6-ad11-c001302edccf",
+              "state": "completed",
+              "truncated": false,
+              "verified": true
+            }
+          ],
+          "generation_ms": 726,
+          "issue": null,
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 157,
+          "provider_output": 31,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 929824768
+          },
+          "result_hash": "741823b450d7de2f20a86b1724492aeab810d934cb27060a6b644f5be1acc66e",
+          "termination": "stop",
+          "verification_ms": 7134
+        }
+      ],
+      "category": "behavior",
+      "fixture_hash": "166298cd8f5c432165ffccba21bd8aaf522016621fe588a3cefa9e93ce27d0fd",
+      "state": "verified",
+      "task": "B01",
+      "variant": "standard",
+      "wall_ms": 7861
+    },
+    {
+      "attempts": [
+        {
+          "accepted_edits": 1,
+          "anchor_dependent": false,
+          "estimated_input": 1021,
+          "evidence": [
+            {
+              "first_content_ms": 398,
+              "phase": "inference_observation"
+            },
+            {
+              "after_sha256": "cdff8eeea1c9907fb144994d67695270de12ae326e561a562bdcde2de93d5058",
+              "before_sha256": null,
+              "checkpoint": 3,
+              "diff_sha256": "924cf6b8b3478f193a8543d296edbe88908f06d8c22d9a6a54da7d67748d5554",
+              "observed_sha256": "cdff8eeea1c9907fb144994d67695270de12ae326e561a562bdcde2de93d5058",
+              "phase": "file_approval",
+              "proposal_digest": "d6c6a5ed3326b712d08875db90d424bd4119cd5b038dcaf84e778f841c2a55d2"
+            },
+            {
+              "approval_binding": "678da14f4ddfb5ceea904ee68b1f8e665a8c491a658ab536cbff48e387cb4f3e",
+              "bound_inputs": "cac6887ae2f23cd2267629bf01e97d6189959e8053f4bf7c0d44b6be6cb55c88",
+              "cleanup": "verified",
+              "command": {
+                "args": [
+                  "--noEmit",
+                  "--strict",
+                  "--target",
+                  "es2022",
+                  "--module",
+                  "nodenext",
+                  "--allowImportingTsExtensions",
+                  "candidate.test.mts"
+                ],
+                "executable": "tsc",
+                "working_directory": "."
+              },
+              "diagnostics": [
+                "candidate.test.mts(3,10): error TS2305: Module '\"node:assert/strict\"' has no exported member 'assert'."
+              ],
+              "discovered_tests": null,
+              "duration_ms": 3927,
+              "execution": "9918167a-e5c9-4f32-960d-f6b0de91a5c3",
+              "exit_code": 2,
+              "expected_tests": null,
+              "journal": "bff4d600-8b3a-4b4f-b695-2e57911c4679",
+              "limits": {
+                "cpus": 1,
+                "disk_mib": 1024,
+                "memory_mib": 1024,
+                "output_kib": 64,
+                "timeout_seconds": 45
+              },
+              "observed_tests": null,
+              "output_sha256": "18c83bd029d1190475aefa280449dbd819edd2e7689920e1f4ab40a9c1742613",
+              "phase": "static",
+              "profile": "typescript",
+              "snapshot": "f00f478d-7185-43ee-a2b2-4f04fcc3f395",
+              "state": "failed",
+              "truncated": false,
+              "verified": false
+            },
+            {
+              "approval_binding": "91de736adac8312c6fc0fb79829b87d4b1c75f4e412aedfa5081795e5946b995",
+              "bound_inputs": "87c47d9f2a10a9e11db6bf07564a2888f8f371fddfd4960e342bf2d752910199",
+              "cleanup": "verified",
+              "command": {
+                "args": [
+                  "--test",
+                  "--test-reporter=tap",
+                  "candidate.test.mts"
+                ],
+                "executable": "node",
+                "working_directory": "."
+              },
+              "diagnostics": [],
+              "discovered_tests": 1,
+              "duration_ms": 3113,
+              "execution": "90d6a901-2c56-46d1-b238-5c5b50865301",
+              "exit_code": 1,
+              "expected_tests": 2,
+              "journal": "e643048b-202d-405e-9ca8-3c6d3e818ed8",
+              "limits": {
+                "cpus": 1,
+                "disk_mib": 1024,
+                "memory_mib": 1024,
+                "output_kib": 64,
+                "timeout_seconds": 45
+              },
+              "observed_tests": null,
+              "output_sha256": "9539d22b85f1349756bcfe20f3e881fe672fcaa54393d50757b94ac10e0f74a4",
+              "phase": "runtime",
+              "profile": "typescript",
+              "snapshot": "89aff99b-769f-4434-9a53-76320035e384",
+              "state": "failed",
+              "truncated": false,
+              "verified": false
+            }
+          ],
+          "generation_ms": 6831,
+          "issue": {
+            "category": "compiler_failure",
+            "detail": "candidate.test.mts(3,10): error TS2305: Module '\"node:assert/strict\"' has no exported member 'assert'.",
+            "origin": "compiler",
+            "secondary": "runtime_failure"
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 321,
+          "provider_output": 357,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 929824768
+          },
+          "result_hash": "cdff8eeea1c9907fb144994d67695270de12ae326e561a562bdcde2de93d5058",
+          "termination": "stop",
+          "verification_ms": 8083
+        },
+        {
+          "accepted_edits": 1,
+          "anchor_dependent": false,
+          "estimated_input": 1088,
+          "evidence": [
+            {
+              "first_content_ms": 386,
+              "phase": "inference_observation"
+            },
+            {
+              "after_sha256": "a7ba4c0627e8cd65ddd5b286c90645c96f492c55b0e125d87259d6325ade5dd4",
+              "before_sha256": null,
+              "checkpoint": 3,
+              "diff_sha256": "7425ed0819aeabab618dd2ac42b4e904af73c86b5b0411dbe15c3df4223adb0c",
+              "observed_sha256": "a7ba4c0627e8cd65ddd5b286c90645c96f492c55b0e125d87259d6325ade5dd4",
+              "phase": "file_approval",
+              "proposal_digest": "751fedae6dc1004be30a372034aba64fd323a8aaadb04fcdb2a156e49bf0c090"
+            },
+            {
+              "approval_binding": "589ca31d2ea373a2cd56ef5e4435963d84686a16376e3f6cb0fed03b60075d89",
+              "bound_inputs": "83b3df43bf2135303869092577544bd5d3743a358c36f29a3aa4f2fd773087b2",
+              "cleanup": "verified",
+              "command": {
+                "args": [
+                  "--noEmit",
+                  "--strict",
+                  "--target",
+                  "es2022",
+                  "--module",
+                  "nodenext",
+                  "--allowImportingTsExtensions",
+                  "candidate.test.mts"
+                ],
+                "executable": "tsc",
+                "working_directory": "."
+              },
+              "diagnostics": [
+                "candidate.test.mts(2,18): error TS2307: Cannot find module 'node:test' or its corresponding type declarations.",
+                "candidate.test.mts(3,34): error TS2307: Cannot find module 'node:assert/strict' or its corresponding type declarations.",
+                "candidate.test.mts(11,17): error TS2304: Cannot find name 'State'.",
+                "candidate.test.mts(17,17): error TS2304: Cannot find name 'State'."
+              ],
+              "discovered_tests": null,
+              "duration_ms": 5150,
+              "execution": "0250bee2-e63f-4dc6-9a8c-f7f94a34d5e3",
+              "exit_code": 2,
+              "expected_tests": null,
+              "journal": "85c7f567-391d-484c-bcd1-ae13496e4ff2",
+              "limits": {
+                "cpus": 1,
+                "disk_mib": 1024,
+                "memory_mib": 1024,
+                "output_kib": 64,
+                "timeout_seconds": 45
+              },
+              "observed_tests": null,
+              "output_sha256": "4a23f1fc8e5c04160ffa947396ab51c75ad335613907d7b1994f4e5c3716c4fc",
+              "phase": "static",
+              "profile": "typescript",
+              "snapshot": "26bf559f-5382-450c-a0a5-edfbf9c98463",
+              "state": "failed",
+              "truncated": false,
+              "verified": false
+            },
+            {
+              "approval_binding": "ff937e0050353b032425403ef7f9c93a6f3c5bf3bc8e5ce633ece0a780f4bf09",
+              "bound_inputs": "6854374471b018c62e4743ea77c6be02991d46f88dc2f2bcc2e35ca93108c648",
+              "cleanup": "verified",
+              "command": {
+                "args": [
+                  "--test",
+                  "--test-reporter=tap",
+                  "candidate.test.mts"
+                ],
+                "executable": "node",
+                "working_directory": "."
+              },
+              "diagnostics": [],
+              "discovered_tests": 7,
+              "duration_ms": 4142,
+              "execution": "1a885b2f-87aa-4923-84b8-785e51c8963e",
+              "exit_code": 1,
+              "expected_tests": 2,
+              "journal": "4f4e5b29-d377-40c4-935e-703b61cecbc1",
+              "limits": {
+                "cpus": 1,
+                "disk_mib": 1024,
+                "memory_mib": 1024,
+                "output_kib": 64,
+                "timeout_seconds": 45
+              },
+              "observed_tests": null,
+              "output_sha256": "a421fb0a409f260f3e67b3fec905283758f570071027063f1e3ec239f6be8f2e",
+              "phase": "runtime",
+              "profile": "typescript",
+              "snapshot": "64822188-d332-4b50-b3c7-0cf73b76c41e",
+              "state": "failed",
+              "truncated": false,
+              "verified": false
+            }
+          ],
+          "generation_ms": 8970,
+          "issue": {
+            "category": "compiler_failure",
+            "detail": "candidate.test.mts(2,18): error TS2307: Cannot find module 'node:test' or its corresponding type declarations.",
+            "origin": "compiler",
+            "secondary": "missing_declaration"
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 353,
+          "provider_output": 473,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 929824768
+          },
+          "result_hash": "a7ba4c0627e8cd65ddd5b286c90645c96f492c55b0e125d87259d6325ade5dd4",
+          "termination": "stop",
+          "verification_ms": 10334
+        }
+      ],
+      "category": "test_generation",
+      "fixture_hash": "774f47c824bd3197f158e13af46e6f3b95915d07232caa2a25ab8b55cf7132e5",
+      "state": "failed",
+      "task": "T01",
+      "variant": "standard",
+      "wall_ms": 34220
+    }
+  ],
+  "configuration": {
+    "context": 8192,
+    "development_audit_sha256": "91a8af2bddc2d172ee6b03768393d261cf074918f5645dca39981ac0cc322f22",
+    "hardware": "aarch64",
+    "held_out_freeze": null,
+    "model": "continuum-genesis-061",
+    "model_revision": "qwen/qwen3.5-9b@4bit",
+    "partition": "development",
+    "planned_order": "B01,T01",
+    "planned_variants": "qualified",
+    "provider": "LM Studio",
+    "qualification_sha256": null,
+    "runner_revision": "bf9d29b1e2577f0b3b2f1dd0926f25c9e217fc35af5232e98a8a41dbe5ce28da",
+    "runtime": "Alpine 3.24.4 ARM64",
+    "sampling": "LM Studio defaults, reasoning_effort none, JSON schema constrained",
+    "suite": "genesis-v1",
+    "suite_hash": "9a0a04dab581dd11d201e2d7c5ca53693ba3842fca39f7e4441a9463b879d530",
+    "weights_sha256": "55d5f4090cfd4e1956669a25f8497feadc0370b523fd41996b035c1fecca478e"
+  },
+  "id": "qwen-extra-1",
+  "metrics": [
+    {
+      "anchor_attempts": 0,
+      "anchor_failures": 0,
+      "estimated_input": 2650,
+      "evaluated_fixes": 3,
+      "evaluated_tasks": 2,
+      "final_success": 1,
+      "first_success": 1,
+      "input_samples": 3,
+      "model_requests": 3,
+      "output_samples": 3,
+      "reported_input": 831,
+      "reported_output": 861,
+      "semantic_failures": 0,
+      "tasks_with_anchor_failures": 0,
+      "variant": "standard",
+      "wall_ms": 42081
+    }
+  ],
+  "paused": false,
+  "suite": "genesis-v1"
+}

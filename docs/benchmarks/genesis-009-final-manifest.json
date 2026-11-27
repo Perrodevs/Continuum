@@ -1,0 +1,355 @@
+{
+  "panel": "The 14 original matched tasks, plus B01 and T01 in the coding configuration comparison.",
+  "task_hashes": {
+    "C01": "891cc7023ed98d7dc1e2ad5dc50c063d16660f83bc0225a6c81c54c53082bf00",
+    "C02": "bf555e2a8d8450c8395626fa52076845db9696de55c76347e6fb53b725db9b67",
+    "C03": "1a22edc64622bf67de6f26ec91a043c9d36e04cb09ec7f5a8d91e0f6986a988a",
+    "C04": "5eff1e5fbee4cf7d495654dd53bf6bf19d0b7af3ab9cb3762f8262ae5495753d",
+    "C05": "120ceffac56edfca22dbc31307018a2d6b933943d6c9909d89d5ae25e90025fa",
+    "C06": "c4743e199b01cfa1f7ef3358dfedfc253464b2915e8a32ac7d0bfae487259baa",
+    "S01": "5df7eeb77fa911b29b2b0ac1972ecab8f6242c104103bc8a98ede4b50b38f158",
+    "S02": "dd23ca017680e24de7920a1d4eb9d4728a0ecbc823ad1fb71d65896fef9997f5",
+    "S03": "b5613dc81926963b1a0564a7b1ce600c6963bba9cf94cd6cf87526c9d43f2a83",
+    "S04": "eb852208c8af650cf24828ff2125bb5222f03e960149384421aaf1aa16869c9f",
+    "S05": "ccb6ad259433a8da835dae7bc11930d7bf54f4bef951779e05754e691904582a",
+    "S06": "e7fd3b6945060b6d7392db12d658fed19cc3bd1e4622d36a41253fd701aa38bb",
+    "S07": "27956ee1d6aa272a462e7874a1f0bbefb97b9dc8be9df218e85738310c0587cd",
+    "S08": "504e19bfd61174c94b872cd738b61578ace929ef3e163290eb7ce5879ea480d1",
+    "B01": "166298cd8f5c432165ffccba21bd8aaf522016621fe588a3cefa9e93ce27d0fd",
+    "T01": "774f47c824bd3197f158e13af46e6f3b95915d07232caa2a25ab8b55cf7132e5"
+  },
+  "weight_hashes": {
+    "Qwen3.5 9B": "55d5f4090cfd4e1956669a25f8497feadc0370b523fd41996b035c1fecca478e",
+    "Qwen2.5-Coder-7B": "509287f78cb4d4cf6b3843734733b914b2c158e43e22a7f4bf5e963800894d3c"
+  },
+  "reports": [
+    {
+      "path": "docs/benchmarks/genesis-v1-development.json",
+      "study": "a/b",
+      "label": "Qwen3.5 9B",
+      "variants": [
+        "anchored",
+        "hash_bound"
+      ],
+      "tasks": [
+        "C01",
+        "C02",
+        "C03",
+        "C04",
+        "C05",
+        "C06",
+        "S01",
+        "S02",
+        "S03",
+        "S04",
+        "S05",
+        "S06",
+        "S07",
+        "S08"
+      ]
+    },
+    {
+      "path": "docs/benchmarks/genesis-v1-repeat-062.json",
+      "study": "a/b",
+      "label": "Qwen3.5 9B",
+      "variants": [
+        "anchored",
+        "hash_bound"
+      ],
+      "tasks": [
+        "C01",
+        "C02",
+        "C03",
+        "C04",
+        "C05",
+        "C06",
+        "S01",
+        "S02",
+        "S03",
+        "S04",
+        "S05",
+        "S06",
+        "S07",
+        "S08"
+      ]
+    },
+    {
+      "path": "docs/benchmarks/genesis-009-final-ab.json",
+      "study": "a/b",
+      "label": "Qwen3.5 9B",
+      "variants": [
+        "anchored",
+        "hash_bound"
+      ],
+      "tasks": [
+        "C01",
+        "C02",
+        "C03",
+        "C04",
+        "C05",
+        "C06",
+        "S01",
+        "S02",
+        "S03",
+        "S04",
+        "S05",
+        "S06",
+        "S07",
+        "S08"
+      ]
+    },
+    {
+      "path": "docs/benchmarks/genesis-009-final-qwen-replacements.json",
+      "study": "a/b",
+      "label": "Qwen3.5 9B",
+      "variants": [
+        "anchored",
+        "hash_bound"
+      ],
+      "tasks": [
+        "C01",
+        "C02",
+        "C03",
+        "C04",
+        "C05",
+        "C06",
+        "S01",
+        "S02",
+        "S03",
+        "S04",
+        "S05",
+        "S06",
+        "S07",
+        "S08"
+      ]
+    },
+    {
+      "path": "docs/benchmarks/genesis-v1-development.json",
+      "study": "coding",
+      "label": "Qwen3.5 9B",
+      "variants": [
+        "hash_bound"
+      ],
+      "tasks": [
+        "C01",
+        "C02",
+        "C03",
+        "C04",
+        "C05",
+        "C06",
+        "S01",
+        "S02",
+        "S03",
+        "S04",
+        "S05",
+        "S06",
+        "S07",
+        "S08"
+      ]
+    },
+    {
+      "path": "docs/benchmarks/genesis-v1-repeat-062.json",
+      "study": "coding",
+      "label": "Qwen3.5 9B",
+      "variants": [
+        "hash_bound"
+      ],
+      "tasks": [
+        "C01",
+        "C02",
+        "C03",
+        "C04",
+        "C05",
+        "C06",
+        "S01",
+        "S02",
+        "S03",
+        "S04",
+        "S05",
+        "S06",
+        "S07",
+        "S08"
+      ]
+    },
+    {
+      "path": "docs/benchmarks/genesis-009-final-ab.json",
+      "study": "coding",
+      "label": "Qwen3.5 9B",
+      "variants": [
+        "hash_bound"
+      ],
+      "tasks": [
+        "C01",
+        "C02",
+        "C03",
+        "C04",
+        "C05",
+        "C06",
+        "S01",
+        "S02",
+        "S03",
+        "S04",
+        "S05",
+        "S06",
+        "S07",
+        "S08"
+      ]
+    },
+    {
+      "path": "docs/benchmarks/genesis-009-final-qwen-replacements.json",
+      "study": "coding",
+      "label": "Qwen3.5 9B",
+      "variants": [
+        "hash_bound"
+      ],
+      "tasks": [
+        "C01",
+        "C02",
+        "C03",
+        "C04",
+        "C05",
+        "C06",
+        "S01",
+        "S02",
+        "S03",
+        "S04",
+        "S05",
+        "S06",
+        "S07",
+        "S08"
+      ]
+    },
+    {
+      "path": "docs/benchmarks/genesis-009-final-qwen-extra-1.json",
+      "study": "coding",
+      "label": "Qwen3.5 9B",
+      "variants": [
+        "standard"
+      ],
+      "tasks": [
+        "B01",
+        "T01"
+      ]
+    },
+    {
+      "path": "docs/benchmarks/genesis-009-final-qwen-extra-2.json",
+      "study": "coding",
+      "label": "Qwen3.5 9B",
+      "variants": [
+        "standard"
+      ],
+      "tasks": [
+        "B01",
+        "T01"
+      ]
+    },
+    {
+      "path": "docs/benchmarks/genesis-009-final-qwen-extra-3.json",
+      "study": "coding",
+      "label": "Qwen3.5 9B",
+      "variants": [
+        "standard"
+      ],
+      "tasks": [
+        "B01",
+        "T01"
+      ]
+    },
+    {
+      "path": "docs/benchmarks/genesis-009-final-coder-1.json",
+      "study": "coding",
+      "label": "Qwen2.5-Coder-7B",
+      "variants": [
+        "hash_bound",
+        "standard"
+      ],
+      "tasks": [
+        "C01",
+        "C02",
+        "C03",
+        "C04",
+        "C05",
+        "C06",
+        "S01",
+        "S02",
+        "S03",
+        "S04",
+        "S05",
+        "S06",
+        "S07",
+        "S08",
+        "B01",
+        "T01"
+      ],
+      "planned": true
+    },
+    {
+      "path": "docs/benchmarks/genesis-009-final-coder-2.json",
+      "study": "coding",
+      "label": "Qwen2.5-Coder-7B",
+      "variants": [
+        "hash_bound",
+        "standard"
+      ],
+      "tasks": [
+        "C01",
+        "C02",
+        "C03",
+        "C04",
+        "C05",
+        "C06",
+        "S01",
+        "S02",
+        "S03",
+        "S04",
+        "S05",
+        "S06",
+        "S07",
+        "S08",
+        "B01",
+        "T01"
+      ],
+      "planned": true
+    },
+    {
+      "path": "docs/benchmarks/genesis-009-final-coder-3.json",
+      "study": "coding",
+      "label": "Qwen2.5-Coder-7B",
+      "variants": [
+        "hash_bound",
+        "standard"
+      ],
+      "tasks": [
+        "C01",
+        "C02",
+        "C03",
+        "C04",
+        "C05",
+        "C06",
+        "S01",
+        "S02",
+        "S03",
+        "S04",
+        "S05",
+        "S06",
+        "S07",
+        "S08",
+        "B01",
+        "T01"
+      ],
+      "planned": true
+    },
+    {
+      "path": "docs/benchmarks/genesis-009-final-adapter-pilot.json",
+      "study": "pilot",
+      "label": "Qwen3.5 9B",
+      "tasks": [
+        "C01",
+        "C04"
+      ],
+      "variants": [
+        "production_diagnostic"
+      ]
+    }
+  ]
+}

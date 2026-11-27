@@ -1,0 +1,3382 @@
+{
+  "cells": [
+    {
+      "attempts": [
+        {
+          "accepted_edits": 0,
+          "anchor_dependent": true,
+          "estimated_input": 1009,
+          "evidence": [
+            {
+              "execution": "130be8a5-ad30-4865-a42b-f8c6e0aec9de",
+              "fixture_sha256": "891cc7023ed98d7dc1e2ad5dc50c063d16660f83bc0225a6c81c54c53082bf00",
+              "phase": "audited_diagnostic"
+            },
+            {
+              "first_content_ms": 404,
+              "phase": "inference_observation"
+            }
+          ],
+          "generation_ms": 822,
+          "issue": {
+            "category": "invalid_structured_output",
+            "detail": "Expected a bounded replacement on the indicated line.",
+            "origin": "model_output",
+            "secondary": null
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 321,
+          "provider_output": 29,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 946601984
+          },
+          "result_hash": null,
+          "termination": "stop",
+          "verification_ms": null
+        },
+        {
+          "accepted_edits": 0,
+          "anchor_dependent": true,
+          "estimated_input": 1038,
+          "evidence": [
+            {
+              "execution": "130be8a5-ad30-4865-a42b-f8c6e0aec9de",
+              "fixture_sha256": "891cc7023ed98d7dc1e2ad5dc50c063d16660f83bc0225a6c81c54c53082bf00",
+              "phase": "audited_diagnostic"
+            },
+            {
+              "first_content_ms": 384,
+              "phase": "inference_observation"
+            }
+          ],
+          "generation_ms": 1145,
+          "issue": {
+            "category": "invalid_structured_output",
+            "detail": "Expected a bounded replacement on the indicated line.",
+            "origin": "model_output",
+            "secondary": null
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 328,
+          "provider_output": 46,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 929824768
+          },
+          "result_hash": null,
+          "termination": "stop",
+          "verification_ms": null
+        }
+      ],
+      "category": "compiler",
+      "fixture_hash": "891cc7023ed98d7dc1e2ad5dc50c063d16660f83bc0225a6c81c54c53082bf00",
+      "state": "failed",
+      "task": "C01",
+      "variant": "anchored",
+      "wall_ms": 1968
+    },
+    {
+      "attempts": [
+        {
+          "accepted_edits": 0,
+          "anchor_dependent": false,
+          "estimated_input": 990,
+          "evidence": [
+            {
+              "execution": "130be8a5-ad30-4865-a42b-f8c6e0aec9de",
+              "fixture_sha256": "891cc7023ed98d7dc1e2ad5dc50c063d16660f83bc0225a6c81c54c53082bf00",
+              "phase": "audited_diagnostic"
+            },
+            {
+              "first_content_ms": 1305,
+              "phase": "inference_observation"
+            }
+          ],
+          "generation_ms": 1926,
+          "issue": {
+            "category": "invalid_structured_output",
+            "detail": "Expected a bounded replacement on the indicated line.",
+            "origin": "model_output",
+            "secondary": null
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 323,
+          "provider_output": 39,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 946601984
+          },
+          "result_hash": null,
+          "termination": "stop",
+          "verification_ms": null
+        },
+        {
+          "accepted_edits": 1,
+          "anchor_dependent": false,
+          "estimated_input": 1019,
+          "evidence": [
+            {
+              "execution": "130be8a5-ad30-4865-a42b-f8c6e0aec9de",
+              "fixture_sha256": "891cc7023ed98d7dc1e2ad5dc50c063d16660f83bc0225a6c81c54c53082bf00",
+              "phase": "audited_diagnostic"
+            },
+            {
+              "first_content_ms": 1223,
+              "phase": "inference_observation"
+            },
+            {
+              "after_sha256": "8350b585098226cf24a6bdb034951e58c1d41a125e57b9b10078f14acacbfe87",
+              "before_sha256": "16d2551d84a3984e91c86d87c11ceef5933d39f9a193dc9d91d7ce06fd908ca8",
+              "checkpoint": 3,
+              "diff_sha256": "2d45e4a7af9cbb708f1c3a500344c672b9ebab5afbf3faef3d07671c54856283",
+              "observed_sha256": "8350b585098226cf24a6bdb034951e58c1d41a125e57b9b10078f14acacbfe87",
+              "phase": "file_approval",
+              "proposal_digest": "75adae1b71a50797d71a0ba734e2809a9c7b279525ee4419bd600964c3e09862"
+            },
+            {
+              "approval_binding": "5344af45931c7674d99aff4d90f25f0ba5857c6d34a78d97b30c6da048a30480",
+              "bound_inputs": "c27a09c91b309321da1717c67c34b8bf13acdadee373889a8a319e54b6ca3782",
+              "cleanup": "verified",
+              "command": {
+                "args": [
+                  "--noEmit",
+                  "--strict",
+                  "--target",
+                  "es2022",
+                  "--module",
+                  "nodenext",
+                  "--allowImportingTsExtensions",
+                  "evaluate.mts"
+                ],
+                "executable": "tsc",
+                "working_directory": "."
+              },
+              "diagnostics": [],
+              "discovered_tests": null,
+              "duration_ms": 3819,
+              "execution": "0d0a2974-06be-41d6-a32a-277ad9cc30b3",
+              "exit_code": 0,
+              "expected_tests": null,
+              "journal": "fe3538be-1df0-451c-a497-f91fa087b441",
+              "limits": {
+                "cpus": 1,
+                "disk_mib": 1024,
+                "memory_mib": 1024,
+                "output_kib": 64,
+                "timeout_seconds": 45
+              },
+              "observed_tests": null,
+              "output_sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+              "phase": "static",
+              "profile": "typescript",
+              "snapshot": "4f2f4ad5-84bf-4d83-af6a-8611020e7244",
+              "state": "completed",
+              "truncated": false,
+              "verified": true
+            },
+            {
+              "approval_binding": "5f65973b4e10204e1d30b7c03b16d5e2b4730777633ed02049ff1d58e09550a4",
+              "bound_inputs": "e50817e05bdc79628055715a954b6b7e2e7a41bed9e1270d5ba994653920a734",
+              "cleanup": "verified",
+              "command": {
+                "args": [
+                  "--test",
+                  "--test-reporter=tap",
+                  "evaluate.mts"
+                ],
+                "executable": "node",
+                "working_directory": "."
+              },
+              "diagnostics": [],
+              "discovered_tests": 1,
+              "duration_ms": 3817,
+              "execution": "97edc791-8c5e-41ab-bd5a-1c6991e3d545",
+              "exit_code": 0,
+              "expected_tests": 1,
+              "journal": "f75eb555-ef67-4ef3-81e4-3af8c424b46d",
+              "limits": {
+                "cpus": 1,
+                "disk_mib": 1024,
+                "memory_mib": 1024,
+                "output_kib": 64,
+                "timeout_seconds": 45
+              },
+              "observed_tests": 1,
+              "output_sha256": "30dbac3737c9b498e82984a9a7b10e9448c2fbe075e9170ce3015e8f2334fa69",
+              "phase": "runtime",
+              "profile": "typescript",
+              "snapshot": "0f21478b-844e-46d2-9241-c9a7c580b516",
+              "state": "completed",
+              "truncated": false,
+              "verified": true
+            }
+          ],
+          "generation_ms": 1351,
+          "issue": null,
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 330,
+          "provider_output": 12,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 929824768
+          },
+          "result_hash": "8350b585098226cf24a6bdb034951e58c1d41a125e57b9b10078f14acacbfe87",
+          "termination": "stop",
+          "verification_ms": 8739
+        }
+      ],
+      "category": "compiler",
+      "fixture_hash": "891cc7023ed98d7dc1e2ad5dc50c063d16660f83bc0225a6c81c54c53082bf00",
+      "state": "verified",
+      "task": "C01",
+      "variant": "hash_bound",
+      "wall_ms": 12023
+    },
+    {
+      "attempts": [
+        {
+          "accepted_edits": 0,
+          "anchor_dependent": true,
+          "estimated_input": 927,
+          "evidence": [
+            {
+              "execution": "3ec113a8-b967-4eef-a579-bcaa5264d0e0",
+              "fixture_sha256": "bf555e2a8d8450c8395626fa52076845db9696de55c76347e6fb53b725db9b67",
+              "phase": "audited_diagnostic"
+            },
+            {
+              "first_content_ms": 410,
+              "phase": "inference_observation"
+            }
+          ],
+          "generation_ms": 798,
+          "issue": {
+            "category": "invalid_structured_output",
+            "detail": "Expected a bounded replacement on the indicated line.",
+            "origin": "model_output",
+            "secondary": null
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 305,
+          "provider_output": 27,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 946601984
+          },
+          "result_hash": null,
+          "termination": "stop",
+          "verification_ms": null
+        },
+        {
+          "accepted_edits": 0,
+          "anchor_dependent": true,
+          "estimated_input": 956,
+          "evidence": [
+            {
+              "execution": "3ec113a8-b967-4eef-a579-bcaa5264d0e0",
+              "fixture_sha256": "bf555e2a8d8450c8395626fa52076845db9696de55c76347e6fb53b725db9b67",
+              "phase": "audited_diagnostic"
+            },
+            {
+              "first_content_ms": 396,
+              "phase": "inference_observation"
+            }
+          ],
+          "generation_ms": 1106,
+          "issue": {
+            "category": "invalid_structured_output",
+            "detail": "Expected a bounded replacement on the indicated line.",
+            "origin": "model_output",
+            "secondary": null
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 312,
+          "provider_output": 44,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 929824768
+          },
+          "result_hash": null,
+          "termination": "stop",
+          "verification_ms": null
+        }
+      ],
+      "category": "compiler",
+      "fixture_hash": "bf555e2a8d8450c8395626fa52076845db9696de55c76347e6fb53b725db9b67",
+      "state": "failed",
+      "task": "C02",
+      "variant": "anchored",
+      "wall_ms": 1905
+    },
+    {
+      "attempts": [
+        {
+          "accepted_edits": 0,
+          "anchor_dependent": false,
+          "estimated_input": 907,
+          "evidence": [
+            {
+              "execution": "3ec113a8-b967-4eef-a579-bcaa5264d0e0",
+              "fixture_sha256": "bf555e2a8d8450c8395626fa52076845db9696de55c76347e6fb53b725db9b67",
+              "phase": "audited_diagnostic"
+            },
+            {
+              "first_content_ms": 390,
+              "phase": "inference_observation"
+            }
+          ],
+          "generation_ms": 919,
+          "issue": {
+            "category": "invalid_structured_output",
+            "detail": "Expected a bounded replacement on the indicated line.",
+            "origin": "model_output",
+            "secondary": null
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 307,
+          "provider_output": 34,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 946601984
+          },
+          "result_hash": null,
+          "termination": "stop",
+          "verification_ms": null
+        },
+        {
+          "accepted_edits": 1,
+          "anchor_dependent": false,
+          "estimated_input": 936,
+          "evidence": [
+            {
+              "execution": "3ec113a8-b967-4eef-a579-bcaa5264d0e0",
+              "fixture_sha256": "bf555e2a8d8450c8395626fa52076845db9696de55c76347e6fb53b725db9b67",
+              "phase": "audited_diagnostic"
+            },
+            {
+              "first_content_ms": 390,
+              "phase": "inference_observation"
+            },
+            {
+              "after_sha256": "25f0c2b3b3786e215e285838ad967f2e56b7699d6ad774bc9d1107ce226f9347",
+              "before_sha256": "205124043679a39a225469f6f08387b2a8a97e86925c3183160ee5c3a7130789",
+              "checkpoint": 3,
+              "diff_sha256": "cbf19e7fc0e93f8b42368ce197093f400b00794522db320914b5209cc3fe7efa",
+              "observed_sha256": "25f0c2b3b3786e215e285838ad967f2e56b7699d6ad774bc9d1107ce226f9347",
+              "phase": "file_approval",
+              "proposal_digest": "1ffa1296f6c664008017cf9c041fe9655f120fffd0a89defca3dff05d30ec99b"
+            },
+            {
+              "approval_binding": "ca2dcd0f8638829ea4a5cccfb6452aa376d0b00ed8561e02d98961a40dc9fdc0",
+              "bound_inputs": "edfa63ac76c7c2264221899a4e21818a7bf4f4becddbfec2afe6c566f54a8fb1",
+              "cleanup": "verified",
+              "command": {
+                "args": [
+                  "--noEmit",
+                  "--strict",
+                  "--target",
+                  "es2022",
+                  "--module",
+                  "nodenext",
+                  "--allowImportingTsExtensions",
+                  "evaluate.mts"
+                ],
+                "executable": "tsc",
+                "working_directory": "."
+              },
+              "diagnostics": [
+                "subject.mts(5,40): error TS2304: Cannot find name 'args'."
+              ],
+              "discovered_tests": null,
+              "duration_ms": 4398,
+              "execution": "afba6e4c-94c7-4b82-8dd9-324bb6de4a5e",
+              "exit_code": 2,
+              "expected_tests": null,
+              "journal": "2ac2e72e-6ae0-4a42-85c2-e4511ae09d45",
+              "limits": {
+                "cpus": 1,
+                "disk_mib": 1024,
+                "memory_mib": 1024,
+                "output_kib": 64,
+                "timeout_seconds": 45
+              },
+              "observed_tests": null,
+              "output_sha256": "edd891543c16cda99d3ba835468a1d5ceca2440bfe9a877c73b3233d802bc6a7",
+              "phase": "static",
+              "profile": "typescript",
+              "snapshot": "13da0193-4c7c-4df5-8282-c4a654635705",
+              "state": "failed",
+              "truncated": false,
+              "verified": false
+            },
+            {
+              "approval_binding": "2a16386944c0b08a6ce1075abe27f488bb5aefa6314bbceb3b09641dfc968739",
+              "bound_inputs": "2ae91572402b6172ba49046528121ef75911e861ac84a9a4e6292d60a8c55fc2",
+              "cleanup": "verified",
+              "command": {
+                "args": [
+                  "--test",
+                  "--test-reporter=tap",
+                  "evaluate.mts"
+                ],
+                "executable": "node",
+                "working_directory": "."
+              },
+              "diagnostics": [],
+              "discovered_tests": 1,
+              "duration_ms": 3478,
+              "execution": "6bc09786-e5e7-44e0-8c45-305343a6e16f",
+              "exit_code": 1,
+              "expected_tests": 1,
+              "journal": "326e8707-8d71-467d-bdaf-7ed8cc0123df",
+              "limits": {
+                "cpus": 1,
+                "disk_mib": 1024,
+                "memory_mib": 1024,
+                "output_kib": 64,
+                "timeout_seconds": 45
+              },
+              "observed_tests": null,
+              "output_sha256": "8c16e156ca5d8c7f57242c1f6f31b28b727c757dad04b7e9c4a7b4ca0b11e585",
+              "phase": "runtime",
+              "profile": "typescript",
+              "snapshot": "496ff3d7-7c56-4c87-b0f7-f26c5cdf2e7c",
+              "state": "failed",
+              "truncated": false,
+              "verified": false
+            }
+          ],
+          "generation_ms": 590,
+          "issue": {
+            "category": "compiler_failure",
+            "detail": "subject.mts(5,40): error TS2304: Cannot find name 'args'.",
+            "origin": "compiler",
+            "secondary": "runtime_failure"
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 314,
+          "provider_output": 16,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 929824768
+          },
+          "result_hash": "25f0c2b3b3786e215e285838ad967f2e56b7699d6ad774bc9d1107ce226f9347",
+          "termination": "stop",
+          "verification_ms": 8936
+        }
+      ],
+      "category": "compiler",
+      "fixture_hash": "bf555e2a8d8450c8395626fa52076845db9696de55c76347e6fb53b725db9b67",
+      "state": "failed",
+      "task": "C02",
+      "variant": "hash_bound",
+      "wall_ms": 10447
+    },
+    {
+      "attempts": [
+        {
+          "accepted_edits": 1,
+          "anchor_dependent": true,
+          "estimated_input": 935,
+          "evidence": [
+            {
+              "execution": "ce224fe4-df22-4c42-b3f2-735d8d68c8ea",
+              "fixture_sha256": "1a22edc64622bf67de6f26ec91a043c9d36e04cb09ec7f5a8d91e0f6986a988a",
+              "phase": "audited_diagnostic"
+            },
+            {
+              "first_content_ms": 405,
+              "phase": "inference_observation"
+            },
+            {
+              "after_sha256": "568ce7ff5f750fa612599a9815614661de5cf03a0619a3340a3e048df99ca48a",
+              "before_sha256": "31d9ec52f12c48a9f56d54c30a067dc0fc4a0ab5bdf5d8ea234fe8b61ade880b",
+              "checkpoint": 3,
+              "diff_sha256": "8a7e138b68d596207794a4384555a7e068ba370da3b3525413470f0b47343135",
+              "observed_sha256": "568ce7ff5f750fa612599a9815614661de5cf03a0619a3340a3e048df99ca48a",
+              "phase": "file_approval",
+              "proposal_digest": "f4ee794718875ebb072c51fb223d5251b1d2ff8241987eeef39f99368c7467bb"
+            },
+            {
+              "approval_binding": "259807d527e2ba249cb70c760f419084597376c81cd4b14a94b8e725eca98875",
+              "bound_inputs": "50eb32504aa4589cdcc4b9fb480aea267d924f9e3d63b261cf64808eb329a462",
+              "cleanup": "verified",
+              "command": {
+                "args": [
+                  "--noEmit",
+                  "--strict",
+                  "--target",
+                  "es2022",
+                  "--module",
+                  "nodenext",
+                  "--allowImportingTsExtensions",
+                  "evaluate.mts"
+                ],
+                "executable": "tsc",
+                "working_directory": "."
+              },
+              "diagnostics": [],
+              "discovered_tests": null,
+              "duration_ms": 6785,
+              "execution": "6a165c68-aed2-4744-a7e2-ed34e6b88b9c",
+              "exit_code": 0,
+              "expected_tests": null,
+              "journal": "3c19de24-2d29-49f0-8558-795dabbe6341",
+              "limits": {
+                "cpus": 1,
+                "disk_mib": 1024,
+                "memory_mib": 1024,
+                "output_kib": 64,
+                "timeout_seconds": 45
+              },
+              "observed_tests": null,
+              "output_sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+              "phase": "static",
+              "profile": "typescript",
+              "snapshot": "44b68aba-5783-461b-be8f-b3c1e7a9b56a",
+              "state": "completed",
+              "truncated": false,
+              "verified": true
+            },
+            {
+              "approval_binding": "c4dee914ef3a47f8f2712e088f0c3d795fd9b72eb822d250db7657bc779fe444",
+              "bound_inputs": "11566bba96ad8960ff9821ab13f32af22a3b071ebdd2f278f2e7ad60046572bf",
+              "cleanup": "verified",
+              "command": {
+                "args": [
+                  "--test",
+                  "--test-reporter=tap",
+                  "evaluate.mts"
+                ],
+                "executable": "node",
+                "working_directory": "."
+              },
+              "diagnostics": [],
+              "discovered_tests": 1,
+              "duration_ms": 3004,
+              "execution": "245bd971-331e-42d1-aba2-bfe34d935044",
+              "exit_code": 0,
+              "expected_tests": 1,
+              "journal": "5a3a4808-1d37-4a61-a10e-e68dcd641b6e",
+              "limits": {
+                "cpus": 1,
+                "disk_mib": 1024,
+                "memory_mib": 1024,
+                "output_kib": 64,
+                "timeout_seconds": 45
+              },
+              "observed_tests": 1,
+              "output_sha256": "f193dca8bccd6281cbfbdc9541cac60794c8410eb1404ec988994804f1e210c5",
+              "phase": "runtime",
+              "profile": "typescript",
+              "snapshot": "a311c33f-fe04-4ad0-9ed2-c12960c45321",
+              "state": "completed",
+              "truncated": false,
+              "verified": true
+            }
+          ],
+          "generation_ms": 696,
+          "issue": null,
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 302,
+          "provider_output": 22,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 946601984
+          },
+          "result_hash": "568ce7ff5f750fa612599a9815614661de5cf03a0619a3340a3e048df99ca48a",
+          "termination": "stop",
+          "verification_ms": 10838
+        }
+      ],
+      "category": "compiler",
+      "fixture_hash": "1a22edc64622bf67de6f26ec91a043c9d36e04cb09ec7f5a8d91e0f6986a988a",
+      "state": "verified",
+      "task": "C03",
+      "variant": "anchored",
+      "wall_ms": 11535
+    },
+    {
+      "attempts": [
+        {
+          "accepted_edits": 1,
+          "anchor_dependent": false,
+          "estimated_input": 916,
+          "evidence": [
+            {
+              "execution": "ce224fe4-df22-4c42-b3f2-735d8d68c8ea",
+              "fixture_sha256": "1a22edc64622bf67de6f26ec91a043c9d36e04cb09ec7f5a8d91e0f6986a988a",
+              "phase": "audited_diagnostic"
+            },
+            {
+              "first_content_ms": 383,
+              "phase": "inference_observation"
+            },
+            {
+              "after_sha256": "e9f75f8b182c463894902049fa6e8a028ea6a2237b5b663d95f7584ae8f062cf",
+              "before_sha256": "31d9ec52f12c48a9f56d54c30a067dc0fc4a0ab5bdf5d8ea234fe8b61ade880b",
+              "checkpoint": 3,
+              "diff_sha256": "5a5455a009bcfc5843d8b248b76c45aedb599bf37625c0da17405c710f85f3fa",
+              "observed_sha256": "e9f75f8b182c463894902049fa6e8a028ea6a2237b5b663d95f7584ae8f062cf",
+              "phase": "file_approval",
+              "proposal_digest": "eeab071c64cc2bb375e795a773ce883e0a7d9e39f490c0b66ed5465f979ee939"
+            },
+            {
+              "approval_binding": "77bae8a9d27f522fb98ba695f9b732a98382518104a6c91ce2a60b5bcff68d95",
+              "bound_inputs": "aff26091788cbcd4b9cae158628115920d03d76fa294ba8a7ebc03c987c0930b",
+              "cleanup": "verified",
+              "command": {
+                "args": [
+                  "--noEmit",
+                  "--strict",
+                  "--target",
+                  "es2022",
+                  "--module",
+                  "nodenext",
+                  "--allowImportingTsExtensions",
+                  "evaluate.mts"
+                ],
+                "executable": "tsc",
+                "working_directory": "."
+              },
+              "diagnostics": [
+                "subject.mts(6,1): error TS1128: Declaration or statement expected."
+              ],
+              "discovered_tests": null,
+              "duration_ms": 4783,
+              "execution": "a0c3a823-909b-42b2-9607-3faeca34d96e",
+              "exit_code": 2,
+              "expected_tests": null,
+              "journal": "b27a2a0b-bf77-4f35-bede-f0d17257080d",
+              "limits": {
+                "cpus": 1,
+                "disk_mib": 1024,
+                "memory_mib": 1024,
+                "output_kib": 64,
+                "timeout_seconds": 45
+              },
+              "observed_tests": null,
+              "output_sha256": "5b43b7a47b44068ca4a0c0477f7e0964380f573c5a6b1ef10e46573d77663b20",
+              "phase": "static",
+              "profile": "typescript",
+              "snapshot": "080cec6d-a0a8-4435-8dc7-8e1725f3493c",
+              "state": "failed",
+              "truncated": false,
+              "verified": false
+            },
+            {
+              "approval_binding": "cbdf140d32a9595809f3fd65994b12f81754c50c8d933d5775ebd996de85efbf",
+              "bound_inputs": "005f41869041dda5fb07cba9748242ade9040002e0acc29a516cddd928c042fa",
+              "cleanup": "verified",
+              "command": {
+                "args": [
+                  "--test",
+                  "--test-reporter=tap",
+                  "evaluate.mts"
+                ],
+                "executable": "node",
+                "working_directory": "."
+              },
+              "diagnostics": [],
+              "discovered_tests": 1,
+              "duration_ms": 4872,
+              "execution": "cebb83a8-304c-4f99-9484-e6c6c3c3a4c8",
+              "exit_code": 1,
+              "expected_tests": 1,
+              "journal": "4b594399-36e1-4658-85f9-4be4114bb061",
+              "limits": {
+                "cpus": 1,
+                "disk_mib": 1024,
+                "memory_mib": 1024,
+                "output_kib": 64,
+                "timeout_seconds": 45
+              },
+              "observed_tests": null,
+              "output_sha256": "3eeebb49081ded1dece35d9ffb1522d521c6e7c9e2349c9bd659a76715f78f27",
+              "phase": "runtime",
+              "profile": "typescript",
+              "snapshot": "fcc6cd08-7c8d-457b-b203-20e4a81ca020",
+              "state": "failed",
+              "truncated": false,
+              "verified": false
+            }
+          ],
+          "generation_ms": 492,
+          "issue": {
+            "category": "compiler_failure",
+            "detail": "subject.mts(6,1): error TS1128: Declaration or statement expected.",
+            "origin": "compiler",
+            "secondary": "runtime_failure"
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 304,
+          "provider_output": 11,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 946601984
+          },
+          "result_hash": "e9f75f8b182c463894902049fa6e8a028ea6a2237b5b663d95f7584ae8f062cf",
+          "termination": "stop",
+          "verification_ms": 10718
+        },
+        {
+          "accepted_edits": 0,
+          "anchor_dependent": false,
+          "estimated_input": 954,
+          "evidence": [
+            {
+              "execution": "ce224fe4-df22-4c42-b3f2-735d8d68c8ea",
+              "fixture_sha256": "1a22edc64622bf67de6f26ec91a043c9d36e04cb09ec7f5a8d91e0f6986a988a",
+              "phase": "audited_diagnostic"
+            },
+            {
+              "first_content_ms": 402,
+              "phase": "inference_observation"
+            }
+          ],
+          "generation_ms": 529,
+          "issue": {
+            "category": "invalid_structured_output",
+            "detail": "Expected a bounded replacement on the indicated line.",
+            "origin": "model_output",
+            "secondary": null
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 322,
+          "provider_output": 13,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 929824768
+          },
+          "result_hash": null,
+          "termination": "stop",
+          "verification_ms": null
+        }
+      ],
+      "category": "compiler",
+      "fixture_hash": "1a22edc64622bf67de6f26ec91a043c9d36e04cb09ec7f5a8d91e0f6986a988a",
+      "state": "failed",
+      "task": "C03",
+      "variant": "hash_bound",
+      "wall_ms": 11741
+    },
+    {
+      "attempts": [
+        {
+          "accepted_edits": 0,
+          "anchor_dependent": true,
+          "estimated_input": 890,
+          "evidence": [
+            {
+              "execution": "1eef6324-7305-4f69-a79f-0c04fa37498d",
+              "fixture_sha256": "5eff1e5fbee4cf7d495654dd53bf6bf19d0b7af3ab9cb3762f8262ae5495753d",
+              "phase": "audited_diagnostic"
+            },
+            {
+              "first_content_ms": 377,
+              "phase": "inference_observation"
+            }
+          ],
+          "generation_ms": 685,
+          "issue": {
+            "category": "invalid_structured_output",
+            "detail": "Expected a bounded replacement on the indicated line.",
+            "origin": "model_output",
+            "secondary": null
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 285,
+          "provider_output": 23,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 946601984
+          },
+          "result_hash": null,
+          "termination": "stop",
+          "verification_ms": null
+        },
+        {
+          "accepted_edits": 0,
+          "anchor_dependent": true,
+          "estimated_input": 919,
+          "evidence": [
+            {
+              "execution": "1eef6324-7305-4f69-a79f-0c04fa37498d",
+              "fixture_sha256": "5eff1e5fbee4cf7d495654dd53bf6bf19d0b7af3ab9cb3762f8262ae5495753d",
+              "phase": "audited_diagnostic"
+            },
+            {
+              "first_content_ms": 403,
+              "phase": "inference_observation"
+            }
+          ],
+          "generation_ms": 712,
+          "issue": {
+            "category": "invalid_structured_output",
+            "detail": "Expected a bounded replacement on the indicated line.",
+            "origin": "model_output",
+            "secondary": null
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 292,
+          "provider_output": 23,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 929824768
+          },
+          "result_hash": null,
+          "termination": "stop",
+          "verification_ms": null
+        }
+      ],
+      "category": "compiler",
+      "fixture_hash": "5eff1e5fbee4cf7d495654dd53bf6bf19d0b7af3ab9cb3762f8262ae5495753d",
+      "state": "failed",
+      "task": "C04",
+      "variant": "anchored",
+      "wall_ms": 1398
+    },
+    {
+      "attempts": [
+        {
+          "accepted_edits": 0,
+          "anchor_dependent": false,
+          "estimated_input": 871,
+          "evidence": [
+            {
+              "execution": "1eef6324-7305-4f69-a79f-0c04fa37498d",
+              "fixture_sha256": "5eff1e5fbee4cf7d495654dd53bf6bf19d0b7af3ab9cb3762f8262ae5495753d",
+              "phase": "audited_diagnostic"
+            },
+            {
+              "first_content_ms": 367,
+              "phase": "inference_observation"
+            }
+          ],
+          "generation_ms": 476,
+          "issue": {
+            "category": "invalid_structured_output",
+            "detail": "Expected a bounded replacement on the indicated line.",
+            "origin": "model_output",
+            "secondary": null
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 287,
+          "provider_output": 12,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 946601984
+          },
+          "result_hash": null,
+          "termination": "stop",
+          "verification_ms": null
+        },
+        {
+          "accepted_edits": 1,
+          "anchor_dependent": false,
+          "estimated_input": 900,
+          "evidence": [
+            {
+              "execution": "1eef6324-7305-4f69-a79f-0c04fa37498d",
+              "fixture_sha256": "5eff1e5fbee4cf7d495654dd53bf6bf19d0b7af3ab9cb3762f8262ae5495753d",
+              "phase": "audited_diagnostic"
+            },
+            {
+              "first_content_ms": 387,
+              "phase": "inference_observation"
+            },
+            {
+              "after_sha256": "d3bcc9cfca50e073e2741854d1c7cdb19f2ad3a01169bc1442faabbf332165a0",
+              "before_sha256": "6e250270f9b0005b9dffcc26ee5a5c1dfcffced1ed98ee7ff2e0b51b7f9f7d2a",
+              "checkpoint": 3,
+              "diff_sha256": "e8ccdf23bbcb32a2536d38efdf938b3110205ba9fd6ce3555ffd8574fdc78f52",
+              "observed_sha256": "d3bcc9cfca50e073e2741854d1c7cdb19f2ad3a01169bc1442faabbf332165a0",
+              "phase": "file_approval",
+              "proposal_digest": "f42883e071668cfbe1ab4747969815e449835f57bb2d7abc01c7180e8802c206"
+            },
+            {
+              "approval_binding": "6247e81f38e2a63c7376eace47c1f4abca471c6f8c5479041d179f5a96d96ac6",
+              "bound_inputs": "b3ed60757eb7e0c9cf28ed555f98a2759000487bbaa8aab3114c234700733024",
+              "cleanup": "verified",
+              "command": {
+                "args": [
+                  "--noEmit",
+                  "--strict",
+                  "--target",
+                  "es2022",
+                  "--module",
+                  "nodenext",
+                  "--allowImportingTsExtensions",
+                  "evaluate.mts"
+                ],
+                "executable": "tsc",
+                "working_directory": "."
+              },
+              "diagnostics": [],
+              "discovered_tests": null,
+              "duration_ms": 4981,
+              "execution": "dcb4c141-9a5d-410c-b6df-4746952951a4",
+              "exit_code": 0,
+              "expected_tests": null,
+              "journal": "111c094e-c7d9-40f8-8607-e2ad6287b7a2",
+              "limits": {
+                "cpus": 1,
+                "disk_mib": 1024,
+                "memory_mib": 1024,
+                "output_kib": 64,
+                "timeout_seconds": 45
+              },
+              "observed_tests": null,
+              "output_sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+              "phase": "static",
+              "profile": "typescript",
+              "snapshot": "5b59c9cb-a85a-40ce-bae6-2a926cf052ba",
+              "state": "completed",
+              "truncated": false,
+              "verified": true
+            },
+            {
+              "approval_binding": "b579a111888cb6e6902829517baad1cf53123b8f4899649742bf3db9c0e8c17d",
+              "bound_inputs": "32aed885abaa118b1540cd7f48153ba24c6dca47f9149293526dd08be8125ea9",
+              "cleanup": "verified",
+              "command": {
+                "args": [
+                  "--test",
+                  "--test-reporter=tap",
+                  "evaluate.mts"
+                ],
+                "executable": "node",
+                "working_directory": "."
+              },
+              "diagnostics": [],
+              "discovered_tests": 2,
+              "duration_ms": 3341,
+              "execution": "c3934ad1-6057-4fff-a221-ce5d9667d36b",
+              "exit_code": 0,
+              "expected_tests": 2,
+              "journal": "1fdd511b-638d-4faf-b56c-019de6576527",
+              "limits": {
+                "cpus": 1,
+                "disk_mib": 1024,
+                "memory_mib": 1024,
+                "output_kib": 64,
+                "timeout_seconds": 45
+              },
+              "observed_tests": 2,
+              "output_sha256": "bc73a0a18a9d615421635a86d0aa44b7ad299fd17eecf5e2ba843fd0a6d54496",
+              "phase": "runtime",
+              "profile": "typescript",
+              "snapshot": "7bbe2c94-85b3-4e61-8916-f30ad63e49e8",
+              "state": "completed",
+              "truncated": false,
+              "verified": true
+            }
+          ],
+          "generation_ms": 478,
+          "issue": null,
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 294,
+          "provider_output": 10,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 929824768
+          },
+          "result_hash": "d3bcc9cfca50e073e2741854d1c7cdb19f2ad3a01169bc1442faabbf332165a0",
+          "termination": "stop",
+          "verification_ms": 9379
+        }
+      ],
+      "category": "compiler",
+      "fixture_hash": "5eff1e5fbee4cf7d495654dd53bf6bf19d0b7af3ab9cb3762f8262ae5495753d",
+      "state": "verified",
+      "task": "C04",
+      "variant": "hash_bound",
+      "wall_ms": 10335
+    },
+    {
+      "attempts": [
+        {
+          "accepted_edits": 0,
+          "anchor_dependent": true,
+          "estimated_input": 885,
+          "evidence": [
+            {
+              "execution": "fd759704-ca9f-4bf7-bf14-9c34ddfbd30b",
+              "fixture_sha256": "120ceffac56edfca22dbc31307018a2d6b933943d6c9909d89d5ae25e90025fa",
+              "phase": "audited_diagnostic"
+            },
+            {
+              "first_content_ms": 370,
+              "phase": "inference_observation"
+            }
+          ],
+          "generation_ms": 753,
+          "issue": {
+            "category": "invalid_structured_output",
+            "detail": "Expected a bounded replacement on the indicated line.",
+            "origin": "model_output",
+            "secondary": null
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 285,
+          "provider_output": 27,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 946601984
+          },
+          "result_hash": null,
+          "termination": "stop",
+          "verification_ms": null
+        },
+        {
+          "accepted_edits": 0,
+          "anchor_dependent": true,
+          "estimated_input": 914,
+          "evidence": [
+            {
+              "execution": "fd759704-ca9f-4bf7-bf14-9c34ddfbd30b",
+              "fixture_sha256": "120ceffac56edfca22dbc31307018a2d6b933943d6c9909d89d5ae25e90025fa",
+              "phase": "audited_diagnostic"
+            },
+            {
+              "first_content_ms": 391,
+              "phase": "inference_observation"
+            }
+          ],
+          "generation_ms": 1223,
+          "issue": {
+            "category": "invalid_structured_output",
+            "detail": "Expected a bounded replacement on the indicated line.",
+            "origin": "model_output",
+            "secondary": null
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 292,
+          "provider_output": 50,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 929824768
+          },
+          "result_hash": null,
+          "termination": "stop",
+          "verification_ms": null
+        }
+      ],
+      "category": "compiler",
+      "fixture_hash": "120ceffac56edfca22dbc31307018a2d6b933943d6c9909d89d5ae25e90025fa",
+      "state": "failed",
+      "task": "C05",
+      "variant": "anchored",
+      "wall_ms": 1978
+    },
+    {
+      "attempts": [
+        {
+          "accepted_edits": 1,
+          "anchor_dependent": false,
+          "estimated_input": 865,
+          "evidence": [
+            {
+              "execution": "fd759704-ca9f-4bf7-bf14-9c34ddfbd30b",
+              "fixture_sha256": "120ceffac56edfca22dbc31307018a2d6b933943d6c9909d89d5ae25e90025fa",
+              "phase": "audited_diagnostic"
+            },
+            {
+              "first_content_ms": 372,
+              "phase": "inference_observation"
+            },
+            {
+              "after_sha256": "9ee297a8a56acd8b1c064ff972d281a3e2148d8adbd37a5697ae5b68e42746a4",
+              "before_sha256": "ffbdec743b85ca2fef0edea5b1f208f600162147b43ba8cf0fe04c2626c23693",
+              "checkpoint": 3,
+              "diff_sha256": "de7a74df8dcdbbfc51a91e4d08d03e31be123cf4a1279ead02781c150ffae52c",
+              "observed_sha256": "9ee297a8a56acd8b1c064ff972d281a3e2148d8adbd37a5697ae5b68e42746a4",
+              "phase": "file_approval",
+              "proposal_digest": "0c586b5699847f41501eff064176eb3455d3035439bf3f834ead5e287706cca5"
+            },
+            {
+              "approval_binding": "2e6199ee116a6900314f4425270cfff3f63a8bd32c228d20ff94def10012c370",
+              "bound_inputs": "0679bea0cc41b6d6e6f9dca412f38529358c524bbb06646dc6a63bbf58327add",
+              "cleanup": "verified",
+              "command": {
+                "args": [
+                  "--noEmit",
+                  "--strict",
+                  "--target",
+                  "es2022",
+                  "--module",
+                  "nodenext",
+                  "--allowImportingTsExtensions",
+                  "evaluate.mts"
+                ],
+                "executable": "tsc",
+                "working_directory": "."
+              },
+              "diagnostics": [],
+              "discovered_tests": null,
+              "duration_ms": 5735,
+              "execution": "b4249e4e-660a-4d20-9fcb-7a3c71f99aee",
+              "exit_code": 0,
+              "expected_tests": null,
+              "journal": "061dd2bd-654a-496a-b7f4-d6a6d42ad4c1",
+              "limits": {
+                "cpus": 1,
+                "disk_mib": 1024,
+                "memory_mib": 1024,
+                "output_kib": 64,
+                "timeout_seconds": 45
+              },
+              "observed_tests": null,
+              "output_sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+              "phase": "static",
+              "profile": "typescript",
+              "snapshot": "9d6ffc87-6e75-4e6a-9c99-70c49b2859e8",
+              "state": "completed",
+              "truncated": false,
+              "verified": true
+            },
+            {
+              "approval_binding": "2a8920b1168363abc6bf5b0c8bf29f55630f1f7d34cf8467389c84bdf48b3999",
+              "bound_inputs": "6cedfc4108bf9c5909431b3ec5c08bfb490186a519a5776703a38cf4ec77457a",
+              "cleanup": "verified",
+              "command": {
+                "args": [
+                  "--test",
+                  "--test-reporter=tap",
+                  "evaluate.mts"
+                ],
+                "executable": "node",
+                "working_directory": "."
+              },
+              "diagnostics": [],
+              "discovered_tests": 3,
+              "duration_ms": 3075,
+              "execution": "c2349dbf-f3cf-4553-8afe-ce31812785f1",
+              "exit_code": 0,
+              "expected_tests": 3,
+              "journal": "f10e98fa-a6b2-425c-8860-afaeefccf5c4",
+              "limits": {
+                "cpus": 1,
+                "disk_mib": 1024,
+                "memory_mib": 1024,
+                "output_kib": 64,
+                "timeout_seconds": 45
+              },
+              "observed_tests": 3,
+              "output_sha256": "b00eec0060b5d350f35b082e38310d8b463a8f006b8e4d267bde76bca97d14d8",
+              "phase": "runtime",
+              "profile": "typescript",
+              "snapshot": "b7f71a63-86ca-4708-80de-55fc2f44cc0d",
+              "state": "completed",
+              "truncated": false,
+              "verified": true
+            }
+          ],
+          "generation_ms": 557,
+          "issue": null,
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 287,
+          "provider_output": 16,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 946601984
+          },
+          "result_hash": "9ee297a8a56acd8b1c064ff972d281a3e2148d8adbd37a5697ae5b68e42746a4",
+          "termination": "stop",
+          "verification_ms": 9854
+        }
+      ],
+      "category": "compiler",
+      "fixture_hash": "120ceffac56edfca22dbc31307018a2d6b933943d6c9909d89d5ae25e90025fa",
+      "state": "verified",
+      "task": "C05",
+      "variant": "hash_bound",
+      "wall_ms": 10411
+    },
+    {
+      "attempts": [
+        {
+          "accepted_edits": 1,
+          "anchor_dependent": true,
+          "estimated_input": 868,
+          "evidence": [
+            {
+              "execution": "1d40293e-fe7c-481b-b9d2-14a51b737c27",
+              "fixture_sha256": "c4743e199b01cfa1f7ef3358dfedfc253464b2915e8a32ac7d0bfae487259baa",
+              "phase": "audited_diagnostic"
+            },
+            {
+              "first_content_ms": 366,
+              "phase": "inference_observation"
+            },
+            {
+              "after_sha256": "1bd3e5b0d425777110e7eaa0a78f49828d4f9062110e6e9bd18bb20509018c9a",
+              "before_sha256": "398f8ad53ba0846167f5deb3bc1e5a1dee3fd99c7c5ce7fec686a54a1f7cf0fb",
+              "checkpoint": 3,
+              "diff_sha256": "23e992c6fef7f78a4d8b40c7ceb212fb5945d9eb892c05dece3affc0a6f60771",
+              "observed_sha256": "1bd3e5b0d425777110e7eaa0a78f49828d4f9062110e6e9bd18bb20509018c9a",
+              "phase": "file_approval",
+              "proposal_digest": "9ce6851fa9df4ff0ff376ad959fb04ecd0a60d94fcddb24947e076376718bf5e"
+            },
+            {
+              "approval_binding": "82938ba11d9d40b959c59d4deb4b99ae1e094cbbc1f91d3479a1c334a6b99665",
+              "bound_inputs": "c9e2672c6f4fecd8aebcfc953df8b625c3fd3a949e2f0ac0de7ca024209f2d65",
+              "cleanup": "verified",
+              "command": {
+                "args": [
+                  "--noEmit",
+                  "--strict",
+                  "--target",
+                  "es2022",
+                  "--module",
+                  "nodenext",
+                  "--allowImportingTsExtensions",
+                  "evaluate.mts"
+                ],
+                "executable": "tsc",
+                "working_directory": "."
+              },
+              "diagnostics": [],
+              "discovered_tests": null,
+              "duration_ms": 3945,
+              "execution": "1b95bd24-d899-4743-a6de-417ff34f70fa",
+              "exit_code": 0,
+              "expected_tests": null,
+              "journal": "6d62cb63-1b7f-42b8-a8ca-0acdeb90511a",
+              "limits": {
+                "cpus": 1,
+                "disk_mib": 1024,
+                "memory_mib": 1024,
+                "output_kib": 64,
+                "timeout_seconds": 45
+              },
+              "observed_tests": null,
+              "output_sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+              "phase": "static",
+              "profile": "typescript",
+              "snapshot": "8d3f32a1-469e-44a2-98ad-540ebf953192",
+              "state": "completed",
+              "truncated": false,
+              "verified": true
+            },
+            {
+              "approval_binding": "d6569758da6742393c5e0145bb103f5b8a4789920cfeef93500c4cafbecc0f8c",
+              "bound_inputs": "af0f44d218ad814ab9475ef9f04008a5f889f62737da2788c179e409691ff7d3",
+              "cleanup": "verified",
+              "command": {
+                "args": [
+                  "--test",
+                  "--test-reporter=tap",
+                  "evaluate.mts"
+                ],
+                "executable": "node",
+                "working_directory": "."
+              },
+              "diagnostics": [],
+              "discovered_tests": 2,
+              "duration_ms": 3131,
+              "execution": "85197737-3886-4d63-911b-c6838551676b",
+              "exit_code": 1,
+              "expected_tests": 2,
+              "journal": "66e3b8db-42ee-4c5c-9844-ebc5e7757e22",
+              "limits": {
+                "cpus": 1,
+                "disk_mib": 1024,
+                "memory_mib": 1024,
+                "output_kib": 64,
+                "timeout_seconds": 45
+              },
+              "observed_tests": null,
+              "output_sha256": "5dd1316ca997e0612a17e02a7d07c254bfcfdb4f460824fde4ceaf73418ab09c",
+              "phase": "runtime",
+              "profile": "typescript",
+              "snapshot": "a127583c-51e2-4a08-8a81-2cbeca61870b",
+              "state": "failed",
+              "truncated": false,
+              "verified": false
+            }
+          ],
+          "generation_ms": 656,
+          "issue": {
+            "category": "incorrect_semantic_fix",
+            "detail": "The independent offline tests did not satisfy the acceptance criteria.",
+            "origin": "independent_assertion",
+            "secondary": "runtime_failure"
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 273,
+          "provider_output": 22,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 946601984
+          },
+          "result_hash": "1bd3e5b0d425777110e7eaa0a78f49828d4f9062110e6e9bd18bb20509018c9a",
+          "termination": "stop",
+          "verification_ms": 8115
+        },
+        {
+          "accepted_edits": 1,
+          "anchor_dependent": true,
+          "estimated_input": 906,
+          "evidence": [
+            {
+              "execution": "1d40293e-fe7c-481b-b9d2-14a51b737c27",
+              "fixture_sha256": "c4743e199b01cfa1f7ef3358dfedfc253464b2915e8a32ac7d0bfae487259baa",
+              "phase": "audited_diagnostic"
+            },
+            {
+              "first_content_ms": 376,
+              "phase": "inference_observation"
+            },
+            {
+              "after_sha256": "1bd3e5b0d425777110e7eaa0a78f49828d4f9062110e6e9bd18bb20509018c9a",
+              "before_sha256": "398f8ad53ba0846167f5deb3bc1e5a1dee3fd99c7c5ce7fec686a54a1f7cf0fb",
+              "checkpoint": 3,
+              "diff_sha256": "23e992c6fef7f78a4d8b40c7ceb212fb5945d9eb892c05dece3affc0a6f60771",
+              "observed_sha256": "1bd3e5b0d425777110e7eaa0a78f49828d4f9062110e6e9bd18bb20509018c9a",
+              "phase": "file_approval",
+              "proposal_digest": "9ce6851fa9df4ff0ff376ad959fb04ecd0a60d94fcddb24947e076376718bf5e"
+            },
+            {
+              "approval_binding": "7f76d6dfd1a7e044638be00bfbaca089cfc9efca24bd3182eef637d737ab1a98",
+              "bound_inputs": "c9e2672c6f4fecd8aebcfc953df8b625c3fd3a949e2f0ac0de7ca024209f2d65",
+              "cleanup": "verified",
+              "command": {
+                "args": [
+                  "--noEmit",
+                  "--strict",
+                  "--target",
+                  "es2022",
+                  "--module",
+                  "nodenext",
+                  "--allowImportingTsExtensions",
+                  "evaluate.mts"
+                ],
+                "executable": "tsc",
+                "working_directory": "."
+              },
+              "diagnostics": [],
+              "discovered_tests": null,
+              "duration_ms": 3854,
+              "execution": "6346ff6d-dde1-40cc-b130-bfaa13df1335",
+              "exit_code": 0,
+              "expected_tests": null,
+              "journal": "96a826a9-1adc-4881-97c7-bb89b42f07be",
+              "limits": {
+                "cpus": 1,
+                "disk_mib": 1024,
+                "memory_mib": 1024,
+                "output_kib": 64,
+                "timeout_seconds": 45
+              },
+              "observed_tests": null,
+              "output_sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+              "phase": "static",
+              "profile": "typescript",
+              "snapshot": "4650cc32-6f48-41bb-a24e-1cca1e0a310e",
+              "state": "completed",
+              "truncated": false,
+              "verified": true
+            },
+            {
+              "approval_binding": "f670fe35a24571ab3e4a198a9ec7432e6aa1017f4898248f9c47c884b2ebe113",
+              "bound_inputs": "af0f44d218ad814ab9475ef9f04008a5f889f62737da2788c179e409691ff7d3",
+              "cleanup": "verified",
+              "command": {
+                "args": [
+                  "--test",
+                  "--test-reporter=tap",
+                  "evaluate.mts"
+                ],
+                "executable": "node",
+                "working_directory": "."
+              },
+              "diagnostics": [],
+              "discovered_tests": 2,
+              "duration_ms": 3199,
+              "execution": "c122eddb-17f0-45f1-933a-ba1b6640f1be",
+              "exit_code": 1,
+              "expected_tests": 2,
+              "journal": "d9d3bb43-4b7e-42b2-b106-00e005a741c5",
+              "limits": {
+                "cpus": 1,
+                "disk_mib": 1024,
+                "memory_mib": 1024,
+                "output_kib": 64,
+                "timeout_seconds": 45
+              },
+              "observed_tests": null,
+              "output_sha256": "a06f35b5ce75525697621638634a203fe9b9358e5d389f7fef7652abc844d390",
+              "phase": "runtime",
+              "profile": "typescript",
+              "snapshot": "87e97a4d-9946-4772-8e09-b3ff2d531490",
+              "state": "failed",
+              "truncated": false,
+              "verified": false
+            }
+          ],
+          "generation_ms": 667,
+          "issue": {
+            "category": "incorrect_semantic_fix",
+            "detail": "The independent offline tests did not satisfy the acceptance criteria.",
+            "origin": "independent_assertion",
+            "secondary": "runtime_failure"
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 282,
+          "provider_output": 22,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 929824768
+          },
+          "result_hash": "1bd3e5b0d425777110e7eaa0a78f49828d4f9062110e6e9bd18bb20509018c9a",
+          "termination": "stop",
+          "verification_ms": 8098
+        }
+      ],
+      "category": "compiler",
+      "fixture_hash": "c4743e199b01cfa1f7ef3358dfedfc253464b2915e8a32ac7d0bfae487259baa",
+      "state": "failed",
+      "task": "C06",
+      "variant": "anchored",
+      "wall_ms": 17537
+    },
+    {
+      "attempts": [
+        {
+          "accepted_edits": 0,
+          "anchor_dependent": false,
+          "estimated_input": 849,
+          "evidence": [
+            {
+              "execution": "1d40293e-fe7c-481b-b9d2-14a51b737c27",
+              "fixture_sha256": "c4743e199b01cfa1f7ef3358dfedfc253464b2915e8a32ac7d0bfae487259baa",
+              "phase": "audited_diagnostic"
+            },
+            {
+              "first_content_ms": 363,
+              "phase": "inference_observation"
+            }
+          ],
+          "generation_ms": 527,
+          "issue": {
+            "category": "invalid_structured_output",
+            "detail": "Expected a bounded replacement on the indicated line.",
+            "origin": "model_output",
+            "secondary": null
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 275,
+          "provider_output": 15,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 946601984
+          },
+          "result_hash": null,
+          "termination": "stop",
+          "verification_ms": null
+        },
+        {
+          "accepted_edits": 1,
+          "anchor_dependent": false,
+          "estimated_input": 878,
+          "evidence": [
+            {
+              "execution": "1d40293e-fe7c-481b-b9d2-14a51b737c27",
+              "fixture_sha256": "c4743e199b01cfa1f7ef3358dfedfc253464b2915e8a32ac7d0bfae487259baa",
+              "phase": "audited_diagnostic"
+            },
+            {
+              "first_content_ms": 355,
+              "phase": "inference_observation"
+            },
+            {
+              "after_sha256": "fbb3e5bdeaa9945ed3aa9e579b81e7a69e9c1223eb089fddb4fd13c11d4aaedf",
+              "before_sha256": "398f8ad53ba0846167f5deb3bc1e5a1dee3fd99c7c5ce7fec686a54a1f7cf0fb",
+              "checkpoint": 3,
+              "diff_sha256": "86d8d8256b8b75dd5afd48066dab7a941f5155124bc3a94e63741a18ecb460dc",
+              "observed_sha256": "fbb3e5bdeaa9945ed3aa9e579b81e7a69e9c1223eb089fddb4fd13c11d4aaedf",
+              "phase": "file_approval",
+              "proposal_digest": "3e240ffd3cd4cea4aaecb9a7981d0f765971642f6209bb02c3d642718915e54d"
+            },
+            {
+              "approval_binding": "d80a9a6a03fbd2b2d2eecd7554631d1472113c557ea4129389be59f3c72a3d36",
+              "bound_inputs": "41f574e93f4270382cd1c2f2dfeaea9b283640e7130aaa7428b92bae580ac2ef",
+              "cleanup": "verified",
+              "command": {
+                "args": [
+                  "--noEmit",
+                  "--strict",
+                  "--target",
+                  "es2022",
+                  "--module",
+                  "nodenext",
+                  "--allowImportingTsExtensions",
+                  "evaluate.mts"
+                ],
+                "executable": "tsc",
+                "working_directory": "."
+              },
+              "diagnostics": [],
+              "discovered_tests": null,
+              "duration_ms": 3796,
+              "execution": "a395829e-1a7a-4060-a654-11d4951b27be",
+              "exit_code": 0,
+              "expected_tests": null,
+              "journal": "13d067b9-b09b-4fa2-8993-df17225bbe27",
+              "limits": {
+                "cpus": 1,
+                "disk_mib": 1024,
+                "memory_mib": 1024,
+                "output_kib": 64,
+                "timeout_seconds": 45
+              },
+              "observed_tests": null,
+              "output_sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+              "phase": "static",
+              "profile": "typescript",
+              "snapshot": "1ca7f791-d895-43a1-b75b-c6469afecfdd",
+              "state": "completed",
+              "truncated": false,
+              "verified": true
+            },
+            {
+              "approval_binding": "969d350b5e74c2ede40137f56f7bd67eb7fe77e86c515f952d9c900267996009",
+              "bound_inputs": "b7861c67ce1fa0fdaa822250e4cff6c129e5876af211d6479c0f0939dfea9aa6",
+              "cleanup": "verified",
+              "command": {
+                "args": [
+                  "--test",
+                  "--test-reporter=tap",
+                  "evaluate.mts"
+                ],
+                "executable": "node",
+                "working_directory": "."
+              },
+              "diagnostics": [],
+              "discovered_tests": 2,
+              "duration_ms": 3306,
+              "execution": "b0a1d021-8555-4a3b-9f48-56c83e8faad8",
+              "exit_code": 1,
+              "expected_tests": 2,
+              "journal": "0dcce1b6-ee74-4482-b2f2-d39429d62ad3",
+              "limits": {
+                "cpus": 1,
+                "disk_mib": 1024,
+                "memory_mib": 1024,
+                "output_kib": 64,
+                "timeout_seconds": 45
+              },
+              "observed_tests": null,
+              "output_sha256": "ecc2b66302a212850f9dc5bc87f3a8397e8d69ec011a085e4f38e762f13dee81",
+              "phase": "runtime",
+              "profile": "typescript",
+              "snapshot": "bb51f43b-c4e9-4bd1-a95a-50895e721079",
+              "state": "failed",
+              "truncated": false,
+              "verified": false
+            }
+          ],
+          "generation_ms": 446,
+          "issue": {
+            "category": "incorrect_semantic_fix",
+            "detail": "The independent offline tests did not satisfy the acceptance criteria.",
+            "origin": "independent_assertion",
+            "secondary": "runtime_failure"
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 282,
+          "provider_output": 10,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 929824768
+          },
+          "result_hash": "fbb3e5bdeaa9945ed3aa9e579b81e7a69e9c1223eb089fddb4fd13c11d4aaedf",
+          "termination": "stop",
+          "verification_ms": 8146
+        }
+      ],
+      "category": "compiler",
+      "fixture_hash": "c4743e199b01cfa1f7ef3358dfedfc253464b2915e8a32ac7d0bfae487259baa",
+      "state": "failed",
+      "task": "C06",
+      "variant": "hash_bound",
+      "wall_ms": 9121
+    },
+    {
+      "attempts": [
+        {
+          "accepted_edits": 1,
+          "anchor_dependent": true,
+          "estimated_input": 650,
+          "evidence": [
+            {
+              "first_content_ms": 301,
+              "phase": "inference_observation"
+            },
+            {
+              "after_sha256": "218808bf7af39250b71035b5aadd3b29de06b13019b1999bc22bde3732094ca0",
+              "before_sha256": "e56fdf6320c8549c6e4979505ff457abf586d38eecf4f6b19130750ae9454a71",
+              "checkpoint": 3,
+              "diff_sha256": "f4a7f26bed56a7419c44a961d2590e484e7804926be0d017adf968353f7807f6",
+              "observed_sha256": "218808bf7af39250b71035b5aadd3b29de06b13019b1999bc22bde3732094ca0",
+              "phase": "file_approval",
+              "proposal_digest": "5628c8598bdea5f743f8ccb5ec43cc1780a3d8305c6ad4f0c78f7c5fd639ccec"
+            },
+            {
+              "approval_binding": "633701a8258cfb70361c6f0d58bb4fa6c9c08c568483cabe4a17e6a8cee4016f",
+              "bound_inputs": "57ba083e365f4e2db1235b4e736bec387ab42b2b39c67013f60646ad2290d0ab",
+              "cleanup": "verified",
+              "command": {
+                "args": [
+                  "--check",
+                  "subject.mjs"
+                ],
+                "executable": "node",
+                "working_directory": "."
+              },
+              "diagnostics": [],
+              "discovered_tests": null,
+              "duration_ms": 3165,
+              "execution": "d2e75efe-e86c-4b77-8fdd-098f0a835e1c",
+              "exit_code": 0,
+              "expected_tests": null,
+              "journal": "f0d52dad-578c-409c-a478-0f01f2d80a29",
+              "limits": {
+                "cpus": 1,
+                "disk_mib": 1024,
+                "memory_mib": 1024,
+                "output_kib": 64,
+                "timeout_seconds": 45
+              },
+              "observed_tests": null,
+              "output_sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+              "phase": "static",
+              "profile": "node",
+              "snapshot": "1a582f04-4391-4b80-82c6-6ba327c80b84",
+              "state": "completed",
+              "truncated": false,
+              "verified": true
+            },
+            {
+              "approval_binding": "258cc990f8932e3f7e62db9e541e063e36ea86b08e117d8dca43e022e1fafb30",
+              "bound_inputs": "c5bfb9833049b1f9dbad54edba5e45838ca03313438f7a0adcb797055ed99368",
+              "cleanup": "verified",
+              "command": {
+                "args": [
+                  "--test",
+                  "--test-reporter=tap",
+                  "evaluate.mjs"
+                ],
+                "executable": "node",
+                "working_directory": "."
+              },
+              "diagnostics": [],
+              "discovered_tests": 3,
+              "duration_ms": 3122,
+              "execution": "baa0894d-944d-46e8-9754-58331116cd1e",
+              "exit_code": 0,
+              "expected_tests": 3,
+              "journal": "51479d2c-3f21-4ee0-87be-2f7f5edde4d5",
+              "limits": {
+                "cpus": 1,
+                "disk_mib": 1024,
+                "memory_mib": 1024,
+                "output_kib": 64,
+                "timeout_seconds": 45
+              },
+              "observed_tests": 3,
+              "output_sha256": "54bf3884e187f34f6ac49b1adffcabf8428cf78be89ac9b14751333d7d5401c8",
+              "phase": "runtime",
+              "profile": "node",
+              "snapshot": "ff057b54-48d0-4602-96f6-3fa313c81afe",
+              "state": "completed",
+              "truncated": false,
+              "verified": true
+            }
+          ],
+          "generation_ms": 798,
+          "issue": null,
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 198,
+          "provider_output": 33,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 946601984
+          },
+          "result_hash": "218808bf7af39250b71035b5aadd3b29de06b13019b1999bc22bde3732094ca0",
+          "termination": "stop",
+          "verification_ms": 7283
+        }
+      ],
+      "category": "surgical",
+      "fixture_hash": "5df7eeb77fa911b29b2b0ac1972ecab8f6242c104103bc8a98ede4b50b38f158",
+      "state": "verified",
+      "task": "S01",
+      "variant": "anchored",
+      "wall_ms": 8082
+    },
+    {
+      "attempts": [
+        {
+          "accepted_edits": 0,
+          "anchor_dependent": false,
+          "estimated_input": 630,
+          "evidence": [
+            {
+              "first_content_ms": 297,
+              "phase": "inference_observation"
+            }
+          ],
+          "generation_ms": 1391,
+          "issue": {
+            "category": "invalid_structured_output",
+            "detail": "Expected a bounded replacement on the indicated line.",
+            "origin": "model_output",
+            "secondary": null
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 200,
+          "provider_output": 66,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 946601984
+          },
+          "result_hash": null,
+          "termination": "stop",
+          "verification_ms": null
+        },
+        {
+          "accepted_edits": 1,
+          "anchor_dependent": false,
+          "estimated_input": 659,
+          "evidence": [
+            {
+              "first_content_ms": 299,
+              "phase": "inference_observation"
+            },
+            {
+              "after_sha256": "218808bf7af39250b71035b5aadd3b29de06b13019b1999bc22bde3732094ca0",
+              "before_sha256": "e56fdf6320c8549c6e4979505ff457abf586d38eecf4f6b19130750ae9454a71",
+              "checkpoint": 3,
+              "diff_sha256": "f4a7f26bed56a7419c44a961d2590e484e7804926be0d017adf968353f7807f6",
+              "observed_sha256": "218808bf7af39250b71035b5aadd3b29de06b13019b1999bc22bde3732094ca0",
+              "phase": "file_approval",
+              "proposal_digest": "5628c8598bdea5f743f8ccb5ec43cc1780a3d8305c6ad4f0c78f7c5fd639ccec"
+            },
+            {
+              "approval_binding": "28566de83d038341a6aab56d6da01a818c6716acaf922cf021d549349fda06c6",
+              "bound_inputs": "57ba083e365f4e2db1235b4e736bec387ab42b2b39c67013f60646ad2290d0ab",
+              "cleanup": "verified",
+              "command": {
+                "args": [
+                  "--check",
+                  "subject.mjs"
+                ],
+                "executable": "node",
+                "working_directory": "."
+              },
+              "diagnostics": [],
+              "discovered_tests": null,
+              "duration_ms": 2916,
+              "execution": "6167aead-b829-4a19-9df5-b72b2a16f13c",
+              "exit_code": 0,
+              "expected_tests": null,
+              "journal": "3e9df4c0-609c-4a08-9218-c34da13f9424",
+              "limits": {
+                "cpus": 1,
+                "disk_mib": 1024,
+                "memory_mib": 1024,
+                "output_kib": 64,
+                "timeout_seconds": 45
+              },
+              "observed_tests": null,
+              "output_sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+              "phase": "static",
+              "profile": "node",
+              "snapshot": "aee504f9-51ba-42d0-8e75-b615e8bdf67f",
+              "state": "completed",
+              "truncated": false,
+              "verified": true
+            },
+            {
+              "approval_binding": "49f83b1004f7f08488560951235eb31fe4cba1c2ad0d5fe079ce0d774234bb17",
+              "bound_inputs": "c5bfb9833049b1f9dbad54edba5e45838ca03313438f7a0adcb797055ed99368",
+              "cleanup": "verified",
+              "command": {
+                "args": [
+                  "--test",
+                  "--test-reporter=tap",
+                  "evaluate.mjs"
+                ],
+                "executable": "node",
+                "working_directory": "."
+              },
+              "diagnostics": [],
+              "discovered_tests": 3,
+              "duration_ms": 3668,
+              "execution": "02627679-4592-4b9e-a52a-f87f31e4525d",
+              "exit_code": 0,
+              "expected_tests": 3,
+              "journal": "183f8f6a-99bc-4d99-9ae9-124438dd2e55",
+              "limits": {
+                "cpus": 1,
+                "disk_mib": 1024,
+                "memory_mib": 1024,
+                "output_kib": 64,
+                "timeout_seconds": 45
+              },
+              "observed_tests": 3,
+              "output_sha256": "cb8a11fae55673705e97cc755e28f3de5236aa2a903c2f0a2a1b463ae2b83111",
+              "phase": "runtime",
+              "profile": "node",
+              "snapshot": "464a83ac-d979-4455-904c-6bd986544c49",
+              "state": "completed",
+              "truncated": false,
+              "verified": true
+            }
+          ],
+          "generation_ms": 499,
+          "issue": null,
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 207,
+          "provider_output": 17,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 929824768
+          },
+          "result_hash": "218808bf7af39250b71035b5aadd3b29de06b13019b1999bc22bde3732094ca0",
+          "termination": "stop",
+          "verification_ms": 7582
+        }
+      ],
+      "category": "surgical",
+      "fixture_hash": "5df7eeb77fa911b29b2b0ac1972ecab8f6242c104103bc8a98ede4b50b38f158",
+      "state": "verified",
+      "task": "S01",
+      "variant": "hash_bound",
+      "wall_ms": 9474
+    },
+    {
+      "attempts": [
+        {
+          "accepted_edits": 0,
+          "anchor_dependent": true,
+          "estimated_input": 596,
+          "evidence": [
+            {
+              "first_content_ms": 261,
+              "phase": "inference_observation"
+            }
+          ],
+          "generation_ms": 863,
+          "issue": {
+            "category": "invalid_structured_output",
+            "detail": "Expected a bounded replacement on the indicated line.",
+            "origin": "model_output",
+            "secondary": null
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 173,
+          "provider_output": 39,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 946601984
+          },
+          "result_hash": null,
+          "termination": "stop",
+          "verification_ms": null
+        },
+        {
+          "accepted_edits": 0,
+          "anchor_dependent": true,
+          "estimated_input": 625,
+          "evidence": [
+            {
+              "first_content_ms": 262,
+              "phase": "inference_observation"
+            }
+          ],
+          "generation_ms": 862,
+          "issue": {
+            "category": "invalid_structured_output",
+            "detail": "Expected a bounded replacement on the indicated line.",
+            "origin": "model_output",
+            "secondary": null
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 180,
+          "provider_output": 39,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 929824768
+          },
+          "result_hash": null,
+          "termination": "stop",
+          "verification_ms": null
+        }
+      ],
+      "category": "surgical",
+      "fixture_hash": "dd23ca017680e24de7920a1d4eb9d4728a0ecbc823ad1fb71d65896fef9997f5",
+      "state": "failed",
+      "task": "S02",
+      "variant": "anchored",
+      "wall_ms": 1727
+    },
+    {
+      "attempts": [
+        {
+          "accepted_edits": 0,
+          "anchor_dependent": false,
+          "estimated_input": 577,
+          "evidence": [
+            {
+              "first_content_ms": 242,
+              "phase": "inference_observation"
+            }
+          ],
+          "generation_ms": 750,
+          "issue": {
+            "category": "invalid_structured_output",
+            "detail": "Expected a bounded replacement on the indicated line.",
+            "origin": "model_output",
+            "secondary": null
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 175,
+          "provider_output": 33,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 946601984
+          },
+          "result_hash": null,
+          "termination": "stop",
+          "verification_ms": null
+        },
+        {
+          "accepted_edits": 1,
+          "anchor_dependent": false,
+          "estimated_input": 606,
+          "evidence": [
+            {
+              "first_content_ms": 265,
+              "phase": "inference_observation"
+            },
+            {
+              "after_sha256": "0a409be2ec8a9ef3918ca57a1f8535b0f4bdb8e593f2b40f4888b05870b44cba",
+              "before_sha256": "4d52bfe53c1e803e8709b91b4b9fec243fd856e1781f5ffbfc0b3fb8347e9b7f",
+              "checkpoint": 3,
+              "diff_sha256": "e46ddc9d749162719c6c3b55d15b56b81eddb7dd65cbdd3383781107fad563e6",
+              "observed_sha256": "0a409be2ec8a9ef3918ca57a1f8535b0f4bdb8e593f2b40f4888b05870b44cba",
+              "phase": "file_approval",
+              "proposal_digest": "eae7068c9cf4d266265a8cf817ed1113a04480315c870236c7d3aab104d6a2f0"
+            },
+            {
+              "approval_binding": "8c87d4018834af10a6a3dbb1454c991fa207712c1ecc7b1d61968d28276ab496",
+              "bound_inputs": "e7c39805a55111bfec98262c5d3d70cdd48eeca75cbe034ef88096cc895cedc4",
+              "cleanup": "verified",
+              "command": {
+                "args": [
+                  "--check",
+                  "subject.mjs"
+                ],
+                "executable": "node",
+                "working_directory": "."
+              },
+              "diagnostics": [],
+              "discovered_tests": null,
+              "duration_ms": 3309,
+              "execution": "dc981096-72ba-4510-a8c4-c3d4071fca14",
+              "exit_code": 0,
+              "expected_tests": null,
+              "journal": "a0befc5e-29af-482d-8f97-64dfc99a4ac6",
+              "limits": {
+                "cpus": 1,
+                "disk_mib": 1024,
+                "memory_mib": 1024,
+                "output_kib": 64,
+                "timeout_seconds": 45
+              },
+              "observed_tests": null,
+              "output_sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+              "phase": "static",
+              "profile": "node",
+              "snapshot": "82a01013-c072-40c7-8588-b170213577a8",
+              "state": "completed",
+              "truncated": false,
+              "verified": true
+            },
+            {
+              "approval_binding": "230535faa0666cc206303c50f1d02e93e4b6a2aec0196f7892ca07ed10756a76",
+              "bound_inputs": "e3971fc93700386a641b4902c92117aaee119e3c6af8a8d85ac43b86e102864f",
+              "cleanup": "verified",
+              "command": {
+                "args": [
+                  "--test",
+                  "--test-reporter=tap",
+                  "evaluate.mjs"
+                ],
+                "executable": "node",
+                "working_directory": "."
+              },
+              "diagnostics": [],
+              "discovered_tests": 3,
+              "duration_ms": 4145,
+              "execution": "a46c8246-bbdd-44a0-8f6d-10b3ddf9863d",
+              "exit_code": 1,
+              "expected_tests": 3,
+              "journal": "8757d94e-a92a-4c8a-963d-ffd7797fc5e3",
+              "limits": {
+                "cpus": 1,
+                "disk_mib": 1024,
+                "memory_mib": 1024,
+                "output_kib": 64,
+                "timeout_seconds": 45
+              },
+              "observed_tests": null,
+              "output_sha256": "5a0c98f51a6c07b000833e09fdc6bf0d6942fb5d0fee0b9865410efed09dbd2a",
+              "phase": "runtime",
+              "profile": "node",
+              "snapshot": "4ede4914-fc39-41cb-a4e1-4dac862acfa8",
+              "state": "failed",
+              "truncated": false,
+              "verified": false
+            }
+          ],
+          "generation_ms": 561,
+          "issue": {
+            "category": "incorrect_semantic_fix",
+            "detail": "The independent offline tests did not satisfy the acceptance criteria.",
+            "origin": "independent_assertion",
+            "secondary": "runtime_failure"
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 182,
+          "provider_output": 22,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 929824768
+          },
+          "result_hash": "0a409be2ec8a9ef3918ca57a1f8535b0f4bdb8e593f2b40f4888b05870b44cba",
+          "termination": "stop",
+          "verification_ms": 8456
+        }
+      ],
+      "category": "surgical",
+      "fixture_hash": "dd23ca017680e24de7920a1d4eb9d4728a0ecbc823ad1fb71d65896fef9997f5",
+      "state": "failed",
+      "task": "S02",
+      "variant": "hash_bound",
+      "wall_ms": 9769
+    },
+    {
+      "attempts": [
+        {
+          "accepted_edits": 1,
+          "anchor_dependent": true,
+          "estimated_input": 588,
+          "evidence": [
+            {
+              "first_content_ms": 239,
+              "phase": "inference_observation"
+            },
+            {
+              "after_sha256": "7246b3f8eba6811519d85dcfcc2820c318762353c5f5ec57344cb347e563340f",
+              "before_sha256": "4ad0f9fd56bb08c318f5782922c01f1a711a1449c293ce90ac0cdac83171d4b4",
+              "checkpoint": 3,
+              "diff_sha256": "dd55f66c5b6055fc85a267413f0ef6f2f8cb2494a20a09ff0462afd382d3df0c",
+              "observed_sha256": "7246b3f8eba6811519d85dcfcc2820c318762353c5f5ec57344cb347e563340f",
+              "phase": "file_approval",
+              "proposal_digest": "5b8ad912b5e3ea0514cb700f89ac3b06ab2f7a59a1cb36709e223ec2307a561a"
+            },
+            {
+              "approval_binding": "a9d263aceaab825f838112aada7d4c467b7ed51de211566d757ff52469e52a5d",
+              "bound_inputs": "4ca8d94df05469d865231a227d6029128cde3b7ab0654e3c2f830e6849dbf5e5",
+              "cleanup": "verified",
+              "command": {
+                "args": [
+                  "-I",
+                  "-m",
+                  "ast",
+                  "subject.py"
+                ],
+                "executable": "python3",
+                "working_directory": "."
+              },
+              "diagnostics": [],
+              "discovered_tests": null,
+              "duration_ms": 2540,
+              "execution": "77e893c6-6004-424c-9f8e-5140e2b8b8ad",
+              "exit_code": 0,
+              "expected_tests": null,
+              "journal": "eacf192b-dd50-473c-89b6-d6d3393fbcfc",
+              "limits": {
+                "cpus": 1,
+                "disk_mib": 1024,
+                "memory_mib": 1024,
+                "output_kib": 64,
+                "timeout_seconds": 45
+              },
+              "observed_tests": null,
+              "output_sha256": "7d4e8d552642e415fdde9f73bce2c23f5e86bb8a0e5511e647abfdc02d10374a",
+              "phase": "static",
+              "profile": "python",
+              "snapshot": "25e868d3-a43f-41b3-a3a6-7f697422b65d",
+              "state": "completed",
+              "truncated": false,
+              "verified": true
+            },
+            {
+              "approval_binding": "8ec044944d4c1945bf2030b30024d182b913e51ad54b782171ffa1904d7995ea",
+              "bound_inputs": "f68c520ecd00074e55bb5a92714f7b25e0e5b9e3c540ad0252a269db30475fc6",
+              "cleanup": "verified",
+              "command": {
+                "args": [
+                  "-m",
+                  "unittest"
+                ],
+                "executable": "python3",
+                "working_directory": "."
+              },
+              "diagnostics": [],
+              "discovered_tests": 2,
+              "duration_ms": 2622,
+              "execution": "faf731d3-9313-41ec-849e-b3809ba4db5d",
+              "exit_code": 0,
+              "expected_tests": 2,
+              "journal": "0b7c323c-a46b-457f-a1e2-2b15520e3bdb",
+              "limits": {
+                "cpus": 1,
+                "disk_mib": 1024,
+                "memory_mib": 1024,
+                "output_kib": 64,
+                "timeout_seconds": 45
+              },
+              "observed_tests": 2,
+              "output_sha256": "59b4eb1a15fd7afa85b717295720b12cbe3d2767abca4aa37489bd7dd59a8791",
+              "phase": "runtime",
+              "profile": "python",
+              "snapshot": "fa6215ce-8a2d-4dc9-8bd3-f1638bbda432",
+              "state": "completed",
+              "truncated": false,
+              "verified": true
+            }
+          ],
+          "generation_ms": 811,
+          "issue": null,
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 162,
+          "provider_output": 36,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 946601984
+          },
+          "result_hash": "7246b3f8eba6811519d85dcfcc2820c318762353c5f5ec57344cb347e563340f",
+          "termination": "stop",
+          "verification_ms": 5823
+        }
+      ],
+      "category": "surgical",
+      "fixture_hash": "b5613dc81926963b1a0564a7b1ce600c6963bba9cf94cd6cf87526c9d43f2a83",
+      "state": "verified",
+      "task": "S03",
+      "variant": "anchored",
+      "wall_ms": 6634
+    },
+    {
+      "attempts": [
+        {
+          "accepted_edits": 0,
+          "anchor_dependent": false,
+          "estimated_input": 568,
+          "evidence": [
+            {
+              "first_content_ms": 258,
+              "phase": "inference_observation"
+            }
+          ],
+          "generation_ms": 623,
+          "issue": {
+            "category": "invalid_structured_output",
+            "detail": "Expected a bounded replacement on the indicated line.",
+            "origin": "model_output",
+            "secondary": null
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 164,
+          "provider_output": 26,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 946601984
+          },
+          "result_hash": null,
+          "termination": "stop",
+          "verification_ms": null
+        },
+        {
+          "accepted_edits": 1,
+          "anchor_dependent": false,
+          "estimated_input": 597,
+          "evidence": [
+            {
+              "first_content_ms": 263,
+              "phase": "inference_observation"
+            },
+            {
+              "after_sha256": "7246b3f8eba6811519d85dcfcc2820c318762353c5f5ec57344cb347e563340f",
+              "before_sha256": "4ad0f9fd56bb08c318f5782922c01f1a711a1449c293ce90ac0cdac83171d4b4",
+              "checkpoint": 3,
+              "diff_sha256": "dd55f66c5b6055fc85a267413f0ef6f2f8cb2494a20a09ff0462afd382d3df0c",
+              "observed_sha256": "7246b3f8eba6811519d85dcfcc2820c318762353c5f5ec57344cb347e563340f",
+              "phase": "file_approval",
+              "proposal_digest": "5b8ad912b5e3ea0514cb700f89ac3b06ab2f7a59a1cb36709e223ec2307a561a"
+            },
+            {
+              "approval_binding": "f497dcd0e29a5ca5104674710501581b4d8c05c5a0ad883c98b864e4addbe842",
+              "bound_inputs": "4ca8d94df05469d865231a227d6029128cde3b7ab0654e3c2f830e6849dbf5e5",
+              "cleanup": "verified",
+              "command": {
+                "args": [
+                  "-I",
+                  "-m",
+                  "ast",
+                  "subject.py"
+                ],
+                "executable": "python3",
+                "working_directory": "."
+              },
+              "diagnostics": [],
+              "discovered_tests": null,
+              "duration_ms": 4943,
+              "execution": "177cc640-9e80-4ac9-a343-b6a4963dceb2",
+              "exit_code": 0,
+              "expected_tests": null,
+              "journal": "c021035e-479d-42b5-a09d-bef5c89d1782",
+              "limits": {
+                "cpus": 1,
+                "disk_mib": 1024,
+                "memory_mib": 1024,
+                "output_kib": 64,
+                "timeout_seconds": 45
+              },
+              "observed_tests": null,
+              "output_sha256": "7d4e8d552642e415fdde9f73bce2c23f5e86bb8a0e5511e647abfdc02d10374a",
+              "phase": "static",
+              "profile": "python",
+              "snapshot": "efedb11e-4657-4aac-ab87-d5999fc6fcd5",
+              "state": "completed",
+              "truncated": false,
+              "verified": true
+            },
+            {
+              "approval_binding": "7ab3d2f54f1f0accbad86ca017fca21c71d2f94567c6b88efd47a66b85c93312",
+              "bound_inputs": "f68c520ecd00074e55bb5a92714f7b25e0e5b9e3c540ad0252a269db30475fc6",
+              "cleanup": "verified",
+              "command": {
+                "args": [
+                  "-m",
+                  "unittest"
+                ],
+                "executable": "python3",
+                "working_directory": "."
+              },
+              "diagnostics": [],
+              "discovered_tests": 2,
+              "duration_ms": 4893,
+              "execution": "3b17fffc-edba-4a0b-9987-58d54dd885a9",
+              "exit_code": 0,
+              "expected_tests": 2,
+              "journal": "9128996b-2d8a-4e60-8ed0-b6d4fb97a51e",
+              "limits": {
+                "cpus": 1,
+                "disk_mib": 1024,
+                "memory_mib": 1024,
+                "output_kib": 64,
+                "timeout_seconds": 45
+              },
+              "observed_tests": 2,
+              "output_sha256": "59b4eb1a15fd7afa85b717295720b12cbe3d2767abca4aa37489bd7dd59a8791",
+              "phase": "runtime",
+              "profile": "python",
+              "snapshot": "91216189-5809-4159-b102-6041beae9a19",
+              "state": "completed",
+              "truncated": false,
+              "verified": true
+            }
+          ],
+          "generation_ms": 502,
+          "issue": null,
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 171,
+          "provider_output": 19,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 929824768
+          },
+          "result_hash": "7246b3f8eba6811519d85dcfcc2820c318762353c5f5ec57344cb347e563340f",
+          "termination": "stop",
+          "verification_ms": 10495
+        }
+      ],
+      "category": "surgical",
+      "fixture_hash": "b5613dc81926963b1a0564a7b1ce600c6963bba9cf94cd6cf87526c9d43f2a83",
+      "state": "verified",
+      "task": "S03",
+      "variant": "hash_bound",
+      "wall_ms": 11622
+    },
+    {
+      "attempts": [
+        {
+          "accepted_edits": 0,
+          "anchor_dependent": true,
+          "estimated_input": 588,
+          "evidence": [
+            {
+              "first_content_ms": 265,
+              "phase": "inference_observation"
+            }
+          ],
+          "generation_ms": 770,
+          "issue": {
+            "category": "invalid_structured_output",
+            "detail": "Expected a bounded replacement on the indicated line.",
+            "origin": "model_output",
+            "secondary": null
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 167,
+          "provider_output": 33,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 946601984
+          },
+          "result_hash": null,
+          "termination": "stop",
+          "verification_ms": null
+        },
+        {
+          "accepted_edits": 0,
+          "anchor_dependent": true,
+          "estimated_input": 617,
+          "evidence": [
+            {
+              "first_content_ms": 262,
+              "phase": "inference_observation"
+            }
+          ],
+          "generation_ms": 680,
+          "issue": {
+            "category": "invalid_structured_output",
+            "detail": "Expected a bounded replacement on the indicated line.",
+            "origin": "model_output",
+            "secondary": null
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 174,
+          "provider_output": 29,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 929824768
+          },
+          "result_hash": null,
+          "termination": "stop",
+          "verification_ms": null
+        }
+      ],
+      "category": "surgical",
+      "fixture_hash": "eb852208c8af650cf24828ff2125bb5222f03e960149384421aaf1aa16869c9f",
+      "state": "failed",
+      "task": "S04",
+      "variant": "anchored",
+      "wall_ms": 1451
+    },
+    {
+      "attempts": [
+        {
+          "accepted_edits": 1,
+          "anchor_dependent": false,
+          "estimated_input": 569,
+          "evidence": [
+            {
+              "first_content_ms": 245,
+              "phase": "inference_observation"
+            },
+            {
+              "after_sha256": "f46e83ac06a37084414be82733d6388f05f9694a88888b6b2b79909c0935281e",
+              "before_sha256": "9a9be5a783715d06d99074010c025b547c18ffb77650f64db020784afa59f82c",
+              "checkpoint": 3,
+              "diff_sha256": "91c47e33c4b6374b13255b30f77a47d8712a116a1e530c950d319b90a1d0c8bf",
+              "observed_sha256": "f46e83ac06a37084414be82733d6388f05f9694a88888b6b2b79909c0935281e",
+              "phase": "file_approval",
+              "proposal_digest": "c0ea3cc4b8f46377d213943ff3b8485d86d22fc1f6fd84313640c72e6d6cd394"
+            },
+            {
+              "approval_binding": "7997075d9bf5b64ccbc64cd2cd32e01c23e51efc779cae0875cb53bb3b0a16ba",
+              "bound_inputs": "508ed14830bce014bd7573ef71b915a2ca596f364a0a4b4f5c9959a2b960da7d",
+              "cleanup": "verified",
+              "command": {
+                "args": [
+                  "--check",
+                  "subject.mjs"
+                ],
+                "executable": "node",
+                "working_directory": "."
+              },
+              "diagnostics": [],
+              "discovered_tests": null,
+              "duration_ms": 3059,
+              "execution": "5d7c6906-22ba-4e53-b4ce-04865beccbf3",
+              "exit_code": 0,
+              "expected_tests": null,
+              "journal": "10b530c7-c901-460e-8cbf-ddc1a7f5df93",
+              "limits": {
+                "cpus": 1,
+                "disk_mib": 1024,
+                "memory_mib": 1024,
+                "output_kib": 64,
+                "timeout_seconds": 45
+              },
+              "observed_tests": null,
+              "output_sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+              "phase": "static",
+              "profile": "node",
+              "snapshot": "533dbe77-e490-4ea5-8f15-082f6631731f",
+              "state": "completed",
+              "truncated": false,
+              "verified": true
+            },
+            {
+              "approval_binding": "2544238464c59588333c3e50b1ffd6f2c7ea667580bede2ef7dbde88615b99bd",
+              "bound_inputs": "d07304f7c955dc93a3c8b7c1d58cbd1f461f13457816bfa103b18b171eceff4b",
+              "cleanup": "verified",
+              "command": {
+                "args": [
+                  "--test",
+                  "--test-reporter=tap",
+                  "evaluate.mjs"
+                ],
+                "executable": "node",
+                "working_directory": "."
+              },
+              "diagnostics": [],
+              "discovered_tests": 3,
+              "duration_ms": 3010,
+              "execution": "21e6d644-b6d7-4d35-969e-1791a16db219",
+              "exit_code": 0,
+              "expected_tests": 3,
+              "journal": "60860bd0-2ef8-45af-b1f6-a95ead82fc00",
+              "limits": {
+                "cpus": 1,
+                "disk_mib": 1024,
+                "memory_mib": 1024,
+                "output_kib": 64,
+                "timeout_seconds": 45
+              },
+              "observed_tests": 3,
+              "output_sha256": "b718223a4f8ad75aba0883d41c2a76b851bbb53adb8e166381fbde4347575b8c",
+              "phase": "runtime",
+              "profile": "node",
+              "snapshot": "f5e6f96a-57aa-4335-b618-72286b8aa359",
+              "state": "completed",
+              "truncated": false,
+              "verified": true
+            }
+          ],
+          "generation_ms": 356,
+          "issue": null,
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 169,
+          "provider_output": 11,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 946601984
+          },
+          "result_hash": "f46e83ac06a37084414be82733d6388f05f9694a88888b6b2b79909c0935281e",
+          "termination": "stop",
+          "verification_ms": 7064
+        }
+      ],
+      "category": "surgical",
+      "fixture_hash": "eb852208c8af650cf24828ff2125bb5222f03e960149384421aaf1aa16869c9f",
+      "state": "verified",
+      "task": "S04",
+      "variant": "hash_bound",
+      "wall_ms": 7420
+    },
+    {
+      "attempts": [
+        {
+          "accepted_edits": 0,
+          "anchor_dependent": true,
+          "estimated_input": 600,
+          "evidence": [
+            {
+              "first_content_ms": 240,
+              "phase": "inference_observation"
+            }
+          ],
+          "generation_ms": 1382,
+          "issue": {
+            "category": "invalid_structured_output",
+            "detail": "Expected a bounded replacement on the indicated line.",
+            "origin": "model_output",
+            "secondary": null
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 163,
+          "provider_output": 68,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 946601984
+          },
+          "result_hash": null,
+          "termination": "stop",
+          "verification_ms": null
+        },
+        {
+          "accepted_edits": 0,
+          "anchor_dependent": true,
+          "estimated_input": 629,
+          "evidence": [
+            {
+              "first_content_ms": 243,
+              "phase": "inference_observation"
+            }
+          ],
+          "generation_ms": 812,
+          "issue": {
+            "category": "invalid_structured_output",
+            "detail": "Expected a bounded replacement on the indicated line.",
+            "origin": "model_output",
+            "secondary": null
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 170,
+          "provider_output": 36,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 929824768
+          },
+          "result_hash": null,
+          "termination": "stop",
+          "verification_ms": null
+        }
+      ],
+      "category": "surgical",
+      "fixture_hash": "ccb6ad259433a8da835dae7bc11930d7bf54f4bef951779e05754e691904582a",
+      "state": "failed",
+      "task": "S05",
+      "variant": "anchored",
+      "wall_ms": 2196
+    },
+    {
+      "attempts": [
+        {
+          "accepted_edits": 1,
+          "anchor_dependent": false,
+          "estimated_input": 581,
+          "evidence": [
+            {
+              "first_content_ms": 243,
+              "phase": "inference_observation"
+            },
+            {
+              "after_sha256": "58133febe0de4d6083bfac972ed0c667aedf04ef74888449769c88e0b9f10aa5",
+              "before_sha256": "0afb2a0f2dc1571d7e6960f02ceba281bb21b488512868e015577d9cdd5875a5",
+              "checkpoint": 3,
+              "diff_sha256": "1c21d8ff2ca90466ec1a6ed7909e44da26679af4416562a24a71b792784707c1",
+              "observed_sha256": "58133febe0de4d6083bfac972ed0c667aedf04ef74888449769c88e0b9f10aa5",
+              "phase": "file_approval",
+              "proposal_digest": "6308363ad2236180c2d1b113a59ec0db26b67e91976430ff61560111c3e2038f"
+            },
+            {
+              "approval_binding": "a96ec66444627e0e22b21a4836f8d0e6fab4f7247ddde6e60b969c6effd688df",
+              "bound_inputs": "8f8990700d23c51d6f11d7330e26d9c913bac9cfdc3ec3b6f81b16eb03c39c31",
+              "cleanup": "verified",
+              "command": {
+                "args": [
+                  "-I",
+                  "-m",
+                  "ast",
+                  "subject.py"
+                ],
+                "executable": "python3",
+                "working_directory": "."
+              },
+              "diagnostics": [],
+              "discovered_tests": null,
+              "duration_ms": 2613,
+              "execution": "51c81099-c517-4fc7-b196-ba7c0c718619",
+              "exit_code": 1,
+              "expected_tests": null,
+              "journal": "e4862de7-b75d-4d22-b3c8-0ad358155764",
+              "limits": {
+                "cpus": 1,
+                "disk_mib": 1024,
+                "memory_mib": 1024,
+                "output_kib": 64,
+                "timeout_seconds": 45
+              },
+              "observed_tests": null,
+              "output_sha256": "76e08b410cdedf560a069a5c2e58ef24e591cf9ee3cae776255903b0e7ed3eee",
+              "phase": "static",
+              "profile": "python",
+              "snapshot": "779a9baf-ef9a-42d1-8699-299dc3c0c666",
+              "state": "failed",
+              "truncated": false,
+              "verified": false
+            },
+            {
+              "approval_binding": "07c64015da733ffdaafbc903de049067f31142e70fabb34faad8d919afc8de67",
+              "bound_inputs": "4ce949caa17a67170fecb93f0320b6208c0501eff2324de2d1bbe78de4c25ef4",
+              "cleanup": "verified",
+              "command": {
+                "args": [
+                  "-m",
+                  "unittest"
+                ],
+                "executable": "python3",
+                "working_directory": "."
+              },
+              "diagnostics": [],
+              "discovered_tests": 1,
+              "duration_ms": 2610,
+              "execution": "72dbe7a2-7816-4250-a42a-4e9e032a57db",
+              "exit_code": 1,
+              "expected_tests": 3,
+              "journal": "1e270456-4f5f-4408-aa53-40f491032be6",
+              "limits": {
+                "cpus": 1,
+                "disk_mib": 1024,
+                "memory_mib": 1024,
+                "output_kib": 64,
+                "timeout_seconds": 45
+              },
+              "observed_tests": null,
+              "output_sha256": "17fb87bfdffc6becd912b8577cf31af7b9f554d46d721dd5f38720ab4c17c3d3",
+              "phase": "runtime",
+              "profile": "python",
+              "snapshot": "54360d62-1842-4c6e-a536-6b4c85fd0e5a",
+              "state": "failed",
+              "truncated": false,
+              "verified": false
+            }
+          ],
+          "generation_ms": 516,
+          "issue": {
+            "category": "compiler_failure",
+            "detail": "Mandatory static check did not pass.",
+            "origin": "compiler",
+            "secondary": "runtime_failure"
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 165,
+          "provider_output": 20,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 946601984
+          },
+          "result_hash": "58133febe0de4d6083bfac972ed0c667aedf04ef74888449769c88e0b9f10aa5",
+          "termination": "stop",
+          "verification_ms": 5878
+        },
+        {
+          "accepted_edits": 0,
+          "anchor_dependent": false,
+          "estimated_input": 601,
+          "evidence": [
+            {
+              "first_content_ms": 260,
+              "phase": "inference_observation"
+            }
+          ],
+          "generation_ms": 698,
+          "issue": {
+            "category": "invalid_structured_output",
+            "detail": "Expected a bounded replacement on the indicated line.",
+            "origin": "model_output",
+            "secondary": null
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 171,
+          "provider_output": 30,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 929824768
+          },
+          "result_hash": null,
+          "termination": "stop",
+          "verification_ms": null
+        }
+      ],
+      "category": "surgical",
+      "fixture_hash": "ccb6ad259433a8da835dae7bc11930d7bf54f4bef951779e05754e691904582a",
+      "state": "failed",
+      "task": "S05",
+      "variant": "hash_bound",
+      "wall_ms": 7094
+    },
+    {
+      "attempts": [
+        {
+          "accepted_edits": 0,
+          "anchor_dependent": true,
+          "estimated_input": 625,
+          "evidence": [
+            {
+              "first_content_ms": 243,
+              "phase": "inference_observation"
+            }
+          ],
+          "generation_ms": 3391,
+          "issue": {
+            "category": "anchor_mismatch",
+            "detail": "Precision anchor missing or empty.",
+            "origin": "edit_validation",
+            "secondary": null
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 179,
+          "provider_output": 177,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 946601984
+          },
+          "result_hash": null,
+          "termination": "stop",
+          "verification_ms": null
+        },
+        {
+          "accepted_edits": 0,
+          "anchor_dependent": true,
+          "estimated_input": 644,
+          "evidence": [
+            {
+              "first_content_ms": 245,
+              "phase": "inference_observation"
+            }
+          ],
+          "generation_ms": 1175,
+          "issue": {
+            "category": "invalid_structured_output",
+            "detail": "Expected a bounded replacement on the indicated line.",
+            "origin": "model_output",
+            "secondary": null
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 183,
+          "provider_output": 56,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 929824768
+          },
+          "result_hash": null,
+          "termination": "stop",
+          "verification_ms": null
+        }
+      ],
+      "category": "surgical",
+      "fixture_hash": "e7fd3b6945060b6d7392db12d658fed19cc3bd1e4622d36a41253fd701aa38bb",
+      "state": "failed",
+      "task": "S06",
+      "variant": "anchored",
+      "wall_ms": 4566
+    },
+    {
+      "attempts": [
+        {
+          "accepted_edits": 0,
+          "anchor_dependent": false,
+          "estimated_input": 605,
+          "evidence": [
+            {
+              "first_content_ms": 276,
+              "phase": "inference_observation"
+            }
+          ],
+          "generation_ms": 515,
+          "issue": {
+            "category": "invalid_structured_output",
+            "detail": "Expected a bounded replacement on the indicated line.",
+            "origin": "model_output",
+            "secondary": null
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 181,
+          "provider_output": 19,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 938213376
+          },
+          "result_hash": null,
+          "termination": "stop",
+          "verification_ms": null
+        },
+        {
+          "accepted_edits": 0,
+          "anchor_dependent": false,
+          "estimated_input": 634,
+          "evidence": [
+            {
+              "first_content_ms": 249,
+              "phase": "inference_observation"
+            }
+          ],
+          "generation_ms": 691,
+          "issue": {
+            "category": "invalid_structured_output",
+            "detail": "Expected a bounded replacement on the indicated line.",
+            "origin": "model_output",
+            "secondary": null
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 188,
+          "provider_output": 29,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 929824768
+          },
+          "result_hash": null,
+          "termination": "stop",
+          "verification_ms": null
+        }
+      ],
+      "category": "surgical",
+      "fixture_hash": "e7fd3b6945060b6d7392db12d658fed19cc3bd1e4622d36a41253fd701aa38bb",
+      "state": "failed",
+      "task": "S06",
+      "variant": "hash_bound",
+      "wall_ms": 1208
+    },
+    {
+      "attempts": [
+        {
+          "accepted_edits": 0,
+          "anchor_dependent": true,
+          "estimated_input": 616,
+          "evidence": [
+            {
+              "first_content_ms": 272,
+              "phase": "inference_observation"
+            }
+          ],
+          "generation_ms": 1156,
+          "issue": {
+            "category": "invalid_structured_output",
+            "detail": "Expected a bounded replacement on the indicated line.",
+            "origin": "model_output",
+            "secondary": null
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 172,
+          "provider_output": 54,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 938213376
+          },
+          "result_hash": null,
+          "termination": "stop",
+          "verification_ms": null
+        },
+        {
+          "accepted_edits": 0,
+          "anchor_dependent": true,
+          "estimated_input": 645,
+          "evidence": [
+            {
+              "first_content_ms": 262,
+              "phase": "inference_observation"
+            }
+          ],
+          "generation_ms": 878,
+          "issue": {
+            "category": "invalid_structured_output",
+            "detail": "Expected a bounded replacement on the indicated line.",
+            "origin": "model_output",
+            "secondary": null
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 179,
+          "provider_output": 40,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 929824768
+          },
+          "result_hash": null,
+          "termination": "stop",
+          "verification_ms": null
+        }
+      ],
+      "category": "surgical",
+      "fixture_hash": "27956ee1d6aa272a462e7874a1f0bbefb97b9dc8be9df218e85738310c0587cd",
+      "state": "failed",
+      "task": "S07",
+      "variant": "anchored",
+      "wall_ms": 2036
+    },
+    {
+      "attempts": [
+        {
+          "accepted_edits": 0,
+          "anchor_dependent": false,
+          "estimated_input": 596,
+          "evidence": [
+            {
+              "first_content_ms": 246,
+              "phase": "inference_observation"
+            }
+          ],
+          "generation_ms": 868,
+          "issue": {
+            "category": "invalid_structured_output",
+            "detail": "Expected a bounded replacement on the indicated line.",
+            "origin": "model_output",
+            "secondary": null
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 174,
+          "provider_output": 39,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 938213376
+          },
+          "result_hash": null,
+          "termination": "stop",
+          "verification_ms": null
+        },
+        {
+          "accepted_edits": 0,
+          "anchor_dependent": false,
+          "estimated_input": 625,
+          "evidence": [
+            {
+              "first_content_ms": 250,
+              "phase": "inference_observation"
+            }
+          ],
+          "generation_ms": 976,
+          "issue": {
+            "category": "invalid_structured_output",
+            "detail": "Expected a bounded replacement on the indicated line.",
+            "origin": "model_output",
+            "secondary": null
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 181,
+          "provider_output": 45,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 929824768
+          },
+          "result_hash": null,
+          "termination": "stop",
+          "verification_ms": null
+        }
+      ],
+      "category": "surgical",
+      "fixture_hash": "27956ee1d6aa272a462e7874a1f0bbefb97b9dc8be9df218e85738310c0587cd",
+      "state": "failed",
+      "task": "S07",
+      "variant": "hash_bound",
+      "wall_ms": 1845
+    },
+    {
+      "attempts": [
+        {
+          "accepted_edits": 0,
+          "anchor_dependent": true,
+          "estimated_input": 579,
+          "evidence": [
+            {
+              "first_content_ms": 247,
+              "phase": "inference_observation"
+            }
+          ],
+          "generation_ms": 974,
+          "issue": {
+            "category": "invalid_structured_output",
+            "detail": "Expected a bounded replacement on the indicated line.",
+            "origin": "model_output",
+            "secondary": null
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 156,
+          "provider_output": 45,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 929824768
+          },
+          "result_hash": null,
+          "termination": "stop",
+          "verification_ms": null
+        },
+        {
+          "accepted_edits": 0,
+          "anchor_dependent": true,
+          "estimated_input": 608,
+          "evidence": [
+            {
+              "first_content_ms": 240,
+              "phase": "inference_observation"
+            }
+          ],
+          "generation_ms": 677,
+          "issue": {
+            "category": "invalid_structured_output",
+            "detail": "Expected a bounded replacement on the indicated line.",
+            "origin": "model_output",
+            "secondary": null
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 163,
+          "provider_output": 29,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 929824768
+          },
+          "result_hash": null,
+          "termination": "stop",
+          "verification_ms": null
+        }
+      ],
+      "category": "surgical",
+      "fixture_hash": "504e19bfd61174c94b872cd738b61578ace929ef3e163290eb7ce5879ea480d1",
+      "state": "failed",
+      "task": "S08",
+      "variant": "anchored",
+      "wall_ms": 1652
+    },
+    {
+      "attempts": [
+        {
+          "accepted_edits": 0,
+          "anchor_dependent": false,
+          "estimated_input": 559,
+          "evidence": [
+            {
+              "first_content_ms": 262,
+              "phase": "inference_observation"
+            }
+          ],
+          "generation_ms": 679,
+          "issue": {
+            "category": "invalid_structured_output",
+            "detail": "Expected a bounded replacement on the indicated line.",
+            "origin": "model_output",
+            "secondary": null
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 158,
+          "provider_output": 29,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 929824768
+          },
+          "result_hash": null,
+          "termination": "stop",
+          "verification_ms": null
+        },
+        {
+          "accepted_edits": 0,
+          "anchor_dependent": false,
+          "estimated_input": 588,
+          "evidence": [
+            {
+              "first_content_ms": 257,
+              "phase": "inference_observation"
+            }
+          ],
+          "generation_ms": 788,
+          "issue": {
+            "category": "invalid_structured_output",
+            "detail": "Expected a bounded replacement on the indicated line.",
+            "origin": "model_output",
+            "secondary": null
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 165,
+          "provider_output": 35,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 929824768
+          },
+          "result_hash": null,
+          "termination": "stop",
+          "verification_ms": null
+        }
+      ],
+      "category": "surgical",
+      "fixture_hash": "504e19bfd61174c94b872cd738b61578ace929ef3e163290eb7ce5879ea480d1",
+      "state": "failed",
+      "task": "S08",
+      "variant": "hash_bound",
+      "wall_ms": 1469
+    }
+  ],
+  "configuration": {
+    "context": 8192,
+    "development_audit_sha256": "91a8af2bddc2d172ee6b03768393d261cf074918f5645dca39981ac0cc322f22",
+    "hardware": "aarch64",
+    "held_out_freeze": null,
+    "model": "continuum-genesis-061",
+    "model_revision": "qwen/qwen3.5-9b@4bit",
+    "partition": "development",
+    "planned_order": "C01,C02,C03,C04,C05,C06,S01,S02,S03,S04,S05,S06,S07,S08",
+    "planned_variants": "hash_bound,anchored",
+    "provider": "LM Studio",
+    "qualification_sha256": null,
+    "runner_revision": "bf9d29b1e2577f0b3b2f1dd0926f25c9e217fc35af5232e98a8a41dbe5ce28da",
+    "runtime": "Alpine 3.24.4 ARM64",
+    "sampling": "LM Studio defaults, reasoning_effort none, JSON schema constrained",
+    "suite": "genesis-v1",
+    "suite_hash": "9a0a04dab581dd11d201e2d7c5ca53693ba3842fca39f7e4441a9463b879d530",
+    "weights_sha256": "55d5f4090cfd4e1956669a25f8497feadc0370b523fd41996b035c1fecca478e"
+  },
+  "id": "qwen-ab-final",
+  "metrics": [
+    {
+      "anchor_attempts": 25,
+      "anchor_failures": 1,
+      "estimated_input": 18857,
+      "evaluated_fixes": 5,
+      "evaluated_tasks": 14,
+      "final_success": 3,
+      "first_success": 3,
+      "input_samples": 25,
+      "model_requests": 25,
+      "output_samples": 25,
+      "reported_input": 5696,
+      "reported_output": 1049,
+      "semantic_failures": 2,
+      "tasks_with_anchor_failures": 1,
+      "variant": "anchored",
+      "wall_ms": 64665
+    },
+    {
+      "anchor_attempts": 0,
+      "anchor_failures": 0,
+      "estimated_input": 19080,
+      "evaluated_fixes": 11,
+      "evaluated_tasks": 14,
+      "final_success": 6,
+      "first_success": 2,
+      "input_samples": 26,
+      "model_requests": 26,
+      "output_samples": 26,
+      "reported_input": 5976,
+      "reported_output": 628,
+      "semantic_failures": 2,
+      "tasks_with_anchor_failures": 0,
+      "variant": "hash_bound",
+      "wall_ms": 113979
+    }
+  ],
+  "paused": false,
+  "suite": "genesis-v1"
+}

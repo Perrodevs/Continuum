@@ -1,0 +1,425 @@
+{
+  "cells": [
+    {
+      "attempts": [
+        {
+          "accepted_edits": 1,
+          "anchor_dependent": false,
+          "estimated_input": 916,
+          "evidence": [
+            {
+              "execution": "ce224fe4-df22-4c42-b3f2-735d8d68c8ea",
+              "fixture_sha256": "1a22edc64622bf67de6f26ec91a043c9d36e04cb09ec7f5a8d91e0f6986a988a",
+              "phase": "audited_diagnostic"
+            },
+            {
+              "first_content_ms": 240,
+              "phase": "inference_observation"
+            },
+            {
+              "after_sha256": "14562adb866d31551d02b4085e9d1089055dd4c5a7cb164e3ce77577fc6e8e57",
+              "before_sha256": "31d9ec52f12c48a9f56d54c30a067dc0fc4a0ab5bdf5d8ea234fe8b61ade880b",
+              "checkpoint": 3,
+              "diff_sha256": "a87c4b3e83c925301cdabbe1b0012ad329d7752f8aba8177d7fe988373d91db5",
+              "observed_sha256": "14562adb866d31551d02b4085e9d1089055dd4c5a7cb164e3ce77577fc6e8e57",
+              "phase": "file_approval",
+              "proposal_digest": "19d807f074275339ab314958d734dd756ae7d865190f20dc8b52219c90bfa0ec"
+            },
+            {
+              "approval_binding": "2addaec4d52db8989717345cf61fd429faad4cf6956bfd662e240c8d7ea6b21c",
+              "bound_inputs": "f30f206c0b24bf79c8fcdc76c7a898e2f45c50f7948c9233e3fb4933b9b8abe7",
+              "cleanup": "verified",
+              "command": {
+                "args": [
+                  "--noEmit",
+                  "--strict",
+                  "--target",
+                  "es2022",
+                  "--module",
+                  "nodenext",
+                  "--allowImportingTsExtensions",
+                  "evaluate.mts"
+                ],
+                "executable": "tsc",
+                "working_directory": "."
+              },
+              "diagnostics": [
+                "subject.mts(5,22): error TS2304: Cannot find name 'n'.",
+                "subject.mts(5,31): error TS2304: Cannot find name 'n'."
+              ],
+              "discovered_tests": null,
+              "duration_ms": 6758,
+              "execution": "69a93e9d-bbae-4876-a3ed-dea593ab4ae7",
+              "exit_code": 2,
+              "expected_tests": null,
+              "journal": "bd8a4ae0-1bef-465e-b5df-921a8a3a1a7b",
+              "limits": {
+                "cpus": 1,
+                "disk_mib": 1024,
+                "memory_mib": 1024,
+                "output_kib": 64,
+                "timeout_seconds": 45
+              },
+              "observed_tests": null,
+              "output_sha256": "f533eb1be869b309d6842f24949a87f1638f97b8133fcbd94550af466b4ff660",
+              "phase": "static",
+              "profile": "typescript",
+              "snapshot": "218be670-3181-4e87-b90a-c9da882c5326",
+              "state": "failed",
+              "truncated": false,
+              "verified": false
+            },
+            {
+              "approval_binding": "d121a17a08230c8c1d9e3cd80f3cee136364c2cfe9b884c9b657cbf8bbce1282",
+              "bound_inputs": "1193698fa382a2b4ecd97581c19f761f69c6c73647a3d2ee443c343899288ce6",
+              "cleanup": "verified",
+              "command": {
+                "args": [
+                  "--test",
+                  "--test-reporter=tap",
+                  "evaluate.mts"
+                ],
+                "executable": "node",
+                "working_directory": "."
+              },
+              "diagnostics": [],
+              "discovered_tests": 1,
+              "duration_ms": 3004,
+              "execution": "8f9b9168-7ad5-496a-bd85-e1c0e066fbee",
+              "exit_code": 1,
+              "expected_tests": 1,
+              "journal": "de773c3c-9ae6-4f8e-a509-d44498ffc761",
+              "limits": {
+                "cpus": 1,
+                "disk_mib": 1024,
+                "memory_mib": 1024,
+                "output_kib": 64,
+                "timeout_seconds": 45
+              },
+              "observed_tests": null,
+              "output_sha256": "5f27853e38d11b97ed97c79e614a5c95c92f80dcc752e0b7405d5cb407c56e5b",
+              "phase": "runtime",
+              "profile": "typescript",
+              "snapshot": "51798b27-5fa4-4d18-a078-1e65274e3e2e",
+              "state": "failed",
+              "truncated": false,
+              "verified": false
+            }
+          ],
+          "generation_ms": 483,
+          "issue": {
+            "category": "compiler_failure",
+            "detail": "subject.mts(5,22): error TS2304: Cannot find name 'n'.",
+            "origin": "compiler",
+            "secondary": "runtime_failure"
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 304,
+          "provider_output": 19,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 929824768
+          },
+          "result_hash": "14562adb866d31551d02b4085e9d1089055dd4c5a7cb164e3ce77577fc6e8e57",
+          "termination": "stop",
+          "verification_ms": 10799
+        },
+        {
+          "accepted_edits": 1,
+          "anchor_dependent": false,
+          "estimated_input": 949,
+          "evidence": [
+            {
+              "execution": "ce224fe4-df22-4c42-b3f2-735d8d68c8ea",
+              "fixture_sha256": "1a22edc64622bf67de6f26ec91a043c9d36e04cb09ec7f5a8d91e0f6986a988a",
+              "phase": "audited_diagnostic"
+            },
+            {
+              "first_content_ms": 383,
+              "phase": "inference_observation"
+            },
+            {
+              "after_sha256": "ecfef94e27da78f1eaf6611e5301736f03cce86e5e270671d0e5a4a3a4a28951",
+              "before_sha256": "31d9ec52f12c48a9f56d54c30a067dc0fc4a0ab5bdf5d8ea234fe8b61ade880b",
+              "checkpoint": 3,
+              "diff_sha256": "3f4522612b087d7830dbd1520ad3e1541a7916a25d2cbc0b90da2ab1a7428152",
+              "observed_sha256": "ecfef94e27da78f1eaf6611e5301736f03cce86e5e270671d0e5a4a3a4a28951",
+              "phase": "file_approval",
+              "proposal_digest": "858c477cb743a1fb3ed59ca3c5e9a43ae51e6d73a6b4f4a824d9be8794ba788d"
+            },
+            {
+              "approval_binding": "7ca69d841453093faa594a0cdd530713fc00d405ff5a9e713bbb66b1b3d2a863",
+              "bound_inputs": "4f3a50f59b194d92a5ef0f985a2bcecf6b08865b3f2369f030f8b4d4bc5dcef9",
+              "cleanup": "verified",
+              "command": {
+                "args": [
+                  "--noEmit",
+                  "--strict",
+                  "--target",
+                  "es2022",
+                  "--module",
+                  "nodenext",
+                  "--allowImportingTsExtensions",
+                  "evaluate.mts"
+                ],
+                "executable": "tsc",
+                "working_directory": "."
+              },
+              "diagnostics": [
+                "subject.mts(5,18): error TS2304: Cannot find name 'count'.",
+                "subject.mts(5,30): error TS2304: Cannot find name 'count'."
+              ],
+              "discovered_tests": null,
+              "duration_ms": 3813,
+              "execution": "120336a5-aa54-4205-b755-8c5c92104357",
+              "exit_code": 2,
+              "expected_tests": null,
+              "journal": "7e7ba168-6678-4eea-acf3-2aebbcf41c96",
+              "limits": {
+                "cpus": 1,
+                "disk_mib": 1024,
+                "memory_mib": 1024,
+                "output_kib": 64,
+                "timeout_seconds": 45
+              },
+              "observed_tests": null,
+              "output_sha256": "4c590377decfdda2dabc5382f1ca85dcf42934956ffb9badf2f376fb23a490ec",
+              "phase": "static",
+              "profile": "typescript",
+              "snapshot": "843510c7-37fb-4a34-9bd6-85da9eab02fd",
+              "state": "failed",
+              "truncated": false,
+              "verified": false
+            },
+            {
+              "approval_binding": "fbceb6ac75cec772a4acda9c7a1da96374a891c756fa0e7972a935aa9876fb26",
+              "bound_inputs": "b0f868c17e08c3c02e52c8522c129b7a83d572553183835d136845ada8558f41",
+              "cleanup": "verified",
+              "command": {
+                "args": [
+                  "--test",
+                  "--test-reporter=tap",
+                  "evaluate.mts"
+                ],
+                "executable": "node",
+                "working_directory": "."
+              },
+              "diagnostics": [],
+              "discovered_tests": 1,
+              "duration_ms": 4648,
+              "execution": "b8bb0861-3130-4ce9-a3fe-f0bf3bec97bd",
+              "exit_code": 1,
+              "expected_tests": 1,
+              "journal": "08bf289a-8d8f-45e3-ab72-8f563fe016d9",
+              "limits": {
+                "cpus": 1,
+                "disk_mib": 1024,
+                "memory_mib": 1024,
+                "output_kib": 64,
+                "timeout_seconds": 45
+              },
+              "observed_tests": null,
+              "output_sha256": "10d4d75ea9180dc662d6d4c608615c5342ccea31f34d811561b24a7eb268671a",
+              "phase": "runtime",
+              "profile": "typescript",
+              "snapshot": "51c22690-3514-4329-9f25-5141671bf1ea",
+              "state": "failed",
+              "truncated": false,
+              "verified": false
+            }
+          ],
+          "generation_ms": 573,
+          "issue": {
+            "category": "compiler_failure",
+            "detail": "subject.mts(5,18): error TS2304: Cannot find name 'count'.",
+            "origin": "compiler",
+            "secondary": "runtime_failure"
+          },
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 325,
+          "provider_output": 15,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 929824768
+          },
+          "result_hash": "ecfef94e27da78f1eaf6611e5301736f03cce86e5e270671d0e5a4a3a4a28951",
+          "termination": "stop",
+          "verification_ms": 9505
+        }
+      ],
+      "category": "compiler",
+      "fixture_hash": "1a22edc64622bf67de6f26ec91a043c9d36e04cb09ec7f5a8d91e0f6986a988a",
+      "state": "failed",
+      "task": "C03",
+      "variant": "hash_bound",
+      "wall_ms": 21362
+    },
+    {
+      "attempts": [
+        {
+          "accepted_edits": 1,
+          "anchor_dependent": false,
+          "estimated_input": 577,
+          "evidence": [
+            {
+              "first_content_ms": 265,
+              "phase": "inference_observation"
+            },
+            {
+              "after_sha256": "b6d0223c13605e336565676d89ca0c178a896786158aad89d9a8fc442e9eb3a5",
+              "before_sha256": "4d52bfe53c1e803e8709b91b4b9fec243fd856e1781f5ffbfc0b3fb8347e9b7f",
+              "checkpoint": 3,
+              "diff_sha256": "fef20be0cbd53d317e1a8957ef21d03a859b2c02253517b75e622b5027883b2a",
+              "observed_sha256": "b6d0223c13605e336565676d89ca0c178a896786158aad89d9a8fc442e9eb3a5",
+              "phase": "file_approval",
+              "proposal_digest": "113e9252699a1b6111802e68eba351cabd03f6710db81edafcae25daec00c54c"
+            },
+            {
+              "approval_binding": "a7608847bd962e2a5b0f531e888f420c184b00a5f203abb4fd3c87e9f8a0dceb",
+              "bound_inputs": "dbfe9075a7e77bc4e5eb655d43adef883264cfdebc80bdd728ff3592db636af3",
+              "cleanup": "verified",
+              "command": {
+                "args": [
+                  "--check",
+                  "subject.mjs"
+                ],
+                "executable": "node",
+                "working_directory": "."
+              },
+              "diagnostics": [],
+              "discovered_tests": null,
+              "duration_ms": 2780,
+              "execution": "d1fa19ba-16cf-479d-83e5-43700e99da30",
+              "exit_code": 0,
+              "expected_tests": null,
+              "journal": "151c4942-7cff-4d98-a388-0a9a8e09eb5d",
+              "limits": {
+                "cpus": 1,
+                "disk_mib": 1024,
+                "memory_mib": 1024,
+                "output_kib": 64,
+                "timeout_seconds": 45
+              },
+              "observed_tests": null,
+              "output_sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+              "phase": "static",
+              "profile": "node",
+              "snapshot": "8671d739-edef-4925-bbd8-eacbd296bb90",
+              "state": "completed",
+              "truncated": false,
+              "verified": true
+            },
+            {
+              "approval_binding": "1f33adc973b281242d6c0829ee59ce60c08a29e255700325748ff26cdeb7827e",
+              "bound_inputs": "e8ddcf69f2eed1d9fbd1fb4a73baab8552553c250eca7801d91e54e0bc0a5be5",
+              "cleanup": "verified",
+              "command": {
+                "args": [
+                  "--test",
+                  "--test-reporter=tap",
+                  "evaluate.mjs"
+                ],
+                "executable": "node",
+                "working_directory": "."
+              },
+              "diagnostics": [],
+              "discovered_tests": 3,
+              "duration_ms": 5936,
+              "execution": "eedb09b5-2301-479a-81c6-4b04b4c55960",
+              "exit_code": 0,
+              "expected_tests": 3,
+              "journal": "ce7959b2-7a40-4bfd-9903-b5a26ea41d19",
+              "limits": {
+                "cpus": 1,
+                "disk_mib": 1024,
+                "memory_mib": 1024,
+                "output_kib": 64,
+                "timeout_seconds": 45
+              },
+              "observed_tests": 3,
+              "output_sha256": "f9bca5cea13f0f63b12e6e2cfbc21c8da2d5a5a08f7bb24f1121ffdcc31c1a07",
+              "phase": "runtime",
+              "profile": "node",
+              "snapshot": "b1c2511a-450c-432f-9113-48a7e700f777",
+              "state": "completed",
+              "truncated": false,
+              "verified": true
+            }
+          ],
+          "generation_ms": 487,
+          "issue": null,
+          "model_requests": 1,
+          "proposed_edits": 1,
+          "provider_input": 175,
+          "provider_output": 18,
+          "provider_reasoning": 0,
+          "resource": {
+            "inference_limit": 1,
+            "physical_bytes": 25769803776,
+            "pressure": "normal",
+            "swap_used_bytes": 929824768
+          },
+          "result_hash": "b6d0223c13605e336565676d89ca0c178a896786158aad89d9a8fc442e9eb3a5",
+          "termination": "stop",
+          "verification_ms": 9713
+        }
+      ],
+      "category": "surgical",
+      "fixture_hash": "dd23ca017680e24de7920a1d4eb9d4728a0ecbc823ad1fb71d65896fef9997f5",
+      "state": "verified",
+      "task": "S02",
+      "variant": "hash_bound",
+      "wall_ms": 10201
+    }
+  ],
+  "configuration": {
+    "context": 8192,
+    "development_audit_sha256": "91a8af2bddc2d172ee6b03768393d261cf074918f5645dca39981ac0cc322f22",
+    "hardware": "aarch64",
+    "held_out_freeze": null,
+    "model": "continuum-genesis-061",
+    "model_revision": "qwen/qwen3.5-9b@4bit",
+    "partition": "development",
+    "planned_order": "C03,S02",
+    "planned_variants": "qualified",
+    "provider": "LM Studio",
+    "qualification_sha256": null,
+    "runner_revision": "bf9d29b1e2577f0b3b2f1dd0926f25c9e217fc35af5232e98a8a41dbe5ce28da",
+    "runtime": "Alpine 3.24.4 ARM64",
+    "sampling": "LM Studio defaults, reasoning_effort none, JSON schema constrained",
+    "suite": "genesis-v1",
+    "suite_hash": "9a0a04dab581dd11d201e2d7c5ca53693ba3842fca39f7e4441a9463b879d530",
+    "weights_sha256": "55d5f4090cfd4e1956669a25f8497feadc0370b523fd41996b035c1fecca478e"
+  },
+  "id": "qwen-ah-replacement",
+  "metrics": [
+    {
+      "anchor_attempts": 0,
+      "anchor_failures": 0,
+      "estimated_input": 2442,
+      "evaluated_fixes": 3,
+      "evaluated_tasks": 2,
+      "final_success": 1,
+      "first_success": 1,
+      "input_samples": 3,
+      "model_requests": 3,
+      "output_samples": 3,
+      "reported_input": 804,
+      "reported_output": 52,
+      "semantic_failures": 0,
+      "tasks_with_anchor_failures": 0,
+      "variant": "hash_bound",
+      "wall_ms": 31563
+    }
+  ],
+  "paused": false,
+  "suite": "genesis-v1"
+}
