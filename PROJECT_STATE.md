@@ -1,6 +1,6 @@
-# Project state · Continuum 0.3.2 Alpha
+# Project state · Continuum
 
-Current codename: Sandbox Engine. Tagline: Persistent Intelligence. Developer: PoshoDEV.
+Current version: 0.4.2 Alpha · AutoCompact. Tagline: Persistent Intelligence. Developer: PoshoDEV. See the current milestone at the end of this log.
 
 ## Previous milestone · 0.2.0
 
@@ -210,3 +210,14 @@ The requirement registry preserves supported exact offline commands and exact si
 Three Qwen3.5 9B planning trials at 8,192 tokens reached review and preserved the command. One required a model correction. A plan that mentions Deno despite a Node requirement illustrates why admission alone does not establish correctness. Genesis 003 independently verified a real model-authored test file, two passing tests in the offline TypeScript guest, two effective host-side mutations in a separate fixture, and restart without replay. No model-generated test was incorporated into the original repository. [Planning](docs/PLANNING_RELIABILITY.md) · [Benchmark](docs/AGENT_BENCHMARKS.md) · [Genesis 003](docs/genesis/EXPERIMENT_003.md)
 
 Remaining limitations include explicit syntax for recognized requirements, semantic review of free-form plans, and recovery limited to verified outlines and source references. The current work is local. Keep the 8,192-token default and the existing approval controls.
+
+## Current milestone · 0.4.2 Alpha · AutoCompact
+
+The validated 0.4.1 commits were synchronized to the private planning-reliability branch. AutoCompact development is local on `feature/auto-compact`.
+
+- Chat and Agent reuse checksummed versioned SQLite context snapshots. They preserve original records, use the effective input budget after reserving output, and expose automatic and manual compaction in Context Inspector.
+- Agent snapshots retain requirements and provenance, planning stage, task and checkpoint references, command and execution evidence, and observed permissions. Current permission and approval checks still govern operations.
+- The planner checks recognized competing runtime descriptions against exact Node verification requirements and can issue bounded correction feedback.
+- SQLite remains at schema 009. The regression suite passed 75 standard Rust tests, 7 frontend tests and 8 real VM scenarios. The Qwen 8K fixture reached approval review after compacting synthetic history. Formatting, strict Clippy, and the macOS release build passed.
+- See [AutoCompact](docs/AUTO_COMPACT.md), [context lifecycle](docs/CONTEXT_LIFECYCLE.md), and [measurements](docs/PERFORMANCE.md).
+- Native Genesis 004 reached a verified offline execution after two rejected plans. Seven generated tests passed, an independent FTS mutation was detected, and task, checkpoint, snapshots, and the single execution record survived restart. The contribution has standalone TypeScript diagnostics and remains isolated. Long-session cycle counts use synthetic history. [Genesis 004](docs/genesis/EXPERIMENT_004.md)

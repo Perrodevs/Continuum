@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.2 Alpha · AutoCompact
+
+- Automatic and manual context compaction for Chat and Agent using versioned, verifiable SQLite snapshots. Original history remains available.
+- Effective input budgeting, context diagnostics, safe-boundary checks, and agent requirement and execution evidence snapshots.
+- Bounded correction for recognized planning descriptions that conflict with an exact Node runtime requirement.
+- SQLite schema remains 009.
+
 ## 0.4.1 Alpha · Planning Reliability
 
 - Preserve explicit offline command and exact-file requirements independently of the model response.

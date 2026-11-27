@@ -64,3 +64,15 @@ Measurements use macOS arm64, LM Studio Qwen3.5 9B, and the original 8,192-token
 The request reserves 2,048 output tokens and 256 tokens of safety margin. The planner's estimates are conservative in these samples. Restart recovery was verified without a dedicated latency measurement. No separate Memory Core timing was captured. The eight real-VM regressions finished in 100.20 s serially. In those fixtures, TypeScript cancellation through verified cleanup took about 99 ms.
 
 The final live fixture, including exact command validation, reached review in 16.719 s without a correction. Context assembly took 6 ms, including 5 ms for retrieval. The structured request estimated 3,941 input tokens and LM Studio reported 1,451 input and 660 output. A prior run showed the value of the new command check: after one schema correction, the model omitted the command and the entire plan was rejected.
+
+## 0.4.2 Alpha · AutoCompact
+
+The Chat regression used an 8,192-token window, 2,048 reserved output tokens, and 72 synthetic history messages on the Apple M5 Pro development Mac with 24 GB of unified memory. No provider was called for this test. The history estimate covers text retained across turns, and the admitted input covers one request.
+
+| Cycle | Cumulative history estimate | Candidate input estimate | Admitted input estimate | Local reconstruction |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 12,831 | 12,839 | 4,788 | 5.33 ms |
+| 2 | 26,165 | 26,173 | 4,788 | 4.50 ms |
+| 3 | 39,499 | 39,507 | 4,788 | 5.04 ms |
+
+A separate LM Studio smoke test used Qwen3.5 9B with an 8,192-token configuration and a synthetic history estimated at 44,054 tokens. AutoCompact admitted 892 conversation tokens. The accepted plan used 3,774 estimated total input tokens. LM Studio reported 1,415 input and 566 output tokens. Planning took 13.338 s. A repeat on the final code also accepted the plan in 11.664 s, with the same input counts and 390 reported output tokens. Provider usage describes the reported request, while the estimate includes the input assembled by Continuum. No multi-turn provider consumption, peak memory, or live 16K comparison was measured for this milestone.

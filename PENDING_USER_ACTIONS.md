@@ -11,3 +11,7 @@ No hay una acción pendiente. El último intento autorizado terminó con un rech
 ## Planning Reliability · 0.4.1 Alpha
 
 No manual macOS action is pending. The native Genesis 003 flow reached guest execution, verified its task and recovered after restart. The implementation and experiment are local. [Genesis 003](docs/genesis/EXPERIMENT_003.md)
+
+## AutoCompact · 0.4.2 Alpha
+
+No macOS unlock or physical authorization is pending. The native Genesis 004 session and its restart were verified. The generated test stays in its disposable clone because standalone TypeScript verification found type errors. A multi-cycle live-model conversation and a 16,384-token comparison were outside the measurements completed in this pass. [Genesis 004](docs/genesis/EXPERIMENT_004.md)

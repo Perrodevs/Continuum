@@ -2,7 +2,10 @@
 
 # Continuum
 
-**Persistent Intelligence** · PoshoDEV · **0.4.1 Alpha · Planning Reliability**
+**Persistent Intelligence** · PoshoDEV · **0.4.2 Alpha · AutoCompact**
+
+AutoCompact keeps long Chat and Agent sessions usable by rebuilding a bounded context from versioned snapshots and original records. Agent snapshots retain explicit requirements and execution evidence for inspection. Genesis 003 verified one supervised contribution with Qwen3.5 9B at 8,192 tokens. Continuum supplied context, validation, and the approval workflow, while the model generated the test. [AutoCompact](docs/AUTO_COMPACT.md) · [Genesis 003](docs/genesis/EXPERIMENT_003.md)
+
 
 Continuum is a local-first desktop AI client and coding agent for macOS. It keeps conversations, project memory, plans and execution evidence on disk so work can survive a model switch or application restart.
 
