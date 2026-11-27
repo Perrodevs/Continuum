@@ -260,7 +260,7 @@ export default function App() {
           </button>)}
         </div>}
       </nav>
-      <div className="sidebar-foot" title="PoshoDEV · 0.4.0 Alpha"><span>PoshoDEV</span><small>0.4.0 Alpha</small></div>
+      <div className="sidebar-foot" title="PoshoDEV · 0.4.1 Alpha"><span>PoshoDEV</span><small>0.4.1 Alpha</small></div>
     </aside>
     <main className="main">
       {isChat && <header className="pagebar">

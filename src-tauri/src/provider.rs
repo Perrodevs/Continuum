@@ -261,11 +261,9 @@ impl ProviderManager {
         &self,
         config: &ModelConfig,
         messages: Value,
-        schema: Value,
+        schema: Option<Value>,
     ) -> Result<(String, ReportedUsage)> {
-        let (mut response, mut decoder) = self
-            .open_stream(config, messages, Some(schema), true)
-            .await?;
+        let (mut response, mut decoder) = self.open_stream(config, messages, schema, true).await?;
         let mut output = String::new();
         let mut reported = ReportedUsage::default();
         loop {
@@ -369,18 +367,30 @@ impl ProviderManager {
                 body["reasoning_effort"] = json!("none");
             }
         }
+        let constrained = schema.is_some() && config.provider != ProviderKind::Compatible;
         if let Some(schema) = schema {
-            if config.provider == ProviderKind::Ollama {
-                body["format"] = schema;
+            match config.provider {
+                ProviderKind::Ollama => body["format"] = schema,
+                ProviderKind::LmStudio => {
+                    body["response_format"] = json!({"type":"json_schema","json_schema":{"name":"continuum_plan","strict":true,"schema":schema}})
+                }
+                _ => (),
             }
         }
-        let response = checked(
-            self.client
-                .post(adapter.url(adapter.chat))
-                .json(&body)
-                .send()
-                .await,
-        )?;
+        let received = self
+            .client
+            .post(adapter.url(adapter.chat))
+            .json(&body)
+            .send()
+            .await;
+        if constrained
+            && received
+                .as_ref()
+                .is_ok_and(|response| matches!(response.status().as_u16(), 400 | 422))
+        {
+            return Err("Provider rejected the structured output format.".into());
+        }
+        let response = checked(received)?;
         Ok((
             response,
             Decoder {

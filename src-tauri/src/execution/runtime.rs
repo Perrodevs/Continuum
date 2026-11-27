@@ -20,6 +20,10 @@ use std::{
 
 pub mod artifacts;
 mod profiles;
+
+pub(crate) fn validate_operation(command: &super::Command) -> crate::db::Result<()> {
+    profiles::Profile::operation(command).map(|_| ())
+}
 mod vm;
 use profiles::Profile;
 

@@ -58,7 +58,7 @@ export type SourceRef = {path:string; start_line:number; end_line:number; sha256
 type PlanBudget = {window:number; output_reserved:number; safety_margin:number; estimated_input:number; count_kind:string; categories:Record<string,number>};
 export type PlanningAttempt = {
   number:number; request_id:string; stage:string; duration_ms:number|null; error:string|null;
-  details:{configured_window:number; native_reads:boolean;
+  details:{requirements?:{files:string[];commands:RuntimeCommand[]}; outline?:{summary:string;steps:{title:string;criteria:string}[]}; configured_window:number; native_reads:boolean;
     budget:PlanBudget|null; inspection_budget:PlanBudget|null;
     sources:SourceRef[]; memory_refs:[number,string][]; tool_results:{tool:string;bytes:number;included:boolean}[];
     stale_sources:number; reused_sources:number; input_reported:number|null; output_reported:number|null;

@@ -69,12 +69,39 @@ fn is_source(path: &str) -> bool {
 
 fn paths(objective: &str) -> impl Iterator<Item = &str> {
     objective
-        .split(|c: char| {
-            c.is_whitespace()
-                || ['`', '"', '\'', '“', '”', ',', ';', '(', ')', '[', ']'].contains(&c)
+        .split_inclusive(|ch: char| {
+            ch.is_whitespace()
+                || ['`', '"', '\'', '“', '”', ',', ';', '(', ')', '[', ']'].contains(&ch)
         })
-        .map(|word| word.trim_end_matches(['.', ':', '?', '!']))
-        .filter(|word| is_source(word) && (word.contains('/') || word.contains('.')))
+        .scan(("", 0usize), |previous, word| {
+            let word = word
+                .trim_matches(|ch: char| {
+                    ch.is_whitespace()
+                        || ['`', '"', '\'', '“', '”', ',', ';', '(', ')', '[', ']'].contains(&ch)
+                })
+                .trim_end_matches(['.', ':', '?', '!']);
+            let import_specifier = (word.starts_with("./") || word.starts_with("../"))
+                && (previous.0.eq_ignore_ascii_case("import")
+                    || previous.0.eq_ignore_ascii_case("from") && previous.1 > 0);
+            if !word.is_empty() {
+                let import = if word.eq_ignore_ascii_case("import") {
+                    8
+                } else if [
+                    "create", "edit", "write", "read", "inspect", "propose", "run",
+                ]
+                .iter()
+                .any(|verb| word.eq_ignore_ascii_case(verb))
+                    || word.ends_with(['.', ';'])
+                {
+                    0
+                } else {
+                    previous.1.saturating_sub(1)
+                };
+                *previous = (word, import);
+            }
+            Some((word, import_specifier))
+        })
+        .filter_map(|(word, import)| (!import && is_source(word)).then_some(word))
 }
 
 pub fn validate_targets(objective: &str) -> Result<()> {
@@ -181,6 +208,10 @@ pub struct Details {
     pub context_ms: Option<u64>,
     pub retrieval_ms: Option<u64>,
     pub provider_requests: usize,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) requirements: Option<super::requirements::Requirements>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) outline: Option<super::Plan>,
 }
 
 #[derive(Clone, Deserialize, Serialize)]
@@ -245,4 +276,27 @@ pub fn attempts(db: &Connection, run: i64) -> Result<Vec<Attempt>> {
         })
         .map_err(sql)?;
     rows.collect::<rusqlite::Result<_>>().map_err(sql)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_module_specifier_does_not_become_a_workspace_target() {
+        let objective = "Inspect src/integrityView.ts and import the actual tokenLabel from '../src/integrityView.ts'. Propose exactly one create_file for tests/token-label.test.mts.";
+        validate_targets(objective).unwrap();
+        assert_eq!(
+            paths(objective).collect::<Vec<_>>(),
+            ["src/integrityView.ts", "tests/token-label.test.mts"]
+        );
+        for invalid in [
+            "Inspect ../src/integrityView.ts",
+            "import '../src/integrityView.ts' then write ../private.ts",
+            "Edit /somewhere/auth.ts",
+            "Read src/credentials.ts",
+        ] {
+            assert!(validate_targets(invalid).is_err(), "{invalid}");
+        }
+    }
 }

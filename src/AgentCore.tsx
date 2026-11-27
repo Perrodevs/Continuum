@@ -225,6 +225,14 @@ function PlanningAttempts({run, read}: {run:AgentRun; read?:(source:SourceRef)=>
         <p className="subtle">{run.provider} · {run.model} · {details.provider_requests} model requests</p>
         <p className="subtle">Local request ID {request_id}</p>
         {error && <p className="error-text">{error}</p>}
+        {details.requirements && (details.requirements.files.length > 0 || details.requirements.commands.length > 0) && <div className="stack">
+          <strong>Explicit requirements</strong>
+          <ul>
+            {details.requirements.files.map(path => <li key={path}>Create <code>{path}</code></li>)}
+            {details.requirements.commands.map(command => <li key={JSON.stringify(command)}>Offline command <code>{JSON.stringify([command.executable, ...command.args])}</code> · approval required</li>)}
+          </ul>
+        </div>}
+        {details.outline && stage !== "accepted" && <p className="subtle">Validated outline saved for recovery.</p>}
         {budget && <div className="stack" aria-label="Agent plan context budget">
           <strong>Agent Plan context</strong>
           <span>{budget.estimated_input.toLocaleString()} estimated input / {budget.window.toLocaleString()} effective tokens · {details.configured_window.toLocaleString()} configured</span>

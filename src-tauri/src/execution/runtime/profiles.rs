@@ -72,7 +72,7 @@ impl Profile {
         self.info().min_memory_mib
     }
 
-    pub(super) fn validate(command: &Command, captured: &Captured) -> Result<Self> {
+    pub(super) fn operation(command: &Command) -> Result<(Self, Option<&str>)> {
         let args: Vec<_> = command.args.iter().map(String::as_str).collect();
         let js = &["js", "mjs", "cjs"][..];
         let ts = &["ts", "mts", "cts"][..];
@@ -113,11 +113,22 @@ impl Profile {
                 && path
                     .rsplit_once('.')
                     .is_some_and(|(_, ext)| extensions.contains(&ext));
-            if !safe || !captured.files().any(|(selected, _)| selected == path) {
+            if !safe {
                 return Err(
-                    "Select the exact source or test file as a reviewed snapshot input.".into(),
+                    "Runtime input requires a supported source extension and a safe relative path."
+                        .into(),
                 );
             }
+        }
+        Ok((profile, file.map(|(path, _)| path)))
+    }
+
+    pub(super) fn validate(command: &Command, captured: &Captured) -> Result<Self> {
+        let (profile, file) = Self::operation(command)?;
+        if file.is_some_and(|path| !captured.files().any(|(selected, _)| selected == path)) {
+            return Err(
+                "Select the exact source or test file as a reviewed snapshot input.".into(),
+            );
         }
         Ok(profile)
     }
