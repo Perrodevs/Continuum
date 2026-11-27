@@ -8,6 +8,10 @@ use crate::{
     intelligence::resources,
 };
 use serde::Deserialize;
+mod final_audit {
+    use super::*;
+    include!("final_audit.rs");
+}
 mod qualify {
     use super::*;
     include!("qualify.rs");
@@ -214,6 +218,23 @@ fn candidate(task: &Task, variant: &str, raw: &str, attempt: &mut Attempt) -> Re
     attempt.proposed_edits = 1;
     let existing = task.source.get(&task.target);
     let edits = match (variant, existing) {
+        ("production_diagnostic", Some(file)) => {
+            let verified = precision::DiagnosticTarget::reviewed(
+                &task.target,
+                &file.sha256,
+                &file.text,
+                task.line.ok_or("No allowed source location.")?,
+            )
+            .ok_or("Precision diagnostic was outside the supported statement scope.")?;
+            let proposed = json!({"actions":[{"tool":"precision_edit","path":task.target,"expected":file.sha256,
+                "edits":[{"op":"replace_diagnostic","text":text}]}]});
+            let bound: Value = serde_json::from_str(&verified.bind(&proposed.to_string())?)
+                .map_err(|_| "Invalid diagnostic binding.")?;
+            let edit: precision::Edit =
+                serde_json::from_value(bound["actions"][0]["edits"][0].clone())
+                    .map_err(|_| "Invalid diagnostic edit.")?;
+            vec![edit]
+        }
         ("anchored" | "hash_bound", Some(file)) => {
             let line = task.line.ok_or("No allowed source location.")?;
             let anchor = file
@@ -337,6 +358,11 @@ async fn bench_infer(
     attempt.provider_input = reported.input;
     attempt.provider_output = reported.output;
     attempt.provider_reasoning = reported.reasoning;
+    if let Some(first) = reported.first_content_ms {
+        attempt
+            .evidence
+            .push(json!({"phase":"inference_observation","first_content_ms":first}));
+    }
     candidate(task, variant, &raw?, attempt).map_err(|err| suite::classify_validation(&err))
 }
 
@@ -634,6 +660,10 @@ async fn live_genesis_benchmark() {
         .expect("Record the weight manifest SHA-256.");
     assert!(weights.len() == 64 && weights.bytes().all(|b| b.is_ascii_hexdigit()));
     let exact = std::env::var("CONTINUUM_BENCH_APPROVE").unwrap_or_default();
+    let verify_only = std::env::var("CONTINUUM_BENCH_VERIFY_ONLY").as_deref() == Ok("1");
+    let audit = std::env::var_os("CONTINUUM_BENCH_FINAL_AUDIT").map(|path| {
+        final_audit::sealed_receipt(Path::new(&path)).expect("Independent qualification receipt")
+    });
     let keys = std::env::var("CONTINUUM_BENCH_TASKS").unwrap_or_else(|_| "C01".into());
     let variants =
         std::env::var("CONTINUUM_BENCH_VARIANTS").unwrap_or_else(|_| "anchored,hash_bound".into());
@@ -686,17 +716,23 @@ async fn live_genesis_benchmark() {
     let config = json!({"suite":catalog.version,"model":model,"model_revision":revision,"weights_sha256":weights,"provider":"LM Studio","context":8192,"partition":phase,"suite_hash":frozen,
         "runtime":"Alpine 3.24.4 ARM64","hardware":std::env::consts::ARCH,
         "sampling":"LM Studio defaults, reasoning_effort none, JSON schema constrained","held_out_freeze":held_out,
+        "planned_order":keys,"planned_variants":variants,
+        "development_audit_sha256":audit.as_ref().map(|(hash,_)|hash),
         "qualification_sha256":(next_suite && held_out.is_some()).then(|| digest(benchmark::QUALIFICATION)),
         "runner_revision":digest(concat!(include_str!("runner.rs"),include_str!("suite.rs")))});
     let store = Store::open(&root, &run, &config).unwrap();
-    // Pin the actual loaded context, including when a suspended development worker is resumed.
-    let providers = ProviderManager::new().unwrap();
-    let inventory = providers
-        .intelligence_catalog(crate::provider::ProviderKind::LmStudio)
-        .await
-        .unwrap();
-    assert!(inventory.iter().any(|m|m.loaded && m.runtime_id.as_deref()==Some(&model) && m.loaded_context==Some(8192)),
-        "Load the exact recorded model identifier at a verified 8,192-token context before dispatch.");
+    if !verify_only {
+        let providers = ProviderManager::new().unwrap();
+        let inventory = providers
+            .intelligence_catalog(crate::provider::ProviderKind::LmStudio)
+            .await
+            .unwrap();
+        let loaded = inventory.iter().filter(|m| m.loaded).collect::<Vec<_>>();
+        assert!(
+            matches!(loaded.as_slice(), [m] if m.runtime_id.as_deref()==Some(&model) && m.loaded_context==Some(8192)),
+            "Load only the exact recorded model at a verified 8,192-token context before dispatch."
+        );
+    }
     for (position, key) in keys.split(',').enumerate() {
         let entry = catalog
             .tasks
@@ -704,12 +740,26 @@ async fn live_genesis_benchmark() {
             .find(|t| t.id == key)
             .expect("Unknown task id");
         let task = suite::load_version(entry, held_out.is_some(), &catalog.version).unwrap();
-        let mut strategies = variants.split(',').collect::<Vec<_>>();
+        let audited = audit.as_ref().map(|(_, doc)| {
+            final_audit::task_receipt(doc, entry).expect("Exact fixture must be qualified")
+        });
+        let mut strategies = if variants == "qualified" {
+            vec![if task.line.is_some() {
+                "hash_bound"
+            } else {
+                "standard"
+            }]
+        } else {
+            variants.split(',').collect::<Vec<_>>()
+        };
         if position % 2 != 0 && strategies.len() == 2 {
             strategies.reverse();
         }
         for variant in strategies {
-            assert!(matches!(variant, "anchored" | "hash_bound" | "standard"));
+            assert!(matches!(
+                variant,
+                "anchored" | "hash_bound" | "standard" | "production_diagnostic"
+            ));
             if variant != "standard" && task.line.is_none() {
                 continue;
             }
@@ -742,6 +792,11 @@ async fn live_genesis_benchmark() {
                     eprintln!("AWAITING REVIEW {approval}");
                     continue;
                 }
+                if resources::admit(&resources::sample(), false).is_err() {
+                    benchmark::pause(&root, &run, true).unwrap();
+                    eprintln!("RESOURCE PAUSE before reviewed verification {key} {variant}");
+                    break;
+                }
                 let state = cell.state.clone();
                 cell.state = "verifying".into();
                 store.save(&run, &cell, Some(&proposed), &state).unwrap();
@@ -772,6 +827,9 @@ async fn live_genesis_benchmark() {
                 );
                 continue;
             }
+            if verify_only {
+                continue;
+            }
             let sample = resources::sample();
             if resources::admit(&sample, false).is_err() {
                 benchmark::pause(&root, &run, true).unwrap();
@@ -790,7 +848,20 @@ async fn live_genesis_benchmark() {
                 ..Default::default()
             };
             store.save(&run, &cell, None, &state).unwrap();
-            let result = match real_diagnostic(&task, &assets, &mut attempt) {
+            let diagnostic = if let Some(receipt) = audited {
+                let observed = receipt["preflight"].as_str().map(str::to_owned);
+                if task.diagnostic.is_some() {
+                    assert!(observed.is_some());
+                    attempt.evidence.push(
+                        json!({"phase":"audited_diagnostic","fixture_sha256":entry.sha256,
+                        "execution":receipt["diagnostic_receipts"][0]["execution"]}),
+                    );
+                }
+                Ok(observed)
+            } else {
+                real_diagnostic(&task, &assets, &mut attempt)
+            };
+            let result = match diagnostic {
                 Ok(diagnostic) => {
                     let settings = ModelConfig {
                         model: model.clone(),

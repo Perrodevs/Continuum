@@ -1,0 +1,66 @@
+{
+  "C01": {
+    "reference": "  return label(\"retry\");",
+    "negative": "  return label(\"ready\");"
+  },
+  "C02": {
+    "reference": "  return capacity(4);",
+    "negative": "  return capacity(3);"
+  },
+  "C03": {
+    "reference": "  return summarize(0);",
+    "negative": "  return summarize(1);"
+  },
+  "C04": {
+    "reference": "  return message.text;",
+    "negative": "  return message.text || \"fallback\";"
+  },
+  "C05": {
+    "reference": "  return port ?? 8080;",
+    "negative": "  return port || 8080;"
+  },
+  "C06": {
+    "reference": "  return input.trim().toLowerCase();",
+    "negative": "  return input.trim();"
+  },
+  "S01": {
+    "reference": "  return eligible[0] ?? 'idle';",
+    "negative": null
+  },
+  "S02": {
+    "reference": "  return Math.min(high, Math.max(low, value));",
+    "negative": null
+  },
+  "S03": {
+    "reference": "    return [value for value in values if value > threshold]",
+    "negative": null
+  },
+  "S04": {
+    "reference": "  return value ?? fallback;",
+    "negative": null
+  },
+  "S05": {
+    "reference": "    return text[len(prefix):] if text.startswith(prefix) else text",
+    "negative": null
+  },
+  "S06": {
+    "reference": "  return slots.every(slot => slot === \"free\");",
+    "negative": null
+  },
+  "S07": {
+    "reference": "  const i = items.indexOf(value); return i === -1 ? items.slice() : [...items.slice(0, i), ...items.slice(i + 1)];",
+    "negative": null
+  },
+  "S08": {
+    "reference": "    return fragment.rstrip(\"/\")",
+    "negative": null
+  },
+  "B01": {
+    "reference": "export function sorted(values) { return [...values].sort((a,b)=>a-b); }\n",
+    "negative": null
+  },
+  "T01": {
+    "reference": "/// <reference path=\"./node-fixture.d.ts\" />\nimport test from \"node:test\";\nimport { deepStrictEqual } from \"node:assert/strict\";\nimport { terminalLabel } from \"./subject.mts\";\ntest(\"unavailable fallback\",()=>deepStrictEqual(terminalLabel([], false),\"Setup required\"));\ntest(\"first competing state wins\",()=>deepStrictEqual(terminalLabel([\"starting\",\"running\"], true),\"starting\"));\n",
+    "negative": "/// <reference path=\"./node-fixture.d.ts\" />\nimport test from \"node:test\";\nimport { deepStrictEqual } from \"node:assert/strict\";\nimport { terminalLabel } from \"./subject.mts\";\ntest(\"unavailable fallback\",()=>deepStrictEqual(terminalLabel([], false),\"Setup required\"));\ntest(\"one active state\",()=>deepStrictEqual(terminalLabel([\"starting\"], true),\"starting\"));\n"
+  }
+}

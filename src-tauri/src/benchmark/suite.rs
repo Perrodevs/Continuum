@@ -158,6 +158,7 @@ pub fn prompt(
         .collect::<Vec<_>>();
     let action = match variant {
         "anchored" => "Return the exact existing line at the indicated position as anchor, and its single-line replacement as text.",
+        "production_diagnostic" => "Return the corrected complete statement as a single line in text. Continuum binds that statement to compiler evidence and validates its syntax.",
         "hash_bound" => "Return only the single-line replacement as text. The edit engine binds the indicated line and its verified source hash.",
         _ => "Return the complete text of the permitted output file in text.",
     };

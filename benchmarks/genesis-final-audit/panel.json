@@ -1,0 +1,23 @@
+{
+  "matched": [
+    "C01",
+    "C02",
+    "C03",
+    "C04",
+    "C05",
+    "C06",
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S05",
+    "S06",
+    "S07",
+    "S08"
+  ],
+  "comparison_additions": [
+    "B01",
+    "T01"
+  ],
+  "selection": "All 14 matched development fixtures plus the first fixture by ID from behavioral reasoning and test generation, chosen before additional inference."
+}
