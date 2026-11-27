@@ -4,7 +4,7 @@
 
 Genesis 001–008 remain historical evidence. The final attempt in [Genesis 008](genesis/EXPERIMENT_008.md) did not verify an end-to-end Qwen surgical correction. Exact replacement anchors, executable behavioral test generation, mutation coverage and declared module dependencies remain open. TypeScript preflight is effective for tested offline shapes and does not generalize to arbitrary resolution and compiler configurations.
 
-Keep Genesis paused. Reserve Genesis 009 for a controlled comparison of the same tasks, reviewed snapshots, context budget, isolated verification and independent evaluator against a coding-specialized model. No model-routing changes are part of 0.5.0.
+Genesis 009 is complete. Both deployments failed T01, so deterministic test-template generation is a separate planned experiment. Broader claims about model quality require controlled runtime and thinking settings. [Genesis 010](genesis/EXPERIMENT_010_PLAN.md) · [Test Generation Engine plan](TEST_GENERATION_ENGINE_PLAN.md)
 
 ## Tool ecosystem
 
@@ -30,7 +30,7 @@ On 2026-11-27 the project owner deferred GitHub account authorization and final 
 
 ## Advanced Intelligence follow-up
 
-Expand measured model routing across eligible loaded profiles, verify Ollama's live goal execution, and collect provider memory estimates and native queue measurements. The initial role chain is advisory. A future developer integration should translate proposals into the existing reviewable Agent flow with an exact diff, permissions, and fresh verification. General task DAG orchestration and parallel execution require independent resource and recovery validation. A supervised Genesis 009 remains deferred.
+Expand measured model routing across eligible loaded profiles, verify Ollama's live goal execution, and collect provider memory estimates and native queue measurements. The initial role chain is advisory. A future developer integration should translate proposals into the existing reviewable Agent flow with an exact diff, permissions, and fresh verification. General task DAG orchestration and parallel execution require independent resource and recovery validation. Genesis 009 completed separately without enabling role-driven writes.
 
 ## Genesis Benchmark constraints
 
@@ -47,3 +47,8 @@ Expand measured model routing across eligible loaded profiles, verify Ollama's l
 - Qualify a further independently authored multilingual routing suite. The 20-case designed fixture score is insufficient to justify automatic inference-based routing.
 - Add a distinct supervised multi-role writing experiment only after reproducible semantics, independent verification and resource stability meet explicit targets. Current read-only Goal stays scoped.
 - Future measurements can separate quantization, MLX vs llama.cpp, KV cache format and peak unified allocations. The available provider receipts expose first visible content timing, disk bytes, swap and pressure, with unavailable memory fields kept explicit.
+
+
+## Personality Engine
+
+Trait instructions use three deterministic bands. Subjective communication quality depends on the model and prompt. The validation stimuli are synthetic. Native accessibility and integration coverage are recorded separately from backend regression evidence. Custom style text stays in a quoted preference block. It cannot change tool authority, though a local model can ignore, reinterpret or inconsistently follow a communication preference. [Architecture](PERSONALITY_ENGINE.md)

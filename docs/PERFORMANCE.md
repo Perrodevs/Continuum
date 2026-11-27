@@ -174,3 +174,9 @@ Apple M5 Pro, 24 GiB unified memory, LM Studio at 8,192 context tokens and a sin
 | Host swap used at inference samples | 886.75–918.75 MiB | 862.75 MiB |
 
 The reported throughput divides output tokens by the full measured request duration and includes prefill and provider overhead. First visible content covers a Qwen subset because the older runs omitted that timestamp. All included inference admission samples reported normal pressure. Coder's later reloads reported 772–1,040 ms. The displayed loaded sizes, assigned VM memory and host swap are different measures. Peak unified memory and effective KV-cache allocations were unavailable. All eligible requests reported `stop` and zero reasoning tokens. Some returned syntactically incomplete source despite `stop`. [Performance JSON](benchmarks/genesis-009-final-performance.json)
+
+## 0.7.0 Personality Validation 001
+
+At 8,192 effective tokens, the five built-in preview styles used 103–145 estimated style tokens. The final focused custom Spanish profile used 226. These are local estimates of the style block. The complete provider reports include the full system/user input.
+
+The 36-request post-alias matrix completed 21 previews and streamed partial text in 15 limit cases. Completed requests took 0.97–4.35 s with a 2.46 s median. LM Studio reported 139–180 input and 45–231 output tokens on those 21 requests. The six-request targeted repeat with the app's 640-token ceiling completed all five failure cases. The sixth, custom profile case emitted Spanish numbered output and reached its cap. Prompt construction in the targeted repeat took 53–162 µs with a 108 µs median. The 13-turn disposable reconstruction fixture ran 50 warm samples with a 181 µs median and 196 µs p95. This is absolute reconstruction time. No matching pre-0.7.0 timing control was collected. [Raw evidence](benchmarks/personality-validation-001.json)

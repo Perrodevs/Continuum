@@ -2,7 +2,9 @@
 
 # Continuum
 
-**Persistent Intelligence** · PoshoDEV · **0.6.2 Alpha · Adaptive Model Intelligence**
+**Persistent Intelligence** · PoshoDEV · **0.7.0 Alpha · Personality Engine**
+
+Personality Studio gives Chat and Agent conversations five presets, adjustable communication traits, custom profiles and local model previews. Use global, project or conversation preferences without changing approvals, model routing or verification. [Personality Studio](docs/PERSONALITY_STUDIO.md)
 
 AutoCompact keeps long Chat and Agent sessions usable by rebuilding a bounded context from versioned snapshots and original records. Agent snapshots retain explicit requirements and execution evidence for inspection. Genesis 003 verified one supervised contribution with Qwen3.5 9B at 8,192 tokens. Continuum supplied context, validation, and the approval workflow, while the model generated the test. [AutoCompact](docs/AUTO_COMPACT.md) · [Genesis 003](docs/genesis/EXPERIMENT_003.md)
 

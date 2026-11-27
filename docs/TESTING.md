@@ -128,3 +128,7 @@ The existing ten real guest scenarios passed serially in 124.51 s. They covered 
 ## 0.6.2 Adaptive Model Intelligence
 
 Qualification in the pinned offline guest validated all five v1.1 withheld evaluators and reproduced the two v1 evaluator defects. The tests cover suite and control hash binding, source-range protection, exact TypeScript statement parsing, capability fallback, numbered routing fixtures and interruption recovery. Both completed benchmark partitions reopened with byte-identical serialized reports and no reissued command. The v1 repeat retained 40 guest execution IDs and v1.1 retained 18. The native build is independently verifiable. Interaction remains deferred in PENDING_USER_ACTIONS.md.
+
+## 0.7.0 Personality Engine
+
+The suite passed 146 offline Rust tests, 12 frontend tests and 10 separately run offline guest tests. Personality coverage includes precedence and global following, invalid and over-limit imports, no authority from custom instructions, exact-definition revisions, canceled queued work, bounded context with optional style omission and schema 012 to 013 backup and restore. Native validation and LM Studio receipts are in [Personality Validation 001](PERSONALITY_VALIDATION_001.md).

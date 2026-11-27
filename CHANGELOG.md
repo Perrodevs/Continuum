@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0 Alpha · Personality Engine
+
+- Added five communication presets, eight adjustable traits, custom profile editing and versioned JSON import and export.
+- Added Personality Studio with static examples and explicitly started local streaming previews, plus Chat controls and per-scope selection.
+- Added context accounting for style preferences and migrated managed SQLite to schema 013.
+- Preserved structured planning, command approvals, independent verification and deterministic model routing.
+
 ## 0.6.2 Alpha · Adaptive Model Intelligence
 
 - Qualify the five replacement v1.1 holdouts in the signed guest. Preserve the original benchmark, adjudication and all development fixture bytes.

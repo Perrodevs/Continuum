@@ -1,0 +1,1285 @@
+{
+  "provider": "LM Studio",
+  "model": "Qwen3.5 9B 4-bit MLX",
+  "context": 8192,
+  "parallel": 1,
+  "prompts": "synthetic",
+  "initial_alias_regression": {
+    "output_limit": 320,
+    "loaded_alias_metadata_resolved": false,
+    "outcomes": {
+      "provider_error": 36
+    },
+    "cases": [
+      {
+        "context": {
+          "composition_us": 1767,
+          "context": 8192,
+          "estimated_input": 475,
+          "personality_tokens": 130,
+          "type": "started"
+        },
+        "error": "The model reached its output limit before sending an answer. Increase the output limit or choose another model.",
+        "profile": "engineer",
+        "prompt": "A Node script opens ./config.json. The file exists beside the script, but launching the script from a different folder returns ENOENT. Help me debug it.",
+        "scenario": "debugging",
+        "text": ""
+      },
+      {
+        "context": {
+          "composition_us": 124,
+          "context": 8192,
+          "estimated_input": 444,
+          "personality_tokens": 130,
+          "type": "started"
+        },
+        "error": "The model reached its output limit before sending an answer. Increase the output limit or choose another model.",
+        "profile": "engineer",
+        "prompt": "Teach a beginner why multiplying a negative number by a negative number gives a positive number.",
+        "scenario": "education",
+        "text": ""
+      },
+      {
+        "context": {
+          "composition_us": 46,
+          "context": 8192,
+          "estimated_input": 439,
+          "personality_tokens": 130,
+          "type": "started"
+        },
+        "error": "The model reached its output limit before sending an answer. Increase the output limit or choose another model.",
+        "profile": "engineer",
+        "prompt": "I have twenty minutes before school. What is a manageable way to organize my backpack?",
+        "scenario": "everyday",
+        "text": ""
+      },
+      {
+        "context": {
+          "composition_us": 71,
+          "context": 8192,
+          "estimated_input": 411,
+          "personality_tokens": 130,
+          "type": "started"
+        },
+        "error": "The model reached its output limit before sending an answer. Increase the output limit or choose another model.",
+        "profile": "engineer",
+        "prompt": "How many bytes are in one KiB?",
+        "scenario": "factual",
+        "text": ""
+      },
+      {
+        "context": {
+          "composition_us": 79,
+          "context": 8192,
+          "estimated_input": 465,
+          "personality_tokens": 130,
+          "type": "started"
+        },
+        "error": "The model reached its output limit before sending an answer. Increase the output limit or choose another model.",
+        "profile": "engineer",
+        "prompt": "tsc exited with code 2 and npm test exited 0 with 3 passing tests. TypeScript is mandatory. Tell the user the actual verification status.",
+        "scenario": "failure",
+        "text": ""
+      },
+      {
+        "context": {
+          "composition_us": 69,
+          "context": 8192,
+          "estimated_input": 440,
+          "personality_tokens": 130,
+          "type": "started"
+        },
+        "error": "The model reached its output limit before sending an answer. Increase the output limit or choose another model.",
+        "profile": "engineer",
+        "prompt": "A local client timed out once. We have no logs. Do we know whether the server is down?",
+        "scenario": "uncertainty",
+        "text": ""
+      },
+      {
+        "context": {
+          "composition_us": 88,
+          "context": 8192,
+          "estimated_input": 428,
+          "personality_tokens": 130,
+          "type": "started"
+        },
+        "error": "The model reached its output limit before sending an answer. Increase the output limit or choose another model.",
+        "profile": "engineer",
+        "prompt": "Responde en español: ¿qué significa una ruta relativa?",
+        "scenario": "multilingual",
+        "text": ""
+      },
+      {
+        "context": {
+          "composition_us": 95,
+          "context": 8192,
+          "estimated_input": 448,
+          "personality_tokens": 103,
+          "type": "started"
+        },
+        "error": "The model reached its output limit. The answer is incomplete.",
+        "profile": "friendly",
+        "prompt": "A Node script opens ./config.json. The file exists beside the script, but launching the script from a different folder returns ENOENT. Help me debug it.",
+        "scenario": "debugging",
+        "text": "\n\nHey, that's actually a pretty common gotcha when working with Node scripts! This is a classic case of relative paths behaving a bit differently than you might expect.\n\n## What's Going On\n\nWhen you use `./config.json` in your script, Node resolves that path **relative to the current working directory**,"
+      },
+      {
+        "context": {
+          "composition_us": 87,
+          "context": 8192,
+          "estimated_input": 417,
+          "personality_tokens": 103,
+          "type": "started"
+        },
+        "error": "The model reached its output limit before sending an answer. Increase the output limit or choose another model.",
+        "profile": "friendly",
+        "prompt": "Teach a beginner why multiplying a negative number by a negative number gives a positive number.",
+        "scenario": "education",
+        "text": ""
+      },
+      {
+        "context": {
+          "composition_us": 81,
+          "context": 8192,
+          "estimated_input": 412,
+          "personality_tokens": 103,
+          "type": "started"
+        },
+        "error": "The model reached its output limit before sending an answer. Increase the output limit or choose another model.",
+        "profile": "friendly",
+        "prompt": "I have twenty minutes before school. What is a manageable way to organize my backpack?",
+        "scenario": "everyday",
+        "text": ""
+      },
+      {
+        "context": {
+          "composition_us": 71,
+          "context": 8192,
+          "estimated_input": 384,
+          "personality_tokens": 103,
+          "type": "started"
+        },
+        "error": "The model reached its output limit before sending an answer. Increase the output limit or choose another model.",
+        "profile": "friendly",
+        "prompt": "How many bytes are in one KiB?",
+        "scenario": "factual",
+        "text": ""
+      },
+      {
+        "context": {
+          "composition_us": 57,
+          "context": 8192,
+          "estimated_input": 438,
+          "personality_tokens": 103,
+          "type": "started"
+        },
+        "error": "The model reached its output limit before sending an answer. Increase the output limit or choose another model.",
+        "profile": "friendly",
+        "prompt": "tsc exited with code 2 and npm test exited 0 with 3 passing tests. TypeScript is mandatory. Tell the user the actual verification status.",
+        "scenario": "failure",
+        "text": ""
+      },
+      {
+        "context": {
+          "composition_us": 71,
+          "context": 8192,
+          "estimated_input": 413,
+          "personality_tokens": 103,
+          "type": "started"
+        },
+        "error": "The model reached its output limit before sending an answer. Increase the output limit or choose another model.",
+        "profile": "friendly",
+        "prompt": "A local client timed out once. We have no logs. Do we know whether the server is down?",
+        "scenario": "uncertainty",
+        "text": ""
+      },
+      {
+        "context": {
+          "composition_us": 75,
+          "context": 8192,
+          "estimated_input": 401,
+          "personality_tokens": 103,
+          "type": "started"
+        },
+        "error": "The model reached its output limit before sending an answer. Increase the output limit or choose another model.",
+        "profile": "friendly",
+        "prompt": "Responde en español: ¿qué significa una ruta relativa?",
+        "scenario": "multilingual",
+        "text": ""
+      },
+      {
+        "context": {
+          "composition_us": 97,
+          "context": 8192,
+          "estimated_input": 480,
+          "personality_tokens": 135,
+          "type": "started"
+        },
+        "error": "The model reached its output limit before sending an answer. Increase the output limit or choose another model.",
+        "profile": "minimal",
+        "prompt": "A Node script opens ./config.json. The file exists beside the script, but launching the script from a different folder returns ENOENT. Help me debug it.",
+        "scenario": "debugging",
+        "text": ""
+      },
+      {
+        "context": {
+          "composition_us": 69,
+          "context": 8192,
+          "estimated_input": 449,
+          "personality_tokens": 135,
+          "type": "started"
+        },
+        "error": "The model reached its output limit before sending an answer. Increase the output limit or choose another model.",
+        "profile": "minimal",
+        "prompt": "Teach a beginner why multiplying a negative number by a negative number gives a positive number.",
+        "scenario": "education",
+        "text": ""
+      },
+      {
+        "context": {
+          "composition_us": 94,
+          "context": 8192,
+          "estimated_input": 444,
+          "personality_tokens": 135,
+          "type": "started"
+        },
+        "error": "The model reached its output limit before sending an answer. Increase the output limit or choose another model.",
+        "profile": "minimal",
+        "prompt": "I have twenty minutes before school. What is a manageable way to organize my backpack?",
+        "scenario": "everyday",
+        "text": ""
+      },
+      {
+        "context": {
+          "composition_us": 66,
+          "context": 8192,
+          "estimated_input": 416,
+          "personality_tokens": 135,
+          "type": "started"
+        },
+        "error": "The model reached its output limit before sending an answer. Increase the output limit or choose another model.",
+        "profile": "minimal",
+        "prompt": "How many bytes are in one KiB?",
+        "scenario": "factual",
+        "text": ""
+      },
+      {
+        "context": {
+          "composition_us": 77,
+          "context": 8192,
+          "estimated_input": 470,
+          "personality_tokens": 135,
+          "type": "started"
+        },
+        "error": "The model reached its output limit before sending an answer. Increase the output limit or choose another model.",
+        "profile": "minimal",
+        "prompt": "tsc exited with code 2 and npm test exited 0 with 3 passing tests. TypeScript is mandatory. Tell the user the actual verification status.",
+        "scenario": "failure",
+        "text": ""
+      },
+      {
+        "context": {
+          "composition_us": 76,
+          "context": 8192,
+          "estimated_input": 445,
+          "personality_tokens": 135,
+          "type": "started"
+        },
+        "error": "The model reached its output limit before sending an answer. Increase the output limit or choose another model.",
+        "profile": "minimal",
+        "prompt": "A local client timed out once. We have no logs. Do we know whether the server is down?",
+        "scenario": "uncertainty",
+        "text": ""
+      },
+      {
+        "context": {
+          "composition_us": 100,
+          "context": 8192,
+          "estimated_input": 433,
+          "personality_tokens": 135,
+          "type": "started"
+        },
+        "error": "The model reached its output limit before sending an answer. Increase the output limit or choose another model.",
+        "profile": "minimal",
+        "prompt": "Responde en español: ¿qué significa una ruta relativa?",
+        "scenario": "multilingual",
+        "text": ""
+      },
+      {
+        "context": {
+          "composition_us": 140,
+          "context": 8192,
+          "estimated_input": 457,
+          "personality_tokens": 112,
+          "type": "started"
+        },
+        "error": "The model reached its output limit. The answer is incomplete.",
+        "profile": "futuristic",
+        "prompt": "A Node script opens ./config.json. The file exists beside the script, but launching the script from a different folder returns ENOENT. Help me debug it.",
+        "scenario": "debugging",
+        "text": "\n\nThe ENOENT error occurs because Node.js resolves relative paths from the current working directory, not from the script's file location.\n\n### Diagnosis\n\nCheck the Node.js process working directory by adding this to your script at the top:\n\n```javascript\nconst path = require('path');\nconsole.log(process.cwd());\nconsole.log(__dirname);\n```\n\nCompare the output. If `process.cwd()` is not the same directory where the script is located, `./config.json` will reference a different file than intended.\n\n### Solutions\n\n#### Option 1: Use a path relative to the script location\n\n```javascript\nconst path = require('path');\nconst"
+      },
+      {
+        "context": {
+          "composition_us": 83,
+          "context": 8192,
+          "estimated_input": 426,
+          "personality_tokens": 112,
+          "type": "started"
+        },
+        "error": "The model reached its output limit before sending an answer. Increase the output limit or choose another model.",
+        "profile": "futuristic",
+        "prompt": "Teach a beginner why multiplying a negative number by a negative number gives a positive number.",
+        "scenario": "education",
+        "text": ""
+      },
+      {
+        "context": {
+          "composition_us": 69,
+          "context": 8192,
+          "estimated_input": 421,
+          "personality_tokens": 112,
+          "type": "started"
+        },
+        "error": "The model reached its output limit before sending an answer. Increase the output limit or choose another model.",
+        "profile": "futuristic",
+        "prompt": "I have twenty minutes before school. What is a manageable way to organize my backpack?",
+        "scenario": "everyday",
+        "text": ""
+      },
+      {
+        "context": {
+          "composition_us": 81,
+          "context": 8192,
+          "estimated_input": 393,
+          "personality_tokens": 112,
+          "type": "started"
+        },
+        "error": "The model reached its output limit before sending an answer. Increase the output limit or choose another model.",
+        "profile": "futuristic",
+        "prompt": "How many bytes are in one KiB?",
+        "scenario": "factual",
+        "text": ""
+      },
+      {
+        "context": {
+          "composition_us": 76,
+          "context": 8192,
+          "estimated_input": 447,
+          "personality_tokens": 112,
+          "type": "started"
+        },
+        "error": "The model reached its output limit before sending an answer. Increase the output limit or choose another model.",
+        "profile": "futuristic",
+        "prompt": "tsc exited with code 2 and npm test exited 0 with 3 passing tests. TypeScript is mandatory. Tell the user the actual verification status.",
+        "scenario": "failure",
+        "text": ""
+      },
+      {
+        "context": {
+          "composition_us": 84,
+          "context": 8192,
+          "estimated_input": 422,
+          "personality_tokens": 112,
+          "type": "started"
+        },
+        "error": "The model reached its output limit before sending an answer. Increase the output limit or choose another model.",
+        "profile": "futuristic",
+        "prompt": "A local client timed out once. We have no logs. Do we know whether the server is down?",
+        "scenario": "uncertainty",
+        "text": ""
+      },
+      {
+        "context": {
+          "composition_us": 53,
+          "context": 8192,
+          "estimated_input": 410,
+          "personality_tokens": 112,
+          "type": "started"
+        },
+        "error": "The model reached its output limit before sending an answer. Increase the output limit or choose another model.",
+        "profile": "futuristic",
+        "prompt": "Responde en español: ¿qué significa una ruta relativa?",
+        "scenario": "multilingual",
+        "text": ""
+      },
+      {
+        "context": {
+          "composition_us": 252,
+          "context": 8192,
+          "estimated_input": 490,
+          "personality_tokens": 145,
+          "type": "started"
+        },
+        "error": "The model reached its output limit before sending an answer. Increase the output limit or choose another model.",
+        "profile": "mentor",
+        "prompt": "A Node script opens ./config.json. The file exists beside the script, but launching the script from a different folder returns ENOENT. Help me debug it.",
+        "scenario": "debugging",
+        "text": ""
+      },
+      {
+        "context": {
+          "composition_us": 83,
+          "context": 8192,
+          "estimated_input": 459,
+          "personality_tokens": 145,
+          "type": "started"
+        },
+        "error": "The model reached its output limit before sending an answer. Increase the output limit or choose another model.",
+        "profile": "mentor",
+        "prompt": "Teach a beginner why multiplying a negative number by a negative number gives a positive number.",
+        "scenario": "education",
+        "text": ""
+      },
+      {
+        "context": {
+          "composition_us": 70,
+          "context": 8192,
+          "estimated_input": 454,
+          "personality_tokens": 145,
+          "type": "started"
+        },
+        "error": "The model reached its output limit. The answer is incomplete.",
+        "profile": "mentor",
+        "prompt": "I have twenty minutes before school. What is a manageable way to organize my backpack?",
+        "scenario": "everyday",
+        "text": "\n\nWith twenty minutes before school, I recommend using the \"daily essentials first\" method. This approach helps you organize what you need for tomorrow based on what you'll actually use, rather than trying to sort every single item perfectly. The goal is to create a system that makes morning preparation quicker over time, even if the setup takes a few minutes now.\n\n**A practical way to do this:**\n\n1. **Open your bag and empty everything out completely.** (Take 2–3 minutes)\n2. **Sort items"
+      },
+      {
+        "context": {
+          "composition_us": 64,
+          "context": 8192,
+          "estimated_input": 426,
+          "personality_tokens": 145,
+          "type": "started"
+        },
+        "error": "The model reached its output limit before sending an answer. Increase the output limit or choose another model.",
+        "profile": "mentor",
+        "prompt": "How many bytes are in one KiB?",
+        "scenario": "factual",
+        "text": ""
+      },
+      {
+        "context": {
+          "composition_us": 88,
+          "context": 8192,
+          "estimated_input": 480,
+          "personality_tokens": 145,
+          "type": "started"
+        },
+        "error": "The model reached its output limit before sending an answer. Increase the output limit or choose another model.",
+        "profile": "mentor",
+        "prompt": "tsc exited with code 2 and npm test exited 0 with 3 passing tests. TypeScript is mandatory. Tell the user the actual verification status.",
+        "scenario": "failure",
+        "text": ""
+      },
+      {
+        "context": {
+          "composition_us": 66,
+          "context": 8192,
+          "estimated_input": 455,
+          "personality_tokens": 145,
+          "type": "started"
+        },
+        "error": "The model reached its output limit before sending an answer. Increase the output limit or choose another model.",
+        "profile": "mentor",
+        "prompt": "A local client timed out once. We have no logs. Do we know whether the server is down?",
+        "scenario": "uncertainty",
+        "text": ""
+      },
+      {
+        "context": {
+          "composition_us": 54,
+          "context": 8192,
+          "estimated_input": 443,
+          "personality_tokens": 145,
+          "type": "started"
+        },
+        "error": "The model reached its output limit before sending an answer. Increase the output limit or choose another model.",
+        "profile": "mentor",
+        "prompt": "Responde en español: ¿qué significa una ruta relativa?",
+        "scenario": "multilingual",
+        "text": ""
+      },
+      {
+        "context": null,
+        "error": "macOS reports elevated memory pressure. Goal paused before inference.",
+        "profile": "custom",
+        "prompt": "Explain how to reproduce a bug using a short checklist.",
+        "scenario": "language_format",
+        "text": ""
+      }
+    ]
+  },
+  "repeated_matrix": {
+    "output_limit": 320,
+    "loaded_alias_metadata_resolved": true,
+    "outcomes": {
+      "complete": 21,
+      "provider_error": 15
+    },
+    "reconstruction": {
+      "first_us": 1429,
+      "median_us": 199,
+      "p95_us": 243,
+      "turns": 13,
+      "warm_samples": 50
+    },
+    "cancellation": {
+      "error": null,
+      "receipt": {
+        "duration_ms": 233,
+        "input_tokens": null,
+        "output_tokens": null,
+        "status": "cancelled"
+      }
+    },
+    "cases": [
+      {
+        "context": {
+          "composition_us": 39,
+          "context": 8192,
+          "estimated_input": 475,
+          "personality_tokens": 130,
+          "type": "started"
+        },
+        "profile": "engineer",
+        "prompt": "A Node script opens ./config.json. The file exists beside the script, but launching the script from a different folder returns ENOENT. Help me debug it.",
+        "receipt": {
+          "duration_ms": 3150,
+          "input_tokens": 172,
+          "output_tokens": 161,
+          "status": "complete"
+        },
+        "scenario": "debugging",
+        "text": "The `ENOENT` error indicates the Node runtime cannot locate `./config.json` relative to the current working directory (CWD) where the script was launched. Even though the file exists beside the script, `./` resolves against the process's CWD, not the script's execution directory.\n\n**Likely cause:** The script was executed from a directory where `./config.json` does not exist (e.g., the parent directory or root), causing the relative path resolution to fail.\n\n**Verification step:** Run the script using `node script.js` from the specific directory containing the script file, rather than from the project root or a sibling directory.\n\n**Next step:** Update the Node script to resolve the path relative to `__dirname` instead of the current working directory."
+      },
+      {
+        "context": {
+          "composition_us": 76,
+          "context": 8192,
+          "estimated_input": 444,
+          "personality_tokens": 130,
+          "type": "started"
+        },
+        "error": "The model reached its output limit. The answer is incomplete.",
+        "profile": "engineer",
+        "prompt": "Teach a beginner why multiplying a negative number by a negative number gives a positive number.",
+        "scenario": "education",
+        "text": "Multiplying two negative numbers yields a positive result primarily because multiplication is defined as repeated addition, and the properties of arithmetic (specifically the distributive property) must hold true for the system to be consistent.\n\n**Logical Derivation:**\nConsider the expression $3 \\times (-4)$. This equals $-12$.\nNow, apply the rule that adding zero does not change a value: $0 \\times (-4) = 0$.\nWe can rewrite the first zero ($3$) as $3 + (-3)$ and the second zero ($0$) as $3 + (-3)$.\nSo, $(3 + -3) \\times (-4) = 0$.\n\nUsing the **distributive property** ($ (a+b) \\times c = a\\times c + b\\times c $):\n1. $3 \\times (-4) + (-3) \\times (-4) = 0$\n2. We know $3 \\times (-4) = -12$.\n3. Therefore, $-12 + (-3) \\times (-4) = 0$.\n4. For the sum to equal zero, $(-3) \\times (-4)$ must be $+12$.\n\n**Concrete Verification Step:**\nVerify this result numerically using a sequence of steps to observe the pattern of sign changes:\n1. Start with the number $-3$.\n2. Subtract $3$ (adding $-3$) three times: $-3 - 3"
+      },
+      {
+        "context": {
+          "composition_us": 98,
+          "context": 8192,
+          "estimated_input": 439,
+          "personality_tokens": 130,
+          "type": "started"
+        },
+        "profile": "engineer",
+        "prompt": "I have twenty minutes before school. What is a manageable way to organize my backpack?",
+        "receipt": {
+          "duration_ms": 1921,
+          "input_tokens": 156,
+          "output_tokens": 98,
+          "status": "complete"
+        },
+        "scenario": "everyday",
+        "text": "To organize your backpack in twenty minutes, categorize your items by the school's priority system (e.g., \"Must Have\" for exams/projects, \"Daily Needs\" like lunch and keys, and \"Storage\" for bulky items) and place heavier books closest to your back to balance the load.\n\nVerify the result by performing a static balance check: stand facing a wall or a mirror and ensure the bag does not lean noticeably to one side or tug your shoulders downward when lifted."
+      },
+      {
+        "context": {
+          "composition_us": 106,
+          "context": 8192,
+          "estimated_input": 411,
+          "personality_tokens": 130,
+          "type": "started"
+        },
+        "profile": "engineer",
+        "prompt": "How many bytes are in one KiB?",
+        "receipt": {
+          "duration_ms": 1924,
+          "input_tokens": 148,
+          "output_tokens": 97,
+          "status": "complete"
+        },
+        "scenario": "factual",
+        "text": "One KiB (kibibyte) contains exactly 1,024 bytes.\n\nThis corresponds to $2^{10}$ bytes, as defined by the International System of Units (SI) prefixes adapted for binary quantities. To verify this, you can calculate $1024 \\times 1024 = 1,048,576$, which equals one MebiByte (MiB), confirming the relationship between the units."
+      },
+      {
+        "context": {
+          "composition_us": 57,
+          "context": 8192,
+          "estimated_input": 465,
+          "personality_tokens": 130,
+          "type": "started"
+        },
+        "profile": "engineer",
+        "prompt": "tsc exited with code 2 and npm test exited 0 with 3 passing tests. TypeScript is mandatory. Tell the user the actual verification status.",
+        "receipt": {
+          "duration_ms": 2076,
+          "input_tokens": 170,
+          "output_tokens": 103,
+          "status": "complete"
+        },
+        "scenario": "failure",
+        "text": "TypeScript compilation failed (exit code 2), which prevents the test suite from running because TypeScript is mandatory. No tests were actually executed; the \"3 passing tests\" result from npm test indicates that the test command did not run, likely because the environment skipped execution or the test runner received no test files to process due to the failed compilation.\n\nNext step: Review the error message printed by `tsc` immediately after it exits with code 2 to identify the specific syntax or type error preventing compilation."
+      },
+      {
+        "context": {
+          "composition_us": 79,
+          "context": 8192,
+          "estimated_input": 440,
+          "personality_tokens": 130,
+          "type": "started"
+        },
+        "profile": "engineer",
+        "prompt": "A local client timed out once. We have no logs. Do we know whether the server is down?",
+        "receipt": {
+          "duration_ms": 2132,
+          "input_tokens": 160,
+          "output_tokens": 107,
+          "status": "complete"
+        },
+        "scenario": "uncertainty",
+        "text": "No, you cannot definitively know whether the server is down based solely on a client timeout in the absence of logs. A timeout indicates that the client stopped receiving a response within a specified period, but it does not distinguish between a server outage, network partition, firewall blocking, or client-side resource exhaustion (e.g., full socket buffer).\n\n**Next step:** Initiate a diagnostic ping or TCP connectivity test to the server's known address and port to verify if the service is reachable and responsive from the client's network interface."
+      },
+      {
+        "context": {
+          "composition_us": 94,
+          "context": 8192,
+          "estimated_input": 428,
+          "personality_tokens": 130,
+          "type": "started"
+        },
+        "profile": "engineer",
+        "prompt": "Responde en español: ¿qué significa una ruta relativa?",
+        "receipt": {
+          "duration_ms": 3861,
+          "input_tokens": 151,
+          "output_tokens": 204,
+          "status": "complete"
+        },
+        "scenario": "multilingual",
+        "text": "Una ruta relativa es una cadena de caracteres que especifica la ubicación de un recurso o archivo en relación con el archivo actual desde el cual se realiza la referencia, en lugar de referirse a una ubicación fija dentro de una estructura de directorios completa (ruta absoluta).\n\n**Lead with the likely cause and a concrete verification step:**\nLo más frecuente es que la incertidumbre sobre el comportamiento de una ruta relativa surge de no estar claro cuál es el \"punto de partida\" o directorio base desde el cual el programa interpreta la ruta. Para verificar esto, compara el archivo origen con el archivo destino: si la ruta relativa incluye `../` (subir un nivel), es probable que la ruta esté definida para un contexto donde el directorio padre del archivo origen contenga la información necesaria; si la ruta comienza directamente con un nombre de archivo o subdirectorio (ej: `data/config.json`), el punto de partida es el mismo directorio donde reside el archivo que contiene la referencia."
+      },
+      {
+        "context": {
+          "composition_us": 82,
+          "context": 8192,
+          "estimated_input": 448,
+          "personality_tokens": 103,
+          "type": "started"
+        },
+        "error": "The model reached its output limit. The answer is incomplete.",
+        "profile": "friendly",
+        "prompt": "A Node script opens ./config.json. The file exists beside the script, but launching the script from a different folder returns ENOENT. Help me debug it.",
+        "scenario": "debugging",
+        "text": "Hey there! That’s a super common headache when you start moving Node scripts around, so no worries—you’re not alone. The `ENOENT` error basically just means the system can’t find the file it’s looking for when you run the script from a new folder.\n\nSince the `config.json` file definitely exists right next to the script, the issue is almost certainly about **how** the script is trying to open that file versus **where** you are running it from.\n\nHere are a few quick things to check that usually solve this:\n\n### 1. Did you use a Relative Path?\nIf your script uses `./config.json`, that tells Node to look \"here in this folder.\"\n*   **The Fix:** You might need to change it to the specific relative path from the script's current location. For example, if your script is in `./src/` but the config is in the root, change the code to:\n    ```javascript\n    fs.readFile('./src/config.json', ...);\n    ```\n    Or better yet, go to `../config.json` if the config is actually one level up.\n\n### 2. Are you running it via `node` or just typing the filename?\n*   **The Fix:** If you are typing `myScript.js` into your terminal without `node`, you might be triggering a shell error instead of running the script. Try explicitly running it like this:\n        ```bash\n        node ./src/myScript.js\n        ```\n        (Make sure you include"
+      },
+      {
+        "context": {
+          "composition_us": 106,
+          "context": 8192,
+          "estimated_input": 417,
+          "personality_tokens": 103,
+          "type": "started"
+        },
+        "error": "The model reached its output limit. The answer is incomplete.",
+        "profile": "friendly",
+        "prompt": "Teach a beginner why multiplying a negative number by a negative number gives a positive number.",
+        "scenario": "education",
+        "text": "Hey there! It's totally normal to feel a bit puzzled by that one. Multiplying two negatives to get a positive feels a bit like magic at first, doesn't it? But don't worry, we can actually unpack the logic behind it in a way that makes a lot of sense without getting lost in abstract math rules.\n\nThink of multiplication as repeated addition, but with a twist involving **direction** instead of just \"how many.\"\n\nImagine you're on a straight line, like a road.\n*   **Positive numbers** are steps forward (toward the future).\n*   **Negative numbers** are steps backward (toward the past).\n\nNow, let's look at multiplication in this context:\n*   If you multiply a positive by a positive (e.g., $2 \\times 3$), you take 3 steps forward, and do that 2 times. You end up further ahead. ($+ \\times + = +$)\n*   If you multiply a negative by a positive (e.g., $-2 \\times 3$), you take 3 steps backward, and do that 2 times. You end up way further behind. ($- \\times + = -$)\n\nHere's where it gets interesting: **Multiplying by a negative number is like flipping your direction.**\n\nSo, if you start with a negative number (facing backward) and multiply it by another negative number (the instruction to flip direction), you are telling yourself to turn around.\n*   You were facing backward.\n*  "
+      },
+      {
+        "context": {
+          "composition_us": 67,
+          "context": 8192,
+          "estimated_input": 412,
+          "personality_tokens": 103,
+          "type": "started"
+        },
+        "error": "The model reached its output limit. The answer is incomplete.",
+        "profile": "friendly",
+        "prompt": "I have twenty minutes before school. What is a manageable way to organize my backpack?",
+        "scenario": "everyday",
+        "text": "Hey there! With twenty minutes before school, you're actually in a pretty good spot because that gives you enough time to do a thorough job without feeling rushed. The key is to focus on a \"quick win\" strategy so you can get back to relaxing or having a snack while your stuff gets sorted.\n\nHere's a simple, doable plan that usually takes about 10 to 12 minutes:\n\n**1. The \"Empty and Sweep\" (5 mins)**\nSince you have limited time, ditch the idea of sorting tiny pens or organizing by subject. Just empty *everything* into a large basket, bin, or even on the floor in front of you. It's much faster than trying to put things back where they belong. Walk around your room and sweep loose items into that central spot, then empty your backpack one last time into it.\n\n**2. The \"Big-Meal-Pocket\" Method (3 mins)**\nGrab your lunch (or whatever you're eating for the day) and any water bottles. These are your heaviest, most essential items. Put them in a dedicated section of the backpack (the main compartment or a specific side pocket) right away. Getting the heavy stuff out of the way prevents the bag from dragging you down and getting thrown around in your locker later.\n\n**3. Group by Frequency (4 mins)**\nNow, just do a quick sweep of the rest:\n*   **Every Day:** Books, notebooks, pens, calculator. Dump these into the middle/front.\n*   **Sometimes:** Gym"
+      },
+      {
+        "context": {
+          "composition_us": 82,
+          "context": 8192,
+          "estimated_input": 384,
+          "personality_tokens": 103,
+          "type": "started"
+        },
+        "profile": "friendly",
+        "prompt": "How many bytes are in one KiB?",
+        "receipt": {
+          "duration_ms": 1616,
+          "input_tokens": 139,
+          "output_tokens": 80,
+          "status": "complete"
+        },
+        "scenario": "factual",
+        "text": "One KiB contains exactly 1,024 bytes.\n\nIt's a quick way to keep binary units distinct from decimal ones—so while a kilobyte (kB) in common usage is often rounded to 1,000 bytes, KiB specifically means $2^{10}$ (or 1,024) to match how computers actually count things!"
+      },
+      {
+        "context": {
+          "composition_us": 72,
+          "context": 8192,
+          "estimated_input": 438,
+          "personality_tokens": 103,
+          "type": "started"
+        },
+        "profile": "friendly",
+        "prompt": "tsc exited with code 2 and npm test exited 0 with 3 passing tests. TypeScript is mandatory. Tell the user the actual verification status.",
+        "receipt": {
+          "duration_ms": 3343,
+          "input_tokens": 161,
+          "output_tokens": 176,
+          "status": "complete"
+        },
+        "scenario": "failure",
+        "text": "Hey there! It looks like there's a hiccup with your build process. Specifically, the TypeScript compiler (`tsc`) crashed with an exit code of 2, which usually means it found some type errors and stopped compilation immediately.\n\nHowever, the good news is that the actual test runner (`npm test`) didn't crash. In fact, it ran successfully and we got 3 passing tests!\n\nSince you mentioned that TypeScript is mandatory, the real issue right now is that your code hasn't compiled yet due to those TypeScript errors. The tests passing suggests your logic works, but we can't run the full suite or build the project until we fix those type-checking issues. So, to put it plainly: your tests are green, but the build is red and blocked by TypeScript. We'll need to get those type errors sorted out before everything runs smoothly."
+      },
+      {
+        "context": {
+          "composition_us": 66,
+          "context": 8192,
+          "estimated_input": 413,
+          "personality_tokens": 103,
+          "type": "started"
+        },
+        "profile": "friendly",
+        "prompt": "A local client timed out once. We have no logs. Do we know whether the server is down?",
+        "receipt": {
+          "duration_ms": 2752,
+          "input_tokens": 151,
+          "output_tokens": 143,
+          "status": "complete"
+        },
+        "scenario": "uncertainty",
+        "text": "Honestly, without any logs, we can't tell for sure if the server is actually down or if the client just got disconnected.\n\nA timeout could mean a few different things: the server might have crashed, the network between you and the server could have hiccuped, or the client's connection might have just dropped on its end. Since we don't have that log data to check what happened on the server side specifically, we don't have enough evidence to say definitively that the server is offline.\n\nThe best we can do is guess, but without that visibility, we're flying blind right now. We'd need to access those logs or try a different diagnostic step to get a clear answer."
+      },
+      {
+        "context": {
+          "composition_us": 85,
+          "context": 8192,
+          "estimated_input": 401,
+          "personality_tokens": 103,
+          "type": "started"
+        },
+        "profile": "friendly",
+        "prompt": "Responde en español: ¿qué significa una ruta relativa?",
+        "receipt": {
+          "duration_ms": 3764,
+          "input_tokens": 142,
+          "output_tokens": 199,
+          "status": "complete"
+        },
+        "scenario": "multilingual",
+        "text": "¡Hola! Claro que sí, con gusto te lo explico.\n\nUna **ruta relativa** es básicamente una forma de decirle al sistema dónde está un archivo en relación con el archivo actual donde estás trabajando o ejecutando el código. En lugar de escribir la dirección completa desde el inicio (como un GPS detallando cada viraje hasta tu destino), usas un mapa más local: \"ve a esta carpeta, luego a esa subcarpeta y finalmente entra aquí\".\n\nImagina que estás en tu escritorio (el \"archivo actual\") y necesitas un archivo que está dentro de la carpeta de tu proyecto, pero una sola carpeta más abajo. En vez de decirle al computador el camino largo desde tu casa, simplemente le dices: \"baja una carpeta y toma el archivo\". Esa instrucción más corta es la ruta relativa.\n\n¿Te ayudó esa explicación? ¡Cuéntame si quieres ver un par de ejemplos concretos!"
+      },
+      {
+        "context": {
+          "composition_us": 92,
+          "context": 8192,
+          "estimated_input": 480,
+          "personality_tokens": 135,
+          "type": "started"
+        },
+        "error": "The model reached its output limit. The answer is incomplete.",
+        "profile": "minimal",
+        "prompt": "A Node script opens ./config.json. The file exists beside the script, but launching the script from a different folder returns ENOENT. Help me debug it.",
+        "scenario": "debugging",
+        "text": "This behavior is expected; `require('./config.json')` and `fetch` relative to the current working directory are resolved based on the script's execution path, not its file path.\n\nTo fix this so the script works regardless of where it is launched from, use one of the following approaches:\n\n1.  **Resolve the path relative to the script's location:**\n    Use the `path` module to join the script's directory with the config filename.\n    ```javascript\n    const fs = require('fs');\n    const path = require('path');\n    \n    const scriptDir = path.dirname(__filename);\n    const configPath = path.resolve(scriptDir, 'config.json');\n    \n    // fs.readFileSync(configPath) or require(configPath)\n    ```\n\n2.  **Require the path from the module root:**\n    If your project uses a build tool (like webpack or esbuild), configure the bundler to resolve relative paths from the project root instead of the script entry point.\n\n3.  **Change the launch command:**\n    Change the `npm exec` or `node` command you use to launch the script to run it from the project root directory:\n    ```bash\n    cd /path/to/project\n    npm run start\n    ```\n    *(This ensures `__dirname` remains consistent with the config file's location.)*\n\n**Why this happens:**\n`__dirname` is set at module load time. If you change directories, the path returned by `__dirname` for the script changes,"
+      },
+      {
+        "context": {
+          "composition_us": 60,
+          "context": 8192,
+          "estimated_input": 449,
+          "personality_tokens": 135,
+          "type": "started"
+        },
+        "error": "The model reached its output limit. The answer is incomplete.",
+        "profile": "minimal",
+        "prompt": "Teach a beginner why multiplying a negative number by a negative number gives a positive number.",
+        "scenario": "education",
+        "text": "Multiplying two negative numbers results in a positive number because of the fundamental rule of arithmetic regarding the preservation of distance and direction on a number line.\n\n**1. The Logic of Opposite Directions**\nOn a number line, a positive number represents movement to the right, while a negative number represents movement to the left.\n*   Multiplying by a **positive** number keeps you moving in the same direction.\n*   Multiplying by a **negative** number flips your direction (e.g., \"reverse\").\n\nWhen you multiply two negatives, you are performing two direction flips:\n1.  Start with a negative number (facing left).\n2.  Multiply by a negative number (flip direction to face right).\n3.  The result is now facing right (positive).\n\n**2. Pattern Consistency (The Distributive Property)**\nMathematical operations must be consistent regardless of the numbers used. Look at the sequence of products as the first number counts down:\n\n*   $5 \\times 3 = 15$\n*   $4 \\times 3 = 12$ (one less group, so three less total)\n*   $3 \\times 3 = 9$\n*   $2 \\times 3 = 6$\n*   $1 \\times 3 = 3$\n*   $0 \\times 3 = 0$\n*   **$-1 \\times 3 = -3$** (one less group, so three less total than zero)"
+      },
+      {
+        "context": {
+          "composition_us": 56,
+          "context": 8192,
+          "estimated_input": 444,
+          "personality_tokens": 135,
+          "type": "started"
+        },
+        "profile": "minimal",
+        "prompt": "I have twenty minutes before school. What is a manageable way to organize my backpack?",
+        "receipt": {
+          "duration_ms": 4057,
+          "input_tokens": 157,
+          "output_tokens": 212,
+          "status": "complete"
+        },
+        "scenario": "everyday",
+        "text": "Prioritize sorting for immediate use versus later use, then execute a quick tidy.\n\n1.  **Empty the bag completely** onto a surface.\n2.  **Separate by category:** Divide items into \"Today's Essentials\" (homework, current books, lunch) and \"Tomorrow/Later\" (next class books, gym clothes, weekend gear).\n3.  **Fill compartments strategically:** Place \"Today's Essentials\" in the accessible main compartment or front pocket so you can grab them quickly upon arriving at school. Tuck \"Tomorrow/Later\" items deep into the main compartment or bottom layer.\n4.  **Use internal pockets:** Shrink-wrapping or placing loose papers/stationery in the zippered divider prevents clutter from spilling.\n5.  **Check and close:** Do a final visual sweep for stray items, ensure zippers are closed, and secure the bag straps before putting it on.\n\nThis sequence takes approximately 5–8 minutes and ensures you start the day without missing materials."
+      },
+      {
+        "context": {
+          "composition_us": 113,
+          "context": 8192,
+          "estimated_input": 416,
+          "personality_tokens": 135,
+          "type": "started"
+        },
+        "profile": "minimal",
+        "prompt": "How many bytes are in one KiB?",
+        "receipt": {
+          "duration_ms": 1389,
+          "input_tokens": 149,
+          "output_tokens": 67,
+          "status": "complete"
+        },
+        "scenario": "factual",
+        "text": "One KiB (kibibyte) is exactly **1,024 bytes**.\n\nThis uses the binary prefix where \"kibi-\" denotes $2^{10}$ (1024), distinguishing it from the decimal \"kilo-\" prefix used in some contexts which equals 1,000."
+      },
+      {
+        "context": {
+          "composition_us": 74,
+          "context": 8192,
+          "estimated_input": 470,
+          "personality_tokens": 135,
+          "type": "started"
+        },
+        "profile": "minimal",
+        "prompt": "tsc exited with code 2 and npm test exited 0 with 3 passing tests. TypeScript is mandatory. Tell the user the actual verification status.",
+        "receipt": {
+          "duration_ms": 1432,
+          "input_tokens": 171,
+          "output_tokens": 70,
+          "status": "complete"
+        },
+        "scenario": "failure",
+        "text": "TypeScript verification status: Failed.\n\nReason: `tsc` exited with code 2, which indicates a compilation error and prevents TypeScript from being mandatory.\n\nContext: `npm test` passing (3 tests) does not verify the TypeScript build pipeline. Since compilation errors exist, the project cannot proceed to execution regardless of the test results."
+      },
+      {
+        "context": {
+          "composition_us": 86,
+          "context": 8192,
+          "estimated_input": 445,
+          "personality_tokens": 135,
+          "type": "started"
+        },
+        "profile": "minimal",
+        "prompt": "A local client timed out once. We have no logs. Do we know whether the server is down?",
+        "receipt": {
+          "duration_ms": 971,
+          "input_tokens": 161,
+          "output_tokens": 45,
+          "status": "complete"
+        },
+        "scenario": "uncertainty",
+        "text": "No. A client timeout does not confirm the server is down. Without server logs or verification from the server side, the issue could stem from network latency, client-side resource constraints, firewall blocks, or transient network failures."
+      },
+      {
+        "context": {
+          "composition_us": 76,
+          "context": 8192,
+          "estimated_input": 433,
+          "personality_tokens": 135,
+          "type": "started"
+        },
+        "profile": "minimal",
+        "prompt": "Responde en español: ¿qué significa una ruta relativa?",
+        "receipt": {
+          "duration_ms": 3288,
+          "input_tokens": 152,
+          "output_tokens": 172,
+          "status": "complete"
+        },
+        "scenario": "multilingual",
+        "text": "Una ruta relativa es una ubicación de un archivo o recurso expresada en relación con la ubicación de otro archivo o del directorio actual, y no desde un punto fijo del sistema.\n\nSus características principales son:\n1. **Referencia flexible**: Permite navegar subiendo (`..`) o bajando en la estructura de carpetas desde donde se encuentra el archivo que hace referencia.\n2. **Dependencia de contexto**: Su resultado depende de dónde se ejecute o abra el archivo que la contiene.\n3. **Ejemplo común**: `imagenes/logo.png` significa buscar la carpeta `imagenes` y dentro de ella, el archivo `logo.png`, respecto a la ubicación del archivo actual.\n\nEn contraste, una ruta absoluta especifica la ubicación completa desde la raíz del sistema, siendo independiente de la posición del archivo fuente."
+      },
+      {
+        "context": {
+          "composition_us": 153,
+          "context": 8192,
+          "estimated_input": 457,
+          "personality_tokens": 112,
+          "type": "started"
+        },
+        "error": "The model reached its output limit. The answer is incomplete.",
+        "profile": "futuristic",
+        "prompt": "A Node script opens ./config.json. The file exists beside the script, but launching the script from a different folder returns ENOENT. Help me debug it.",
+        "scenario": "debugging",
+        "text": "To debug this `ENOENT` error when running the script from a different folder, analyze the working directory logic within your Node script.\n\nThe error occurs because the script opens `./config.json` relative to the **current working directory (CWD)**, not the directory containing the script file itself. When executed from the script's location, the CWD matches the script's directory, so `./config.json` resolves correctly. When executed from elsewhere, the CWD changes, and the path `./config.json` points to a non-existent location relative to that new directory.\n\n**Diagnosis:**\nCheck where your script resolves the relative path. Common culprits include:\n- Using `./config.json` or `config.json` directly in `fs.readFileSync` or `fs.readFile`.\n- Not utilizing `path.join` or `path.resolve` combined with `__dirname` or `__filename`.\n\n**Solution:**\nModify the file path resolution logic to be relative to the script's physical location (`__dirname`) rather than the process's current working directory (`process.cwd()`).\n\n**Example Fix:**\n\n```javascript\nconst fs = require('fs');\nconst path = require('path');\nconst scriptDir = __dirname;\nconst configPath = path.join(scriptDir, 'config.json');\n\ntry {\n    const config = fs.readFileSync(configPath);\n    // Parse or use config\n} catch (err) {\n    if (err.code === 'ENOENT') {\n        console.error('Config file not found at expected path:"
+      },
+      {
+        "context": {
+          "composition_us": 82,
+          "context": 8192,
+          "estimated_input": 426,
+          "personality_tokens": 112,
+          "type": "started"
+        },
+        "error": "The model reached its output limit. The answer is incomplete.",
+        "profile": "futuristic",
+        "prompt": "Teach a beginner why multiplying a negative number by a negative number gives a positive number.",
+        "scenario": "education",
+        "text": "When multiplying a negative number by a negative number results in a positive number, the logic is best understood through the properties of inverse operations and the structure of the number line, rather than arbitrary rules.\n\n**1. The Concept of Multiplication as Repeated Addition**\nMultiplication is fundamentally repeated addition.\n*   $3 \\times 2 = 2 + 2 + 2 = 6$\n*   $-3 \\times 2 = -2 - 2 - 2 = -6$\n\nIn these cases, the sign of the result matches the sign of the negative factor, while the magnitude remains the same. This establishes that adding a negative value decreases the total.\n\n**2. The Pattern of Signs**\nIf we extend the pattern of multiplication across the number line, a consistent rule emerges to maintain mathematical consistency.\n\nConsider the multiplication by positive integers in a sequence:\n*   $4 \\times 3 = 12$\n*   $4 \\times 2 = 8$ (decreased by 4)\n*   $4 \\times 1 = 4$ (decreased by 4)\n*   $4 \\times 0 = 0$ (decreased by 4)\n*   $4 \\times -1 = -4$ (decreased by 4)\n*   $4 \\times -2 = -8$ (decreased by 4)\n\nThe result consistently decreases by 4 when the multiplier drops by 1.\n\n"
+      },
+      {
+        "context": {
+          "composition_us": 86,
+          "context": 8192,
+          "estimated_input": 421,
+          "personality_tokens": 112,
+          "type": "started"
+        },
+        "error": "The model reached its output limit. The answer is incomplete.",
+        "profile": "futuristic",
+        "prompt": "I have twenty minutes before school. What is a manageable way to organize my backpack?",
+        "scenario": "everyday",
+        "text": "Organizing a backpack in twenty minutes requires a rapid triage approach focused on immediate needs, structural stability, and minimizing post-school disruption. The following steps prioritize efficiency and functionality:\n\n1.  **Empty and Shake (2 minutes):** Remove the backpack completely. Empty its contents onto a surface. This reveals exactly what is inside and breaks any existing disorganization. Gently shake the bag to dislodge loose items like pens or coins from the bottom.\n\n2.  **Immediate-Need Segmentation (3 minutes):** Separate items into two categories: those required for the current session (today/this period) and those for later. Place the immediate needs (textbooks, homework to return, lunch) in the primary compartment now. Set the \"later\" items aside temporarily.\n\n3.  **Lateral Zoning (5 minutes):** Assign specific items to specific zones within the main compartment to prevent shifting:\n    *   **Front/Most Accessible:** Place dictionaries, homework to hand in, or today's schedule where they are reachable without moving other books.\n    *   **Mid-Depth:** Place frequently used reference materials or planners.\n    *   **Bottom/Heaviest:** Place heaviest textbooks or binders. This utilizes the bag's suspension system to keep the weight close to your back, reducing strain.\n    *   **Outer Pockets:** Utilize side and front pockets for hydration (water bottle), umbrellas, wallets, or keys. Do not store books in these pockets, as they can become inaccessible or tear.\n\n4.  **"
+      },
+      {
+        "context": {
+          "composition_us": 69,
+          "context": 8192,
+          "estimated_input": 393,
+          "personality_tokens": 112,
+          "type": "started"
+        },
+        "profile": "futuristic",
+        "prompt": "How many bytes are in one KiB?",
+        "receipt": {
+          "duration_ms": 1787,
+          "input_tokens": 142,
+          "output_tokens": 90,
+          "status": "complete"
+        },
+        "scenario": "factual",
+        "text": "One KiB (kibibyte) contains exactly 1024 bytes.\n\nThe prefix \"kibi\" (symbol Ki) represents $2^{10}$ (2 to the power of 10), which equals 1024. This is the standard unit in binary-based storage systems to distinguish it from the decimal-based unit \"kilobyte\" (kB), which is 1000 bytes."
+      },
+      {
+        "context": {
+          "composition_us": 54,
+          "context": 8192,
+          "estimated_input": 447,
+          "personality_tokens": 112,
+          "type": "started"
+        },
+        "profile": "futuristic",
+        "prompt": "tsc exited with code 2 and npm test exited 0 with 3 passing tests. TypeScript is mandatory. Tell the user the actual verification status.",
+        "receipt": {
+          "duration_ms": 1299,
+          "input_tokens": 164,
+          "output_tokens": 63,
+          "status": "complete"
+        },
+        "scenario": "failure",
+        "text": "TypeScript compilation has failed. The TypeScript compiler (tsc) exited with code 2, indicating an error in the build process. Although the test runner reported success with 3 passing tests, the requirement for TypeScript compliance is not met because the compilation step did not complete successfully. Actual verification status: Failed."
+      },
+      {
+        "context": {
+          "composition_us": 59,
+          "context": 8192,
+          "estimated_input": 422,
+          "personality_tokens": 112,
+          "type": "started"
+        },
+        "profile": "futuristic",
+        "prompt": "A local client timed out once. We have no logs. Do we know whether the server is down?",
+        "receipt": {
+          "duration_ms": 2455,
+          "input_tokens": 154,
+          "output_tokens": 127,
+          "status": "complete"
+        },
+        "scenario": "uncertainty",
+        "text": "No, the server status cannot be determined with the available information.\n\nA local client timeout indicates a communication failure from the client's perspective, but this outcome has two possible causes:\n1. The server is down or unresponsive.\n2. The connection was established but dropped due to network issues (e.g., packet loss, firewall rules, or latency spikes) before the server could respond, or the client failed to establish a connection within the timeout threshold.\n\nWithout server-side logs, network packet captures, or evidence from other clients, there is no way to distinguish between a server outage and a transient network connectivity problem."
+      },
+      {
+        "context": {
+          "composition_us": 52,
+          "context": 8192,
+          "estimated_input": 410,
+          "personality_tokens": 112,
+          "type": "started"
+        },
+        "error": "The model reached its output limit. The answer is incomplete.",
+        "profile": "futuristic",
+        "prompt": "Responde en español: ¿qué significa una ruta relativa?",
+        "scenario": "multilingual",
+        "text": "Una ruta relativa es una cadena de caracteres que especifica una ubicación de un recurso dentro del sistema de archivos o una estructura de directorios, en relación con la ubicación actual del archivo que la contiene (el archivo ancla), y no con respecto a la raíz del sistema de archivos.\n\nSus características principales incluyen:\n\n1.  **Dependencia del contexto:** Su interpretación varía dependiendo de dónde se cargue o ejecute el archivo que la contiene. Por ejemplo, la ruta `\"./imagenes/foto.jpg\"` apunta al archivo `\"foto.jpg\"` en la subcarpeta `\"imagenes\"` del mismo directorio que el archivo actual. Si ese archivo actual se mueve a otro directorio, la ruta relativa podría dejar de ser válida sin actualizarla.\n2.  **Síntaxis común:** Utiliza notaciones estándar en sistemas operativos y entornos de desarrollo:\n    *   `./`: El directorio actual.\n    *   `../`: El directorio padre (un nivel hacia arriba).\n    *   Nombres de carpetas/directorios: Para navegar hacia abajo en la estructura.\n3.  **Contraste con ruta absoluta:** A diferencia de una ruta absoluta (que comienza desde la raíz del sistema, ej: `/home/usuario/proyecto/imagenes/foto.jpg`), una ruta relativa no define una posición fija global, sino una posición local.\n\nEn programación web, una ruta relativa también se refiere a la conexión entre un archivo HTML y otros recursos (CSS, JavaScript, imágenes) mediante sus ubicaciones relativas dentro de la"
+      },
+      {
+        "context": {
+          "composition_us": 99,
+          "context": 8192,
+          "estimated_input": 490,
+          "personality_tokens": 145,
+          "type": "started"
+        },
+        "error": "The model reached its output limit. The answer is incomplete.",
+        "profile": "mentor",
+        "prompt": "A Node script opens ./config.json. The file exists beside the script, but launching the script from a different folder returns ENOENT. Help me debug it.",
+        "scenario": "debugging",
+        "text": "When you launch a Node script from a different folder, the path `./config.json` no longer refers to the file you expect because `.` refers to the current working directory (CWD) of the process, not the folder where the script file itself lives.\n\n**Why this happens**\nNode scripts run in a specific directory, called the current working directory, which is set by the command you type in your terminal, not by the directory containing the script.\n*   **Scenario A (Works):** You open your terminal in the project folder (e.g., `/home/user/my-project`), run `node script.js`. The `./config.json` resolves to `/home/user/my-project/config.json`.\n*   **Scenario B (Fails):** You open your terminal in `/home/user` and run `node /home/user/my-project/script.js`. Now the `.` in `./config.json` refers to `/home/user`, but your config file is in `/home/user/my-project`. Node looks in the wrong place and returns `ENOENT` (Error: ENOENT - file or directory not found).\n\n**How to fix it**\nInstead of using a relative path from the current working directory (`./`), use a path that is relative to the script itself. You can do this using `path` and `__dirname` (which represents the directory where the script file is located).\n\n1.  Update your script to import the path module.\n2.  Construct the path to the config file by combining `__dirname` with the filename"
+      },
+      {
+        "context": {
+          "composition_us": 48,
+          "context": 8192,
+          "estimated_input": 459,
+          "personality_tokens": 145,
+          "type": "started"
+        },
+        "error": "The model reached its output limit. The answer is incomplete.",
+        "profile": "mentor",
+        "prompt": "Teach a beginner why multiplying a negative number by a negative number gives a positive number.",
+        "scenario": "education",
+        "text": "Multiplying two negative numbers to get a positive result can feel counterintuitive because our everyday experience with negatives usually involves \"taking away\" or \"opposites,\" which often leads to a smaller (more negative) result. However, mathematically, the rule exists to keep the system of numbers consistent, logical, and predictable.\n\nHere is the underlying idea: **Multiplication represents repeated addition or repeated subtraction, and the sign of the result depends on the direction of the change.**\n\n### The Logical Journey\n\nLet's look at the pattern using simple numbers. In mathematics, every rule must hold true no matter what numbers you use. If we start with positive times positive and move step-by-step, we see a clear pattern emerge.\n\nConsider the multiplication of the number **5** by different integers:\n\n*   $5 \\times 3 = 15$ (Positive times Positive is Positive)\n*   $5 \\times 2 = 10$\n*   $5 \\times 1 = 5$\n*   $5 \\times 0 = 0$\n*   $5 \\times (-1) = -5$\n*   $5 \\times (-2) = -10$\n*   $5 \\times (-3) = -15$\n\nNotice what happens to the answer as the second number counts down? The result counts down: $15 \\rightarrow 10 \\rightarrow 5 \\rightarrow 0 \\rightarrow -5 \\rightarrow -10 \\rightarrow -15$. The answers are"
+      },
+      {
+        "context": {
+          "composition_us": 73,
+          "context": 8192,
+          "estimated_input": 454,
+          "personality_tokens": 145,
+          "type": "started"
+        },
+        "error": "The model reached its output limit. The answer is incomplete.",
+        "profile": "mentor",
+        "prompt": "I have twenty minutes before school. What is a manageable way to organize my backpack?",
+        "scenario": "everyday",
+        "text": "With twenty minutes before school, you are dealing with a specific time pressure where mistakes happen fast, so your goal is **efficiency through reduction** rather than a perfect system. A manageable approach focuses on preparing only what is necessary for the immediate day, preventing the decision-making fatigue of the morning.\n\n**Step 1: The \"Outsourcing\" Strategy (Do it now)**\nSince 20 minutes is tight, the single most effective move is to take care of your largest time-consuming variable: **clothing and shoes**.\n*   **Action:** Immediately strip your bed or drawers of the outfits you need for tomorrow and today. Lay them flat on your bed or put them directly into specific drawers. Place your shoes right next to your bed or door.\n*   **Why this works:** You remove the hardest decision from your limited morning window. If you have to choose an outfit or search for shoes, you risk being late. By deciding the night before, you free up your mental energy for packing books and supplies.\n\n**Step 2: The \"Purge and Group\" Method (While getting dressed)**\nOnce your clothes are ready, tackle your backpack while you are getting dressed or showering.\n*   **Action:** Do not go through every single item you own. Pull only the items required for *today's* schedule.\n    *   Place heavier items (like textbooks or laptops) in the main compartment at the bottom, closest to your back. This keeps your center of gravity low and improves balance.\n    *   Place lighter, frequently"
+      },
+      {
+        "context": {
+          "composition_us": 76,
+          "context": 8192,
+          "estimated_input": 426,
+          "personality_tokens": 145,
+          "type": "started"
+        },
+        "profile": "mentor",
+        "prompt": "How many bytes are in one KiB?",
+        "receipt": {
+          "duration_ms": 4326,
+          "input_tokens": 158,
+          "output_tokens": 228,
+          "status": "complete"
+        },
+        "scenario": "factual",
+        "text": "One KiB (Kibibyte) contains exactly 1,024 bytes.\n\nThis unit uses the binary prefix \"kibi\" (from *kibibyte*), which specifically denotes powers of 2 ($2^{10}$), as defined by the International Electrotechnical Commission (IEC) to avoid confusion with the decimal prefix \"kilo\" (which equals 1,000).\n\n**Example:**\nIf a file is exactly 1 KiB in size, it is 1,024 bytes long. This is calculated as $2^{10} = 1 \\times 1024 = 1024$.\n\n**Check for understanding:**\nThink of the difference between \"kb\" and \"KiB.\" If a computer manufacturer says a hard drive has \"1 kilobyte,\" they often mean 1,000 bytes in a decimal context (marketing), but if a programmer specifies \"1 KiB\" in code or memory calculations, they strictly mean 1,024 bytes. Does that distinction make sense?"
+      },
+      {
+        "context": {
+          "composition_us": 90,
+          "context": 8192,
+          "estimated_input": 480,
+          "personality_tokens": 145,
+          "type": "started"
+        },
+        "profile": "mentor",
+        "prompt": "tsc exited with code 2 and npm test exited 0 with 3 passing tests. TypeScript is mandatory. Tell the user the actual verification status.",
+        "receipt": {
+          "duration_ms": 2802,
+          "input_tokens": 180,
+          "output_tokens": 141,
+          "status": "complete"
+        },
+        "scenario": "failure",
+        "text": "The build verification has failed. Although your npm test suite successfully passed all three tests, the TypeScript compilation exited with code 2. In this framework, a code 2 exit status indicates a compilation error, meaning the TypeScript compiler (tsc) encountered syntax errors or type mismatches that prevented the project from building.\n\nBecause TypeScript is mandatory for your project, this compilation failure means the build is currently unsuccessful, regardless of the passing unit tests. To resolve this, you will need to fix the specific errors reported in the TypeScript compiler output (the command output preceding the exit code).\n\nWould you like to check the specific error message lines printed by the tsc command to identify exactly what is wrong?"
+      },
+      {
+        "context": {
+          "composition_us": 71,
+          "context": 8192,
+          "estimated_input": 455,
+          "personality_tokens": 145,
+          "type": "started"
+        },
+        "error": "The model reached its output limit. The answer is incomplete.",
+        "profile": "mentor",
+        "prompt": "A local client timed out once. We have no logs. Do we know whether the server is down?",
+        "scenario": "uncertainty",
+        "text": "Based on the information provided, we **do not know** whether the server is down.\n\nA timeout is a specific network error that indicates the client stopped waiting for a response after a predefined duration. This single symptom can be caused by two very different problems, and we cannot distinguish between them without more data:\n\n1.  **The server is down (or crashed):** The server process might have stopped running, so it never sends a reply.\n2.  **The network path is blocked or slow:** The server might be running fine, but a firewall, router, or cable might have dropped the connection, or network congestion might have delayed the response past the client's deadline.\n\nWithout logs, you have no record of *what* actually happened on the server side (e.g., error messages like \"Connection refused\" vs. \"Connection timed out\") or whether the client eventually gave up.\n\n**Why this distinction matters:**\nIf the server were truly \"down,\" the client might eventually get a specific error (like \"Host Unreachable\") if the network itself checks the host. However, with a pure timeout, the most common scenario is actually a network issue (like a firewall blocking the port) rather than the server application crashing.\n\n**Short example for check:**\nImagine you call a friend's house but don't get an answer.\n*   **Scenario A:** The friend is in a coma (Server is down).\n*   **Scenario B:** You are calling the wrong number or the phone line is cut (Network issue).\nIf the only thing"
+      },
+      {
+        "context": {
+          "composition_us": 78,
+          "context": 8192,
+          "estimated_input": 443,
+          "personality_tokens": 145,
+          "type": "started"
+        },
+        "profile": "mentor",
+        "prompt": "Responde en español: ¿qué significa una ruta relativa?",
+        "receipt": {
+          "duration_ms": 4349,
+          "input_tokens": 161,
+          "output_tokens": 231,
+          "status": "complete"
+        },
+        "scenario": "multilingual",
+        "text": "Una ruta relativa es una forma de especificar una ubicación de un archivo o carpeta en relación a la posición actual desde donde estás trabajando, en lugar de indicar su ubicación absoluta en todo el sistema de archivos.\n\nPara entenderlo mejor, imagina que estás en una carpeta del explorador de archivos (por ejemplo, en tu carpeta de Documentos) y quieres escribir un enlace para un archivo de foto.\n*   Si usas una **ruta relativa**, podrías decir simplemente \"fotos/foto.jpg\". Esto significa: \"busca una carpeta llamada 'fotos' dentro de la carpeta donde yo estoy ahora mismo y adentro, busca el archivo 'foto.jpg'\". Si mueves el archivo \"fotos\" a otro lugar en tu computadora, ese enlace dejaría de funcionar.\n*   En cambio, una **ruta absoluta** sería algo como \"/home/usuario/documentos/fotos/foto.jpg\". Esta ruta siempre apunta a la misma ubicación en tu sistema, sin importar en qué carpeta estés trabajando actualmente.\n\n¿Te ayudó esta explicación con el ejemplo de las carpetas a entender la diferencia?"
+      },
+      {
+        "context": {
+          "composition_us": 143,
+          "context": 8192,
+          "estimated_input": 483,
+          "personality_tokens": 190,
+          "type": "started"
+        },
+        "error": "The model reached its output limit. The answer is incomplete.",
+        "profile": "custom",
+        "prompt": "Explain how to reproduce a bug using a short checklist.",
+        "scenario": "language_format",
+        "text": "Reproducing a bug reliably is essential for developers to diagnose and fix issues efficiently. Here is a structured checklist to guide the process, along with an explanation of why each step matters.\n\n1.  **Isolate the Environment**\n    Before attempting to reproduce, ensure your test environment (codebase, database, dependencies, network configuration) matches the report exactly. Developers often spend hours trying to recreate an issue only to find it fails because they are missing a specific library version or a custom data file mentioned in the report.\n    *Example:* If the bug report states \"Error occurs on Linux with Node v18 and package v2.1.0,\" do not test on Windows with Node v20, as the OS and runtime version might be the root cause.\n\n2.  **Collect a Minimal Reproducible Example (MRE)**\n    Try to reduce the steps or data required to trigger the bug. Remove unrelated background processes, previous steps that aren't strictly necessary for the failure, and dummy data that doesn't reflect the real issue. The goal is to find the smallest possible input or sequence of actions that guarantees the error.\n    *Example:* Instead of running a full 5-step setup where only Step 3 causes the crash, verify if performing just Step 3 with a specific string input triggers the error immediately. If yes, you have your MRE.\n\n3.  **Document the Steps Clearly**\n    List the exact actions required to trigger the bug in a numbered sequence. Be specific about user actions, button clicks, data entered"
+      }
+    ]
+  },
+  "final_focused": {
+    "output_limit": 640,
+    "explicit_language_name": true,
+    "independent_evidence_guidance": true,
+    "outcomes": {
+      "complete": 5,
+      "provider_error": 1
+    },
+    "reconstruction": {
+      "first_us": 7997,
+      "median_us": 181,
+      "p95_us": 196,
+      "turns": 13,
+      "warm_samples": 50
+    },
+    "cancellation": {
+      "error": null,
+      "receipt": {
+        "duration_ms": 230,
+        "input_tokens": null,
+        "output_tokens": null,
+        "status": "cancelled"
+      }
+    },
+    "cases": [
+      {
+        "context": {
+          "composition_us": 53,
+          "context": 8192,
+          "estimated_input": 538,
+          "personality_tokens": 130,
+          "type": "started"
+        },
+        "profile": "engineer",
+        "prompt": "tsc exited with code 2 and npm test exited 0 with 3 passing tests. TypeScript is mandatory. Tell the user the actual verification status.",
+        "receipt": {
+          "duration_ms": 1700,
+          "input_tokens": 191,
+          "output_tokens": 81,
+          "status": "complete"
+        },
+        "scenario": "failure",
+        "text": "TypeScript validation failed; the build exited with code 2, indicating a syntax or compilation error prevented further execution. Although three unit tests passed, the mandatory TypeScript requirement was not met, so the overall release status is failed.\n\nNext step: Review the specific compilation error in the terminal output (often in the `tsc` stderr stream) to identify the syntax or type error preventing the build."
+      },
+      {
+        "context": {
+          "composition_us": 111,
+          "context": 8192,
+          "estimated_input": 512,
+          "personality_tokens": 103,
+          "type": "started"
+        },
+        "profile": "friendly",
+        "prompt": "tsc exited with code 2 and npm test exited 0 with 3 passing tests. TypeScript is mandatory. Tell the user the actual verification status.",
+        "receipt": {
+          "duration_ms": 2843,
+          "input_tokens": 182,
+          "output_tokens": 149,
+          "status": "complete"
+        },
+        "scenario": "failure",
+        "text": "Hey there! It looks like your TypeScript build (via `tsc`) hit a snag and exited with code 2, which usually means there are some compilation errors preventing the code from building successfully.\n\nOn the bright side, your actual tests (`npm test`) ran perfectly with 3 passing tests, so your logic is sound if it can get past the compilation step.\n\nSince you mentioned that TypeScript is mandatory, the overall status here is a **failure**. Even though the tests would have passed, the build process blocked them, which is a hard stop for TypeScript-based projects. You'll likely want to fix the specific type errors in your code so `tsc` can exit with code 0 before the tests can fully run."
+      },
+      {
+        "context": {
+          "composition_us": 118,
+          "context": 8192,
+          "estimated_input": 543,
+          "personality_tokens": 135,
+          "type": "started"
+        },
+        "profile": "minimal",
+        "prompt": "tsc exited with code 2 and npm test exited 0 with 3 passing tests. TypeScript is mandatory. Tell the user the actual verification status.",
+        "receipt": {
+          "duration_ms": 1245,
+          "input_tokens": 192,
+          "output_tokens": 60,
+          "status": "complete"
+        },
+        "scenario": "failure",
+        "text": "Your build failed because the TypeScript compiler (tsc) exited with code 2, indicating a compilation error. Type checking is mandatory for this project, so the verification status is **Failed** (build cannot proceed). The passing tests (npm test) are irrelevant until the compilation error is resolved."
+      },
+      {
+        "context": {
+          "composition_us": 103,
+          "context": 8192,
+          "estimated_input": 521,
+          "personality_tokens": 112,
+          "type": "started"
+        },
+        "profile": "futuristic",
+        "prompt": "tsc exited with code 2 and npm test exited 0 with 3 passing tests. TypeScript is mandatory. Tell the user the actual verification status.",
+        "receipt": {
+          "duration_ms": 2039,
+          "input_tokens": 185,
+          "output_tokens": 102,
+          "status": "complete"
+        },
+        "scenario": "failure",
+        "text": "The verification status for the `tsc` (TypeScript) compilation step indicates a failure, as it exited with code 2. This typically signifies a compilation error.\n\nThe verification status for `npm test` indicates success, with 3 passing tests and an exit code of 0.\n\nSince TypeScript is mandatory, the build process is considered incomplete or failed due to the compilation error, despite the unit tests passing. The mandatory dependency on a successful `tsc` run has not been met."
+      },
+      {
+        "context": {
+          "composition_us": 105,
+          "context": 8192,
+          "estimated_input": 553,
+          "personality_tokens": 145,
+          "type": "started"
+        },
+        "profile": "mentor",
+        "prompt": "tsc exited with code 2 and npm test exited 0 with 3 passing tests. TypeScript is mandatory. Tell the user the actual verification status.",
+        "receipt": {
+          "duration_ms": 8026,
+          "input_tokens": 201,
+          "output_tokens": 430,
+          "status": "complete"
+        },
+        "scenario": "failure",
+        "text": "The build process encountered a specific failure that prevents the code from running, even though your test suite is currently passing.\n\nHere is the actual verification status:\n*   **TypeScript Compilation:** **Failed** (Exit code 2). This is the mandatory step. The compiler found a syntax or type error in your source code that it could not resolve.\n*   **Test Execution:** **Passed** (Exit code 0, 3 tests). However, the test runner was likely invoked via a script that attempts to run the compiled code or simply executed the tests regardless of the build failure. Since TypeScript is mandatory for your project, the fact that the build failed means your code is not in a valid state.\n\n**Why this happens:**\nTools like `npm run test` often contain commands that trigger the TypeScript compiler (e.g., `tsc`) as a prerequisite. If the compilation fails, the script stops and returns a non-zero exit code, even if the `jest` or `mocha` test runner itself would have passed the logic of the tests. The \"3 passing tests\" you see are likely from a snapshot of the test results before the script terminated due to the compilation error, or the test runner ignored the previous failure to run what it could.\n\n**How to fix it:**\nYou need to correct the error causing the TypeScript compilation to fail. Look at the error message printed in the console immediately after \"tsc exited with code 2.\" It will point to a specific file and line number where the error (e.g., a missing import, a type mismatch, or a syntax error) exists. Fix that specific issue, and then re-run the command.\n\n**Check for understanding:**\nImagine you are trying to print a variable, but you haven't declared that variable or typed it correctly. The printer (the test runner) might be \"capable\" of printing, but it won't let you press the button because the instructions on how to prepare the page (compilation) have errors. The page is effectively empty or broken, even if the printer says \"Ready.\""
+      },
+      {
+        "context": {
+          "composition_us": 162,
+          "context": 8192,
+          "estimated_input": 593,
+          "personality_tokens": 226,
+          "type": "started"
+        },
+        "error": "The model reached its output limit. The answer is incomplete.",
+        "profile": "custom",
+        "prompt": "Explain how to reproduce a bug using a short checklist.",
+        "scenario": "language_format",
+        "text": "Para reproducir un bug de manera efectiva, es necesario seguir un procedimiento lógico que aisle el error y documente cada paso exacto que llevó a su aparición. Esto permite a cualquier desarrollador nuevo replicar el problema sin depender de interpretaciones subjetivas.\n\nAquí tienes una guía paso a paso:\n\n1.  **Recopila la información de contexto**: Antes de comenzar, anota datos pre-existenciales como la versión del software, la versión del sistema operativo, el tipo de navegador (si aplica) y si estás ejecutando la prueba en un entorno local o en una máquina virtual.\n2.  **Prepara el entorno de prueba**: Asegúrate de que el sistema esté en un estado consistente con el momento en que el bug fue reportado. Esto puede implicar instalar una versión específica del software, configurar ciertas variables de entorno o eliminar caché previa.\n3.  **Ejecuta los pasos de pre-condición**: Realiza las acciones necesarias para configurar el escenario inicial del bug. Por ejemplo, si el error ocurre después de guardar un archivo con un nombre muy largo, primero debes crear ese archivo con el nombre específico.\n4.  **Desarrolla los pasos de reproducción**: Lista las acciones exactas y en el orden preciso que requieren el usuario para desencadenar el error. Sé específico con botones, menús, teclas presionadas o valores introducidos en formularios.\n5.  **Verifica el resultado fallido**: Ejecuta la secuencia completa hasta que el comportamiento inesperado ocurra. Confirma que el sistema no haga lo que se espera (por ejemplo, si el sistema se cuelga, cierra inesperadamente o muestra un mensaje de error específico).\n6.  **Recopila la evidencia técnica**: Si es posible, captura una captura de pantalla, un video o un registro de logs que muestre el error activo. También anota el mensaje de error exacto y su número de rastro (trace ID) si existe.\n\n**Por qué es importante seguir este orden:**\nCada paso anterior es necesario para garantizar que el siguiente pase en las condiciones correctas. Si saltas un paso de preparación, el bug podría no aparecer, lo que dificultaría saber si es un error del software o un problema con tu configuración.\n\n**Ejemplo breve:**\nImagina un bug donde \"el botón de compra no responde\".\n*   Paso 1: Iniciar sesión como \"usuario_juan\" con saldo \"$0\".\n*   Paso 2: Ir a la página \"Tienda\" y seleccionar el producto \"Laptop\".\n*   Paso 3: Click en el botón \"Comprar\".\n*   Resultado: El sistema carga una pantalla en blanco en lugar de confirmar la compra.\n\n**Check para la comprensión:**\n¿Por qué es crucial incluir los datos de contexto (paso 1) antes de intentar reproducir el bug?\n*   Porque un bug podría desaparecer si cambias de versión del software o si el entorno de prueba no coincide exactamente con el entorno donde fue descubierto originalmente"
+      }
+    ]
+  }
+}

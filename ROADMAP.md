@@ -46,7 +46,7 @@ Coordinated edits, task dependencies, bounded manual replanning, backend diagnos
 | 0.6.2 | Adaptive Model Intelligence |
 | 0.7.0 | Personality Engine |
 | Later | Orbit Pets · deferred |
-| 0.8.0 | Continuum Voice |
+| 0.8.0 | Voice Engine |
 | 0.8.1 | Lexicon & Presence |
 | 0.9.0 | Cross Platform & Beta |
 | 0.9.1 | Security & Stability · Project Genesis — Final Validation |
@@ -96,10 +96,6 @@ Implemented a local-first slice with capability-restricted model routing, four s
 
 ## 0.7.0 · Personality Engine
 
-Planned controls adapt communication style and role presentation while keeping resource, approval and verification policies independently enforced. Voice, Lexicon & Presence remain in their planned milestones.
+Five presets, custom profile editing, local previews, and global, project and conversation scopes are implemented. Agent and Goal preserve structured contracts and use preferences for selected presentation wording. [Personality Engine](docs/PERSONALITY_ENGINE.md)
 
-Project Genesis remains paused. Reserve Genesis 009 for future controlled validation and Project Genesis — Final Validation for 0.9.1 Security & Stability.
-
-## Follow-up to 0.6.2
-
-Review the matched editing evidence before advancing to Personality Engine. Genesis 009 completed the Qwen repeat, qualified a new holdout and recorded a separate routing evaluation. The comparison with a coding-specialized model remains gated on explicit download authorization. Additional quantization and cache trials are experimental follow-up. Autonomous multi-agent coding needs repeatable current-source verification before activation. The authenticated GitHub and deferred native integration checks remain scheduled for 0.9.1.
+Genesis 009 is complete and preserved. [Genesis 010 controlled model evaluation](docs/genesis/EXPERIMENT_010_PLAN.md) and the [Test Generation Engine](docs/TEST_GENERATION_ENGINE_PLAN.md) are planned. Voice Engine remains 0.8.0 and Lexicon & Presence remains 0.8.1. Cross Platform Beta stays 0.9.0, Security & Final Validation including deferred authenticated GitHub and native integration stays 0.9.1, and Stable Release stays 1.0.0.

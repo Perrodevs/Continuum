@@ -1,6 +1,6 @@
 # Project state · Continuum
 
-Current version: 0.6.2 Alpha · Adaptive Model Intelligence. Tagline: Persistent Intelligence. Developer: PoshoDEV. See the current milestone at the end of this log.
+Current version: 0.7.0 Alpha · Personality Engine. Tagline: Persistent Intelligence. Developer: PoshoDEV. See the current milestone at the end of this log.
 
 ## Previous milestone · 0.2.0
 
@@ -324,3 +324,14 @@ The third run reopened with the identical 28 terminal outcomes and 32 guest exec
 ### Genesis 009 final evaluation complete
 
 The official Qwen2.5-Coder 7B Q4_K_M model was verified by size and SHA-256 and loaded in LM Studio at 8,192 effective tokens. Three matched observations per task produced 48 clean coding observations per model. Qwen3.5 verified 14/48 on its first attempt and 21/48 finally. Coder verified 29/48 and 35/48 after independent S04 adjudication reversed two false positives in the frozen report. Both models failed all T01 repetitions. Coder reopens retained all three terminal reports and 108 distinct guest receipts without replay. Both benchmark models were unloaded. The raw results, audit, JSON/Markdown matrix and resource measurements remain local. App version and supported schema remain 0.6.2 and 012. Other previously documented 0.6.2 native deferrals are unchanged. [Final results](docs/genesis/EXPERIMENT_009.md)
+
+
+## 0.7.0 Alpha · Personality Engine
+
+The completed 0.6.2 baseline was synchronized to private origin at `9ae99e0e2a83860205d5e17e916ccbc8e0a529ba`. The local 0.7.0 branch adds five versioned personality presets, eight traits, revisioned custom profiles, scope inheritance, optional style billing in Chat, deterministic Agent/Goal presentation, Studio and cancellable preview on the shared inference slot. SQLite 013 was validated through disposable 012 upgrade, backup and restore. The compiler correction pipeline, deterministic routing and historical Genesis evidence were preserved. Autonomous multi-agent writes remain disabled.
+
+The signed macOS arm64 build and native Studio workflow were exercised. The disposable validation profile verified JSON round-trip, live preview, stop, Chat and restart. An unintended automatic launch during the first quit check invoked the existing startup migration of the normal profile from 010 to 013. The existing data and automatic safety copy passed integrity and foreign-key checks. Both new tables stayed empty in that profile. Subsequent visual work used the separately identified validation bundle.
+
+Regression verification passed 146 Rust tests, 12 frontend tests, 10 real VM scenarios, formatting, strict Clippy and the production build. Qwen3.5 at 8,192 completed 21/36 in the post-alias matrix. A focused repeat exercised all five failure reports and a custom Spanish numbered response. Model output remains fallible and some previews reached the output cap. Exact minimum window sizing and an exhaustive VoiceOver walkthrough remain open. [Validation and evidence](docs/PERSONALITY_VALIDATION_001.md)
+
+Genesis 010 and the Test Generation Engine remain documented plans. Next product milestone is Voice Engine 0.8.0. Lexicon & Presence and 0.9.1 validation remain separate.

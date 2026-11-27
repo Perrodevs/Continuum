@@ -35,3 +35,7 @@ The signed disposable validation bundle is ready. Computer Use denied native acc
 ## 0.6.2 Adaptive Model Intelligence
 
 Genesis 009 completed the authorized download, SHA-256 verification and supervised comparison. It requires no further user action. The installed SmolLM2 test covered routing only. Native interactive verification of the Intelligence Inspector remains deferred. No new interactive authorization was attempted after the earlier denial. Keep the distinct 0.9.1 integration validation deferrals.
+
+## 0.7.0 Personality Engine
+
+The native Studio, file dialogs, real Chat and preview, cancellation and restart were exercised. Exact minimum window size and a full VoiceOver walkthrough remain open. This validation needs no action from the owner to use the current local build. The separately deferred 0.9.1 authenticated integration checks remain open.
