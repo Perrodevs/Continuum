@@ -35,3 +35,13 @@ All roles submit proposals through the existing permission gates. File edits ret
 | 3. Bounded Goal Mode | Independent verification gates, safe stops for repeated outcomes and exhausted budgets, native recovery on disposable data, and measured time, memory and token use. |
 
 Keep Project Genesis paused during implementation. A separately authorized Genesis 009 can compare the same task, budget, reviewed snapshots and independent verification across available models in disposable clones. Record failures alongside passes. Final-release validation, including the deferred 0.5.1 GitHub and native checks, belongs to 0.9.1. [Roadmap](../ROADMAP.md) · [Technical debt](TECHNICAL_DEBT.md)
+
+## Implemented slice in 0.6.0 Alpha
+
+Goal Mode is available inside an approved Agent workspace. A user supplies an objective, acceptance criteria and up to four visible source files. The coordinator persists scoped file identities and hashes, routes each of four sequential role requests through a loaded local model, validates role JSON, and records the handoffs and checkpoints in SQLite. The interface exposes actual state, requests, token reservations, model and queue metrics, and the evidence required for final review.
+
+Use **Run next role** to advance one stage. Model outputs remain advisory. For a coding objective, use the existing Agent review, file and Sandbox workflows and attach that run before Tester. Goal completion requires independently confirmed criteria and the current Verification Engine report when linked evidence is required. The initial slice does not translate developer suggestions into file proposals or dispatch commands. [Orchestration](AGENT_ORCHESTRATION.md) · [Goal Mode](GOAL_MODE.md)
+
+The route supports loaded local LM Studio or Ollama, an optional per-role assignment and an explicit fallback to the goal model. Capability claims remain distinct from successful observations. Resource admission shares the existing generation slot, refuses elevated memory pressure, and coordinates with the offline guest. [Routing](MODEL_ROUTING.md) · [Resources](RESOURCE_MANAGEMENT.md)
+
+Genesis 009 remains a future supervised experiment. Version 0.7.0 can layer user-configured communication style over the role prompts and presentation. Keep approval policies, contracts, resource limits and verification rules outside personality settings.

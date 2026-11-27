@@ -26,3 +26,8 @@ On 2026-11-27 the project owner deferred GitHub account authorization and final 
 - **Native Agent and session permissions.** Use a disposable profile. Verify a read-only plan, relevant workspace and GitHub reads, exact approvals, grant reuse within scope, scope rejection, revoke, expiry, checkpoint and restart recovery without replay or restored grants. Capture only sanitized screenshots and retain evidence with the release record.
 
 [Prior checkpoint and backend evidence](TOOL_INTELLIGENCE_VALIDATION_002.md)
+
+
+## Advanced Intelligence follow-up
+
+Expand measured model routing across eligible loaded profiles, verify Ollama's live goal execution, and collect provider memory estimates and native queue measurements. The initial role chain is advisory. A future developer integration should translate proposals into the existing reviewable Agent flow with an exact diff, permissions, and fresh verification. General task DAG orchestration and parallel execution require independent resource and recovery validation. A supervised Genesis 009 remains deferred.

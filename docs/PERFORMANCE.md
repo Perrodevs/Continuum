@@ -123,3 +123,16 @@ Apple Silicon macOS, debug Rust test, 60 paired ambiguous/specific probes for ea
 | 500 | 363 µs | 461 µs |
 
 The ranking pass added zero schemas to the model prompt. The live backend plan with Qwen3.5 9B and 8,192 tokens took 6.44 s. This includes model inference and planning validation. The final signed-binary stdio smoke runs took 291.90, 8.33 and 8.44 ms, including subprocess startup and JSON-RPC exchange. The operating-system Keychain round-trip fixture took about 50 ms. Native Plugin Manager startup, authenticated network latency, and memory overhead were not isolated. These fixtures differ from Validation 001 and do not establish a before/after speedup.
+
+## 0.6.0 · Advanced Intelligence Validation 001
+
+Apple M5 Pro with 24 GiB physical memory. Qwen3.5 9B through LM Studio, one active application request at a time and an effective context of 8,192 tokens. The fixture reused one loaded runtime across four roles. These figures measure a read-only goal with no guest execution.
+
+| Role | Estimated input | Provider input / output | Inference |
+| --- | ---: | ---: | ---: |
+| Architect | 810 | 318 / 175 | 4,798 ms |
+| Developer | 1,232 | 475 / 123 | 2,677 ms |
+| Tester | 1,496 | 631 / 195 | 4,069 ms |
+| Reviewer | 1,992 | 855 / 164 | 3,678 ms |
+
+The completed goal took 15,281 ms including SQLite checkpoints and review. The budget charged 10,330 tokens across four requests, including the 1,200-token output reservation per role. LM Studio reported 2,279 input and 657 output tokens in total. Queue time rounded to zero in this uncontended run. Pressure was normal and OS swap in use was 996,933,632 bytes in the recorded admission samples. This is a host reading. Model RSS, profile-specific additional allocation and independent routing percentiles were unavailable. Earlier single-plan measurements had different workloads and do not establish a speed comparison.

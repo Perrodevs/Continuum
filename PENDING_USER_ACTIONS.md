@@ -23,3 +23,7 @@ No physical macOS action is pending. Genesis 005 used all three correction itera
 ## Connected Intelligence 0.5.1
 
 GitHub account authorization and final native interactive checks are deferred to Project Genesis — Final Validation (0.9.1). No token or window access is needed for 0.6.0 preparation. [Deferred checks](docs/TECHNICAL_DEBT.md#deferred-to-project-genesis--final-validation-091)
+
+## Advanced Intelligence 0.6.0
+
+Computer Use declined access to the disposable native Goal Mode bundle. The signed production build and real provider/backend validation are available. Native workflow review can resume when access to the disposable 0.6.0 window is authorized. Focus on role progression, pause/resume, independent review and restart with no replay. No GitHub access is required.

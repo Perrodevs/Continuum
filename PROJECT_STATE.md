@@ -1,6 +1,6 @@
 # Project state · Continuum
 
-Current version: 0.5.1 Alpha · Connected Intelligence. Tagline: Persistent Intelligence. Developer: PoshoDEV. See the current milestone at the end of this log.
+Current version: 0.6.0 Alpha · Advanced Intelligence. Tagline: Persistent Intelligence. Developer: PoshoDEV. See the current milestone at the end of this log.
 
 ## Previous milestone · 0.2.0
 
@@ -281,3 +281,13 @@ On 2026-11-27 the signed version 0.5.1 bundle and the disposable validation bund
 ### Connected Intelligence deferral and 0.6.0 preparation
 
 The owner deferred authenticated GitHub REST/MCP and native interactive validation to Project Genesis — Final Validation in 0.9.1. Connected Intelligence remains **PARTIAL**. The 0.5.1 implementation baseline is synchronized at `694984f0845fd2c00499dc5f9dbd26335ddeeb1f`. Local preparation for Advanced Intelligence starts from that commit. [Architecture proposal](docs/ADVANCED_INTELLIGENCE.md) · [Deferred acceptance checks](docs/TECHNICAL_DEBT.md#deferred-to-project-genesis--final-validation-091)
+
+
+## 0.6.0 Alpha · Advanced Intelligence
+
+Development on local `feature/advanced-intelligence` incorporates `c97616b` from planning and the synchronized 0.5.1 baseline. Goal Mode adds schema 012, four sequential advisory roles with validated handoffs, scope hashes, bounded scheduling, checkpoints and interrupted-work recovery. The registry reuses loaded local models. Goal completion requires independent review and the existing Verification Engine when an Agent run is attached or required.
+
+The live Qwen 8,192-token fixture reached all four roles and recovered the completed goal without replay. GitHub REST/MCP authentication and final native integration validation remain deferred to 0.9.1. Genesis 009 remains paused. [Architecture](docs/ADVANCED_INTELLIGENCE.md) · [Validation 001](docs/ADVANCED_INTELLIGENCE_VALIDATION_001.md)
+
+
+Status **PARTIAL**. Production macOS build and strict local signature verification passed. Native access was declined for the disposable validation window. Full tests passed (128 Rust, 11 frontend, 10 real VM scenarios). An elevated-pressure admission after the VM suite stopped before sending an inference request. Automatic proposal dispatch, general task dependency graphs and live Ollama orchestration remain open. The planning path for 0.7.0 can use the separated role instructions. [Validation](docs/ADVANCED_INTELLIGENCE_VALIDATION_001.md)

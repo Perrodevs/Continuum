@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0 Alpha · Advanced Intelligence
+
+- Added the loaded local model registry, per-role assignment and explicit fallback, bounded inference scheduling and macOS pressure checks.
+- Added four structured advisory roles, Goal Mode controls, independent completion gates, and persistent handoff receipts with schema 012 recovery.
+- Verified a read-only four-role workflow with Qwen3.5 9B at 8,192 tokens. See Validation 001 for native and production verification status.
+
 ## 0.5.1 Alpha · Connected Intelligence
 
 - Added repository- and transport-bound GitHub credentials in macOS Keychain, with read-only REST and official MCP presets.

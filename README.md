@@ -2,7 +2,7 @@
 
 # Continuum
 
-**Persistent Intelligence** · PoshoDEV · **0.5.1 Alpha · Connected Intelligence**
+**Persistent Intelligence** · PoshoDEV · **0.6.0 Alpha · Advanced Intelligence**
 
 AutoCompact keeps long Chat and Agent sessions usable by rebuilding a bounded context from versioned snapshots and original records. Agent snapshots retain explicit requirements and execution evidence for inspection. Genesis 003 verified one supervised contribution with Qwen3.5 9B at 8,192 tokens. Continuum supplied context, validation, and the approval workflow, while the model generated the test. [AutoCompact](docs/AUTO_COMPACT.md) · [Genesis 003](docs/genesis/EXPERIMENT_003.md)
 
@@ -51,6 +51,10 @@ Open **Plugin Manager** to connect the bundled reference or an already-running l
 ![Plugin Manager connected to Continuum Reference in the native validation profile](docs/images/tool-validation-001.jpg)
 
 Connected Intelligence adds macOS Keychain storage, repository-scoped GitHub reads, a bundled stdio fixture, bounded catalog ranking and revocable session read grants. GitHub authorization is user initiated. The real private-account test remains pending. [GitHub setup](docs/GITHUB_INTEGRATION.md) · [Validation 002](docs/TOOL_INTELLIGENCE_VALIDATION_002.md)
+
+## Advanced Intelligence
+
+Goal Mode runs Architect, Developer, Tester and Reviewer sequentially on an already loaded local model. It preserves a bounded objective, scoped source evidence and each structured handoff in SQLite. The user drives stage advancement and independent review. Coding actions still use Agent Core approvals and the offline guest. [Architecture](docs/ADVANCED_INTELLIGENCE.md) · [Validation 001](docs/ADVANCED_INTELLIGENCE_VALIDATION_001.md)
 
 ## Develop on macOS
 

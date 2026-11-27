@@ -90,6 +90,10 @@ Status **PARTIAL**. Keychain-backed GitHub presets, bundled stdio, scoped sessio
 
 ## 0.6.0 · Advanced Intelligence
 
-Planned work includes Model Routing across general-purpose, coding-specialized and reasoning-specialized models, capability-aware selection, resource-aware loading, Architect, Developer, Tester and Reviewer subagents, bounded Goal Mode, multi-agent orchestration and persistent agent task state. Start with resource-aware routing and sequential role handoffs using the existing local model and offline guest. Compare eligible local models in a fixed supervised workflow before expanding permissions or autonomy. [0.6.0 architecture proposal](docs/ADVANCED_INTELLIGENCE.md)
+Implemented a local-first slice with capability-restricted model routing, four sequential roles, bounded Goal Mode and persistent handoffs. Automatic model loading, broader routing, live integration and autonomous role-driven proposal creation remain follow-up work. [Implementation and architecture](docs/ADVANCED_INTELLIGENCE.md)
+
+## 0.7.0 · Personality Engine
+
+Planned controls adapt communication style and role presentation while keeping resource, approval and verification policies independently enforced. Voice, Lexicon & Presence remain in their planned milestones.
 
 Project Genesis remains paused. Reserve Genesis 009 for future controlled validation and Project Genesis — Final Validation for 0.9.1 Security & Stability.
