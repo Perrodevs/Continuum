@@ -1,0 +1,10 @@
+{
+  "productName": "Continuum Presence Validation",
+  "identifier": "dev.posho.continuum.presencevalidation",
+  "app": {
+    "windows": [
+      { "label": "main", "title": "Continuum Presence Validation", "width": 1110, "height": 750,
+        "minWidth": 730, "minHeight": 540, "theme": "Dark" }
+    ]
+  }
+}

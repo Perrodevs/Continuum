@@ -360,3 +360,12 @@ details .field-grid { padding-top: 6px; }
 .voice-settings .voice-save { grid-column: 1 / -1; margin-bottom: 22px; }
 @media (max-width: 860px) { .voice-settings-grid { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .voice-orb { box-shadow: none !important; } }
+
+.lexicon-settings { margin-bottom: 16px; }
+.lexicon-settings h2 { margin: 0; }
+.lexicon-settings-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(130px, 196px); align-items: center; gap: 18px; }
+.lexicon-settings-preview { border: 1px solid #413b57; border-radius: 10px; background: #14151d; overflow: hidden; padding: 10px; }
+@media (max-width: 860px) {
+  .lexicon-settings-body { grid-template-columns: minmax(0, 1fr); }
+  .lexicon-settings-preview { width: min(100%, 190px); }
+}

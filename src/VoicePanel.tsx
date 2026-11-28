@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { AudioLines, Mic, Settings, Square, X } from "lucide-react";
 import { voiceApi, voiceRequest, type Inventory, type Phase, type Transcript, type VoiceEvent, type VoiceSend, type VoiceSettings } from "./voiceApi";
+import { presence, voicePresence, type PresenceLease } from "./presenceState";
 import { effectiveVoice, phaseLabels, recordingBlock } from "./voiceView";
 
 type Props = {
@@ -9,7 +10,7 @@ type Props = {
   send: (text: string, hooks: VoiceSend) => Promise<boolean>; insert: (text: string) => void;
 };
 
-type Job = { id: number; kind: "capture" | "reply" | "playback"; stop: boolean; abort: AbortController };
+type Job = { id: number; kind: "capture" | "reply" | "playback"; stop: boolean; abort: AbortController; activity: PresenceLease };
 
 export default function VoicePanel({ model, profile, session, chatBusy, settings: openSettings, close, send, insert }: Props) {
   const [config, setConfig] = useState<VoiceSettings | null>(null);
@@ -21,6 +22,8 @@ export default function VoicePanel({ model, profile, session, chatBusy, settings
   const [transcript, setTranscript] = useState<Transcript | null>(null);
   const [error, setError] = useState("");
   const current = useRef<Job | null>(null);
+  const activityRef = useRef<PresenceLease | null>(null);
+  const keyboardHold = useRef(false);
   const currentSession = useRef(session);
   const previousSession = useRef(session);
   const sendLatest = useRef(send);
@@ -29,11 +32,30 @@ export default function VoicePanel({ model, profile, session, chatBusy, settings
 
   useEffect(() => {
     let live = true;
-    void Promise.all([voiceApi.settings(), voiceApi.inventory()]).then(([saved, devices]) => {
-      if (live) { setConfig(saved); setInventory(devices); }
-    }).catch((reason) => { if (live) setError(String(reason)); });
+    let inventoryRequest = 0;
+    function refreshInventory() {
+      const request = ++inventoryRequest;
+      void voiceApi.inventory().then((available) => {
+        if (live && request === inventoryRequest) setInventory(available);
+      }).catch((reason) => { if (live && request === inventoryRequest) setError(String(reason)); });
+    }
+    function refreshAfterFocus() {
+      if (!current.current) refreshInventory();
+    }
+    function releaseKeyboardCapture() {
+      if (keyboardHold.current && current.current?.kind === "capture") stop(true);
+      keyboardHold.current = false;
+    }
+    void voiceApi.settings().then((saved) => { if (live) setConfig(saved); })
+      .catch((reason) => { if (live) setError(String(reason)); });
+    refreshInventory();
+    window.addEventListener("focus", refreshAfterFocus);
+    window.addEventListener("blur", releaseKeyboardCapture);
     return () => {
       live = false;
+      window.removeEventListener("focus", refreshAfterFocus);
+      window.removeEventListener("blur", releaseKeyboardCapture);
+      activityRef.current?.clear();
       const job = current.current;
       if (!job) return;
       job.abort.abort();
@@ -59,6 +81,8 @@ export default function VoicePanel({ model, profile, session, chatBusy, settings
     const job = current.current;
     if (!job) return;
     job.stop = true;
+    job.activity.inputLevel(0);
+    setLevel(0);
     if (cancel) job.abort.abort();
     void voiceApi.stop(job.id, cancel).catch((reason) => setError(String(reason)));
   }
@@ -70,8 +94,12 @@ export default function VoicePanel({ model, profile, session, chatBusy, settings
       }
       return;
     }
-    if (event.type === "input_level" && !job.stop) setLevel(event.level);
+    if (event.type === "input_level" && !job.stop && !job.abort.signal.aborted) {
+      setLevel(event.level);
+      job.activity.inputLevel(event.level);
+    }
     if (event.type === "state") {
+      job.activity.update(voicePresence(event.phase));
       setPhase(event.phase);
       if (event.phase !== "listening") setLevel(0);
       if (job.stop && ["listening", "requesting_permission", "speaking"].includes(event.phase)) {
@@ -82,6 +110,12 @@ export default function VoicePanel({ model, profile, session, chatBusy, settings
 
   function finish(job: Job) {
     if (current.current === job) { current.current = null; setBusy(false); setLevel(0); }
+  }
+
+  function begin(kind: Job["kind"]): Job {
+    const activity = presence.begin("voice", currentSession.current);
+    activityRef.current = activity;
+    return { id: voiceRequest(), kind, stop: false, abort: new AbortController(), activity };
   }
 
   async function reply(text: string, job: Job, saved: VoiceSettings) {
@@ -113,7 +147,7 @@ export default function VoicePanel({ model, profile, session, chatBusy, settings
   async function record() {
     if (current.current || blocker || chatBusy || !config) return;
     const target = currentSession.current;
-    const job: Job = { id: voiceRequest(), kind: "capture", stop: false, abort: new AbortController() };
+    const job = begin("capture");
     current.current = job;
     setBusy(true); setError(""); setTranscript(null); setLevel(0);
     try {
@@ -122,18 +156,22 @@ export default function VoicePanel({ model, profile, session, chatBusy, settings
       setTranscript(heard);
       if (mode === "conversation" && config.auto_submit && model) await reply(heard.text, job, config);
     } catch (reason) {
-      if (current.current === job && !job.abort.signal.aborted) { setPhase("error"); setError(String(reason)); }
+      if (current.current === job && !job.abort.signal.aborted) {
+        job.activity.update("error"); setPhase("error"); setError(String(reason));
+      }
     } finally { finish(job); }
   }
 
   async function sendReviewed() {
     if (!transcript?.text.trim() || current.current || !config || !model || chatBusy) return;
-    const job: Job = { id: voiceRequest(), kind: "reply", stop: false, abort: new AbortController() };
+    const job = begin("reply");
     current.current = job;
     setBusy(true); setError("");
     try { await reply(transcript.text.trim(), job, config); }
     catch (reason) {
-      if (current.current === job && !job.abort.signal.aborted) { setPhase("error"); setError(String(reason)); }
+      if (current.current === job && !job.abort.signal.aborted) {
+        job.activity.update("error"); setPhase("error"); setError(String(reason));
+      }
     } finally { finish(job); }
   }
 
@@ -159,8 +197,27 @@ export default function VoicePanel({ model, profile, session, chatBusy, settings
             onPointerDown={(event) => { if (!blocker && !chatBusy && !busy) { event.currentTarget.setPointerCapture(event.pointerId); void record(); } }}
             onPointerUp={() => { if (current.current?.kind === "capture") stop(false); }}
             onPointerCancel={() => stop(true)}
-            onKeyDown={(event) => { if (event.key === " " || event.key === "Enter") { event.preventDefault(); if (!event.repeat) void record(); } }}
-            onKeyUp={(event) => { if (event.key === " " || event.key === "Enter") { event.preventDefault(); if (current.current?.kind === "capture") stop(false); } }}>
+            onLostPointerCapture={() => { if (current.current?.kind === "capture" && !current.current.stop) stop(true); }}
+            onKeyDown={(event) => {
+              if (event.key === " " || event.key === "Enter") {
+                event.preventDefault();
+                if (!event.repeat && !current.current && !blocker && !chatBusy) {
+                  keyboardHold.current = true;
+                  void record();
+                }
+              }
+            }}
+            onKeyUp={(event) => {
+              if (event.key === " " || event.key === "Enter") {
+                event.preventDefault();
+                if (keyboardHold.current && current.current?.kind === "capture") stop(false);
+                keyboardHold.current = false;
+              }
+            }}
+            onBlur={() => {
+              if (keyboardHold.current && current.current?.kind === "capture") stop(true);
+              keyboardHold.current = false;
+            }}>
             <Mic size={16} /> Hold to talk
           </button>
         : <button type="button" className="button" disabled={!!blocker || busy || chatBusy} onClick={() => void record()}><Mic size={16} /> Start recording</button>}

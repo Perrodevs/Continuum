@@ -6,6 +6,7 @@ actual=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$bundle/Contents
 case "$actual" in
     dev.posho.continuum.voicevalidation) purpose=voice ;;
     dev.posho.continuum.memoryvalidation) purpose=memory ;;
+    dev.posho.continuum.presencevalidation) purpose=presence ;;
     *) printf '%s\n' 'Refusing to launch a non-validation identifier.' >&2; exit 1 ;;
 esac
 base="$HOME/Library/Application Support"

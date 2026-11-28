@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 pub const IDENTIFIER: &str = "dev.posho.continuum.voicevalidation";
 pub const MARKER: &str = ".continuum-voice-validation";
 pub const MEMORY_IDENTIFIER: &str = "dev.posho.continuum.memoryvalidation";
+pub const PRESENCE_IDENTIFIER: &str = "dev.posho.continuum.presencevalidation";
 const PRODUCTION: &str = "dev.posho.continuum";
 
 // Call before the instance lock, recovery, migrations, or background diagnostics.
@@ -17,6 +18,10 @@ pub fn check(
         MEMORY_IDENTIFIER => (
             ".continuum-memory-validation",
             b"continuum-memory-validation-v1\n",
+        ),
+        PRESENCE_IDENTIFIER => (
+            ".continuum-presence-validation",
+            b"continuum-presence-validation-v1\n",
         ),
         _ => {
             return if requested {

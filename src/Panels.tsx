@@ -383,8 +383,9 @@ export function PermissionsPanel({ workspaces, refresh, report }: WithWorkspaces
   </Panel>;
 }
 
-export function SettingsPanel({ status, refresh, report, restored }: Shared & { status: Status; restored: () => void }) {
-  return <Panel title="Settings" description="Configure how Continuum uses and backs up local data.">
+export function SettingsPanel({ status, refresh, report, restored, appearance }: Shared & { status: Status; restored: () => void; appearance: ReactNode }) {
+  return <Panel title="Settings" description="Manage appearance, memory and backups.">
+    {appearance}
     <div className="stack">
       <div className="row"><Brain size={18} /><span><strong>Include pinned memory in prompts</strong><small>Personal pins and pins belonging to the selected project.</small></span>
         <label className="check-label"><input type="checkbox" checked={status.include_pins} onChange={(event) =>

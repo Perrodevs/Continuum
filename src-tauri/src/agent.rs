@@ -569,13 +569,35 @@ fn planning_feedback(error: &str) -> Option<&'static str> {
     }
 }
 
+#[cfg(test)]
 pub async fn plan(
     db: &Database,
     providers: &ProviderManager,
     generation: &crate::chat::Generation,
     session: i64,
     objective: Objective,
+    config: ModelConfig,
+) -> Result<i64> {
+    plan_observed(
+        db,
+        providers,
+        generation,
+        session,
+        objective,
+        config,
+        |_, _| {},
+    )
+    .await
+}
+
+pub async fn plan_observed(
+    db: &Database,
+    providers: &ProviderManager,
+    generation: &crate::chat::Generation,
+    session: i64,
+    objective: Objective,
     mut config: ModelConfig,
+    observe: impl Fn(i64, &str),
 ) -> Result<i64> {
     crate::provider::validate_config(&config)?;
     let objective_text = objective.text.trim();
@@ -592,6 +614,7 @@ pub async fn plan(
     }
     let (_slot, token) = generation.start(session)?;
     let (run, operation, workspace) = begin(db, session, &objective, &config)?;
+    observe(run, "analyzing");
     let deadline = Duration::from_secs(objective.timeout_seconds.into());
     let result = tokio::select! {
         _ = token.cancelled() => Err("Planning stopped.".into()),
@@ -635,8 +658,18 @@ pub async fn plan(
             None,
         )?;
         tx.commit().map_err(sql)?;
+        drop(conn);
+        observe(
+            run,
+            if token.is_cancelled() || changed == 0 {
+                "cancelled"
+            } else {
+                "failed"
+            },
+        );
         return Err(error);
     }
+    observe(run, "finished");
     Ok(run)
 }
 
@@ -4428,11 +4461,28 @@ test("healthy report and absent report", () => {
             runtime::approve(&f.db, &sandbox, &data, &snapshot.id, &preview.binding, None).is_err()
         );
         let manager = runtime::Manager::default();
+        let observed = std::cell::RefCell::new(Vec::new());
+        let observe = |session, phase: &str| {
+            let retained = serde_json::to_value(runtime::history(&f.db, session).unwrap()).unwrap();
+            assert_eq!(retained[0]["state"], phase);
+            assert_eq!(session, f.session);
+            observed.borrow_mut().push(phase.to_owned());
+        };
         assert!(manager
-            .start(&f.db, &sandbox, &data, &uuid::Uuid::new_v4().to_string())
+            .start_observed(
+                &f.db,
+                &sandbox,
+                &data,
+                &uuid::Uuid::new_v4().to_string(),
+                observe
+            )
             .is_err());
+        assert!(observed.borrow().is_empty());
         let started = std::time::Instant::now();
-        manager.start(&f.db, &sandbox, &data, &id).unwrap();
+        manager
+            .start_observed(&f.db, &sandbox, &data, &id, observe)
+            .unwrap();
+        assert_eq!(*observed.borrow(), ["preparing", "completed"]);
         let result = serde_json::to_value(runtime::history(&f.db, f.session).unwrap()).unwrap();
         let row = &result[0];
         eprintln!(

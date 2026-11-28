@@ -1,6 +1,7 @@
 import { describeProgress } from "./personalityPresentation";
 import type { Definition } from "./personalityApi";
 import { allocatedPlanTokens } from "./planningView";
+import { agentPresence, presence, type PresenceLease } from "./presenceState";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ChangeSets, TaskGraph, TerminalPanel } from "./ExecutionPanels";
 import { ToolComposer, ToolInspector } from "./ToolPanels";
@@ -36,6 +37,18 @@ export default function AgentCore({ session, workspace, config, changed, persona
   const [toolOutput, setToolOutput] = useState("");
   const run = runs[0];
   const historic = runs.slice(1);
+  const approval = useRef<PresenceLease | null>(null);
+  const waiting = agentPresence(run?.state, run?.proposals) === "awaiting_approval";
+
+  useEffect(() => {
+    const activity = presence.begin("approval", session);
+    approval.current = activity;
+    return () => { activity.clear(); };
+  }, [session]);
+
+  useEffect(() => {
+    approval.current?.update(waiting ? "awaiting_approval" : "idle");
+  }, [session, waiting]);
 
   useEffect(() => {
     let disposed = false;

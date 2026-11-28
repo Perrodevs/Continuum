@@ -565,12 +565,24 @@ impl Manager {
         Ok(())
     }
 
+    #[cfg(test)]
     pub fn start(
         &self,
         db: &Database,
         sandbox: &sandbox::Manager,
         data: &Path,
         id: &str,
+    ) -> Result<()> {
+        self.start_observed(db, sandbox, data, id, |_, _| {})
+    }
+
+    pub fn start_observed(
+        &self,
+        db: &Database,
+        sandbox: &sandbox::Manager,
+        data: &Path,
+        id: &str,
+        observe: impl Fn(i64, &str),
     ) -> Result<()> {
         let active = Active {
             id: id.into(),
@@ -638,6 +650,7 @@ impl Manager {
             (preview, snapshot, op, source.session, profile, source.run)
         };
 
+        observe(session, "preparing");
         let began = Instant::now();
         let result = vm::execute(
             data,
@@ -728,7 +741,10 @@ impl Manager {
         ) {
             agent::rollup(&tx, run)?;
         }
-        tx.commit().map_err(sql)
+        tx.commit().map_err(sql)?;
+        drop(db);
+        observe(session, state);
+        Ok(())
     }
 }
 

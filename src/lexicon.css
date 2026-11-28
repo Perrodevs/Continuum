@@ -1,0 +1,28 @@
+.lexicon-viewport {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 1.86;
+  place-items: center;
+  overflow: hidden;
+  container-type: inline-size;
+  contain: paint;
+  background: radial-gradient(ellipse at center, #a78bfa10 0, transparent 73%);
+}
+
+.lexicon-frame {
+  margin: 0;
+  color: var(--accent, #a78bfa);
+  font-family: var(--mono, ui-monospace, SFMono-Regular, Consolas, monospace);
+  font-size: 6px;
+  font-size: min(12px, 2.61cqw);
+  font-weight: 550;
+  line-height: .91;
+  letter-spacing: 0;
+  font-variant-ligatures: none;
+  white-space: pre;
+  text-align: left;
+  text-shadow: 0 0 .55em #a78bfa60;
+  pointer-events: none;
+  user-select: none;
+}

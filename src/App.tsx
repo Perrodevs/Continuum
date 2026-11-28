@@ -9,6 +9,11 @@ import {
 import { api, providers, type Conversation, type Incident, type Message, type MemoryNotice, type Mode, type ModelConfig, type Status, type Usage, type Workspace } from "./api";
 import { CheckpointsPanel, MemoryPanel, ModelsPanel, PermissionsPanel, SettingsPanel, WorkspacesPanel } from "./Panels";
 import AgentCore from "./AgentCore";
+import AppearanceSettings, { appearanceApi, defaultAppearance } from "./AppearanceSettings";
+import Presence from "./Presence";
+import { presence, type PresenceLease } from "./presenceState";
+import { useNativePresence } from "./nativePresence";
+
 import { ContextInspector, RecoveryDialog, TasksPanel } from "./ContinuityPanels";
 import { IntegrityPanel } from "./IntegrityPanels";
 import { PluginManager, ToolComposer, ToolInspector } from "./ToolPanels";
@@ -29,6 +34,9 @@ type Connection = "unchecked" | "checking" | "online" | "offline";
 const defaultConfig: ModelConfig = { provider: "lm_studio", model: "", context_limit: 8192 };
 
 export default function App() {
+  useNativePresence();
+  const [appearance, setAppearance] = useState(defaultAppearance);
+  const [appearanceReady, setAppearanceReady] = useState(false);
   const [page, setPage] = useState<Page>("Chat");
   const [collapsed, setCollapsed] = useState(false);
   const [convos, setConvos] = useState<Conversation[]>([]);
@@ -68,6 +76,13 @@ export default function App() {
   }, []);
   const refreshSafe = useCallback(() => { void refresh().catch(report); }, [refresh, report]);
 
+  useEffect(() => {
+    let live = true;
+    void appearanceApi.load().then((settings) => {
+      if (live) { setAppearance(settings); setAppearanceReady(true); }
+    }).catch((error) => { if (live) report(error); });
+    return () => { live = false; };
+  }, [report]);
   useEffect(() => {
     void Promise.all([refresh(), api.modelConfig(), api.incidents(), api.focusedSession()]).then(([history, saved, pending, focus]) => {
       const previous = history.find((conversation) => conversation.id === focus) ?? history.find((conversation) => conversation.mode === "chat");
@@ -219,6 +234,7 @@ export default function App() {
     let started = false;
     let assistant: number | null = null;
     let cancel: (() => void) | undefined;
+    let activity: PresenceLease | undefined;
     try {
       if (id === null) {
         if (input === null) return false;
@@ -228,6 +244,7 @@ export default function App() {
       }
       if (voice?.signal.aborted) return false;
       const conversationId = id;
+      activity = presence.begin("chat", conversationId);
       if (voice) {
         cancel = () => { void api.stop(conversationId).catch(report); };
         voice.signal.addEventListener("abort", cancel, { once: true });
@@ -236,6 +253,7 @@ export default function App() {
       const outcome = await api.generate(id, input, config, (event) => {
         if (event.type === "started") {
           started = true;
+          activity?.update("thinking");
           assistant = event.assistant_id;
           if (voice?.signal.aborted) cancel?.();
           else voice?.started();
@@ -249,12 +267,15 @@ export default function App() {
           refreshSafe();
           return;
         }
+        if (event.text.trim()) activity?.update("responding");
         setActive((previous) => previous?.id === conversationId ? { ...previous, text: previous.text + event.text } : previous);
       });
+      activity.update(outcome === "cancelled" ? "interrupted" : "idle");
       if (outcome !== "memory_handled") setConnection("online");
       if ((outcome === "complete" || outcome === "memory_handled") && !voice?.signal.aborted) voice?.completed(assistant);
       return true;
     } catch (reason) {
+      activity?.update(voice?.signal.aborted ? "interrupted" : "error");
       report(reason);
       return started;
     } finally {
@@ -274,6 +295,8 @@ export default function App() {
       </button>
       <div className="brand"><img src={mark} alt="" /><strong>Continuum</strong></div>
       <div className="top-actions">
+        {appearance.enabled && <Presence mode={appearance.mode} motion={appearance.motion && page !== "Settings"}
+          speed={appearance.speed} personality={personality?.profile.definition} />}
         <button className="model-chip" title="Choose model" onClick={() => navigate("Models")}>
           <Cpu size={14} /><span>{config.model || "Select model"}</span><ChevronDown size={13} />
         </button>
@@ -319,7 +342,7 @@ export default function App() {
           </button>)}
         </div>}
       </nav>
-      <div className="sidebar-foot" title="PoshoDEV · 0.8.1 Alpha"><span>PoshoDEV</span><small>0.8.1 Alpha</small></div>
+      <div className="sidebar-foot" title="PoshoDEV · 0.8.2 Alpha"><span>PoshoDEV</span><small>0.8.2 Alpha</small></div>
     </aside>
     <main className="main">
       {isChat && <header className="pagebar">
@@ -362,7 +385,8 @@ export default function App() {
       {page === "Permissions" && <PermissionsPanel workspaces={workspaces} refresh={refreshSafe} report={report} />}
       {page === "Genesis Benchmark" && <Suspense fallback={<p>Loading benchmark…</p>}><BenchmarkPanel /></Suspense>}
       {page === "Diagnostics" && <IntegrityPanel config={config} report={report} />}
-      {page === "Settings" && <SettingsPanel status={status} refresh={refreshSafe} report={report} restored={restored} />}
+      {page === "Settings" && <SettingsPanel status={status} refresh={refreshSafe} report={report} restored={restored}
+        appearance={appearanceReady && <AppearanceSettings settings={appearance} apply={setAppearance} report={report} />} />}
     </main>
     {inspector && <ContextInspector session={selected} revision={revision} close={() => setInspector(false)}
       memory={() => { setInspector(false); navigate("Memory Core"); }} report={report} />}
@@ -387,7 +411,8 @@ export default function App() {
           <button title={status.latest_checkpoint ?? "Open Checkpoints"} onClick={() => navigate("Checkpoints")}>{status.latest_checkpoint || "None yet"}</button>
         </div>
       </div>
-      <div className="status-meta"><span>{providers[config.provider]}</span><span><i className={active ? "pulse" : "idle-dot"} />{active ? "Generating" : page === "Agent" ? "Agent workspace" : "Idle"}</span></div>
+      <div className="status-meta"><span>{providers[config.provider]}</span>{!appearance.enabled && active &&
+        <span><i className="pulse" />Generating</span>}</div>
     </footer>
   </div>;
 }

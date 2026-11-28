@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { AudioLines, Play, RefreshCw, Square } from "lucide-react";
 import type { Profile } from "./personalityApi";
 import { voiceApi, voiceRequest, type Inventory, type VoiceSettings } from "./voiceApi";
+import { presence, voicePresence, type PresenceLease } from "./presenceState";
 import { effectiveVoice, phaseLabels } from "./voiceView";
 
 export default function VoiceSettingsPanel({ profiles }: { profiles: Profile[] }) {
@@ -15,6 +16,7 @@ export default function VoiceSettingsPanel({ profiles }: { profiles: Profile[] }
   const [playing, setPlaying] = useState(false);
   const playingId = useRef<number | null>(null);
   const cancelRequested = useRef(false);
+  const activityRef = useRef<PresenceLease | null>(null);
 
   function refresh() {
     void voiceApi.inventory().then(setInventory).catch((reason) => setError(String(reason)));
@@ -27,6 +29,7 @@ export default function VoiceSettingsPanel({ profiles }: { profiles: Profile[] }
     }).catch((reason) => { if (live) setError(String(reason)); });
     return () => {
       live = false;
+      activityRef.current?.clear();
       if (playingId.current !== null) void voiceApi.stop(playingId.current, true).catch(() => {});
       playingId.current = null;
     };
@@ -39,6 +42,8 @@ export default function VoiceSettingsPanel({ profiles }: { profiles: Profile[] }
   async function play() {
     if (playingId.current !== null) return;
     const id = voiceRequest();
+    const activity = presence.begin("voice", null);
+    activityRef.current = activity;
     playingId.current = id; cancelRequested.current = false; setPlaying(true); setError(""); setNotice("Starting offline voice…");
     try {
       const done = await voiceApi.speak(id, null, profile || null, (event) => {
@@ -46,10 +51,15 @@ export default function VoiceSettingsPanel({ profiles }: { profiles: Profile[] }
         if (event.phase === "speaking" && (playingId.current !== id || cancelRequested.current)) {
           void voiceApi.stop(id, true).catch(() => {});
         }
-        if (playingId.current === id) setNotice(phaseLabels[event.phase]);
+        if (playingId.current === id) {
+          activity.update(voicePresence(event.phase));
+          setNotice(phaseLabels[event.phase]);
+        }
       });
       if (done && playingId.current === id) setNotice("Playback complete");
-    } catch (reason) { if (playingId.current === id) { setError(String(reason)); setNotice(""); } }
+    } catch (reason) {
+      if (playingId.current === id) { activity.update("error"); setError(String(reason)); setNotice(""); }
+    }
     finally { if (playingId.current === id) { playingId.current = null; setPlaying(false); } }
   }
 

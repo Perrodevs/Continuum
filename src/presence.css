@@ -1,0 +1,29 @@
+.presence-engine {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: .5rem;
+  flex: 0 1 auto;
+  color: #c4b5fd;
+}
+
+.presence-lexicon {
+  display: grid;
+  width: 2.75rem;
+  flex: 0 0 2.75rem;
+  place-items: center;
+}
+
+.presence-description {
+  display: grid;
+  gap: .1rem;
+  min-width: 0;
+  line-height: 1.2;
+  text-align: left;
+}
+.presence-label { font-weight: 600; font-size: .78rem; }
+.presence-source { color: #aeb2c0; font-size: .68rem; }
+
+.presence-engine[data-state="idle"] .presence-label { color: #aeb2c0; }
+.presence-engine:is([data-state="awaiting_approval"], [data-state="interrupted"]) .presence-label { color: #fcd397; }
+.presence-engine[data-state="error"] .presence-label { color: #fda4af; }

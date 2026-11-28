@@ -6,6 +6,7 @@ mod agent_git;
 mod agent_tasks;
 mod agent_tool_stream;
 mod agent_workspace;
+mod appearance;
 mod backups;
 mod benchmark;
 
@@ -44,7 +45,7 @@ use std::{
     fs::{File, OpenOptions},
     path::PathBuf,
 };
-use tauri::{ipc::Channel, Manager, State};
+use tauri::{ipc::Channel, Emitter, Manager, State};
 
 struct AppState {
     db: Database,
@@ -70,6 +71,30 @@ impl AppState {
             runtime: &self.runtime,
         }
     }
+}
+
+#[tauri::command]
+fn appearance_settings(state: State<'_, AppState>) -> Result<appearance::Settings> {
+    appearance::load(&state.db)
+}
+
+#[tauri::command]
+fn save_appearance_settings(
+    state: State<'_, AppState>,
+    settings: appearance::Settings,
+) -> Result<()> {
+    appearance::save(&state.db, settings)
+}
+
+/// Send only lifecycle metadata. No text, arguments, device identifiers or audio
+/// use this application-wide channel.
+fn emit_presence(app: &tauri::AppHandle, source: &str, id: &str, session: i64, phase: &str) {
+    let _ = app.emit(
+        "continuum-presence",
+        serde_json::json!({
+            "source":source, "operation":id, "session":session, "phase":phase
+        }),
+    );
 }
 
 #[tauri::command]
@@ -1064,6 +1089,7 @@ async fn preview_context(
 
 #[tauri::command]
 async fn agent_plan(
+    app: tauri::AppHandle,
     state: State<'_, AppState>,
     session: i64,
     objective: agent::Objective,
@@ -1072,13 +1098,14 @@ async fn agent_plan(
     state
         .tools
         .select(&state.db, Some(session), &objective.text, 4, true)?;
-    agent::plan(
+    agent::plan_observed(
         &state.db,
         &state.providers,
         &state.generation,
         session,
         objective,
         config,
+        |run, phase| emit_presence(&app, "agent", &run.to_string(), session, phase),
     )
     .await
 }
@@ -1180,9 +1207,23 @@ async fn runtime_approve(
 async fn runtime_start(app: tauri::AppHandle, id: String) -> Result<()> {
     tauri::async_runtime::spawn_blocking(move || {
         let state = app.state::<AppState>();
-        state
-            .runtime
-            .start(&state.db, &state.sandbox, &state.data, &id)
+        let started = std::cell::Cell::new(None);
+        let result = state.runtime.start_observed(
+            &state.db,
+            &state.sandbox,
+            &state.data,
+            &id,
+            |session, phase| {
+                started.set(Some(session));
+                emit_presence(&app, "runtime", &id, session, phase);
+            },
+        );
+        if result.is_err() {
+            if let Some(session) = started.get() {
+                emit_presence(&app, "runtime", &id, session, "failed");
+            }
+        }
+        result
     })
     .await
     .map_err(|_| "Runtime execution worker stopped.")?
@@ -1634,6 +1675,8 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            appearance_settings,
+            save_appearance_settings,
             voice_inventory,
             voice_settings,
             voice_save,

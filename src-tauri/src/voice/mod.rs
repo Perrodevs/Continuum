@@ -177,8 +177,11 @@ pub struct Services<'a> {
 
 impl Services<'_> {
     fn admit(&self) -> Result<()> {
-        self.runtime
-            .when_idle(|| resources::admit(&resources::sample(), false))
+        self.runtime.when_idle(|| {
+            resources::admit(&resources::sample(), false).map_err(|_| {
+                "Voice could not start because macOS reports elevated memory pressure.".into()
+            })
+        })
     }
 
     fn enabled(&self) -> Result<Settings> {
