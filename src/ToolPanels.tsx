@@ -3,9 +3,9 @@ import { Blocks, FlaskConical, FolderSearch, X } from "lucide-react";
 import { tools, type Integration, type Proposal, type Tool, type ToolHistory, type ToolOutput } from "./toolApi";
 import { activeMention, insertMention, mentionedIds } from "./toolMentions";
 
-export function ToolComposer({ session, value, onChange, label, placeholder, rows = 2, maxLength, inputRef, onSubmit }:{
+export function ToolComposer({ session, value, onChange, label, placeholder, rows = 2, maxLength, inputRef, onSubmit, enabled = true }:{
   session:number|null;value:string;onChange:(value:string)=>void;label:string;placeholder:string;rows?:number;
-  maxLength?:number;inputRef?:React.RefObject<HTMLTextAreaElement|null>;onSubmit?:()=>void;
+  maxLength?:number;inputRef?:React.RefObject<HTMLTextAreaElement|null>;onSubmit?:()=>void;enabled?:boolean;
 }) {
   const own = useRef<HTMLTextAreaElement>(null);
   const input = inputRef ?? own;
@@ -15,14 +15,15 @@ export function ToolComposer({ session, value, onChange, label, placeholder, row
   const [open,setOpen] = useState(false);
   const [current,setCurrent] = useState(0);
   const [error,setError] = useState("");
-  const mention = open ? activeMention(value,cursor) : null;
+  const mention = enabled && open ? activeMention(value,cursor) : null;
   const matches = mention ? catalog.filter(tool => [tool.label,tool.id,tool.capability,tool.provider_name].some(text => text.toLowerCase().includes(mention.query))).slice(0,8) : [];
   const index = Math.min(current, Math.max(0,matches.length-1));
   useEffect(() => {
+    if (!enabled) return;
     let live = true;
     void tools.catalog(session).then(items => { if (live) { setCatalog(items); setError(""); } }).catch(reason => { if (live) setError(String(reason)); });
     return () => { live = false; };
-  }, [session,open]);
+  }, [session,open,enabled]);
 
   function choose(tool:Tool) {
     const next = insertMention(value,cursor,tool.id);
@@ -44,12 +45,12 @@ export function ToolComposer({ session, value, onChange, label, placeholder, row
     if (onSubmit && event.key === "Enter" && !event.shiftKey) { event.preventDefault(); onSubmit(); }
   }
 
-  const selected = mentionedIds(value).flatMap(id => catalog.find(tool => tool.id === id) ?? []);
+  const selected = enabled ? mentionedIds(value).flatMap(id => catalog.find(tool => tool.id === id) ?? []) : [];
   return <div className="tool-composer">
     {selected.length > 0 && <div className="inline-actions wrap-actions">{selected.map(tool => <button className="tool-chip" type="button" key={tool.id} aria-label={"Remove " + tool.label}
       onClick={() => onChange(value.replace(/(^|\s)@[^\s]+/g,(match, leading:string) => match.trim() === "@" + tool.id ? leading : match))}>
       {tool.label} <X size={12}/></button>)}</div>}
-    <textarea ref={input} aria-label={label} aria-autocomplete="list" aria-controls={mention ? listId : undefined}
+    <textarea ref={input} aria-label={label} aria-autocomplete={enabled ? "list" : undefined} aria-controls={mention ? listId : undefined}
       aria-activedescendant={matches.length ? listId + "-" + index : undefined}
       required maxLength={maxLength} rows={rows} value={value} placeholder={placeholder} onKeyDown={key}
       onChange={event => { onChange(event.target.value); setCursor(event.target.selectionStart); setOpen(true); setCurrent(0); }}

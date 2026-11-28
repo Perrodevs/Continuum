@@ -1,0 +1,10 @@
+{
+  "productName": "Continuum Setup Validation",
+  "identifier": "dev.posho.continuum.setupvalidation",
+  "app": {
+    "windows": [
+      { "label": "main", "title": "Continuum Setup Validation", "width": 1110, "height": 750,
+        "minWidth": 730, "minHeight": 540, "theme": "Dark" }
+    ]
+  }
+}

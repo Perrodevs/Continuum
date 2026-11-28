@@ -369,3 +369,23 @@ details .field-grid { padding-top: 6px; }
   .lexicon-settings-body { grid-template-columns: minmax(0, 1fr); }
   .lexicon-settings-preview { width: min(100%, 190px); }
 }
+
+.setup-mode-actions { margin-block: 16px; display: flex; flex-wrap: wrap; gap: 10px; }
+.setup-mode-settings .records { margin-top: 14px; }
+.setup-mode-settings .records article { margin-block: 4px; }
+.setup-invitation { margin: 16px auto 0; width: min(100% - 36px, 720px); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.setup-invitation p { flex: 1 1 230px; font-size: .875rem; }
+.statusbar-simple { min-height: 42px; align-items: center; padding-block: 8px; }
+.statusbar-simple .status-meta { display: flex; width: 100%; justify-content: space-between; flex-direction: row; align-items: center; }
+@media (prefers-reduced-motion: reduce) {
+  .chat-scroll { scroll-behavior: auto; }
+}
+
+@media (max-width: 800px) {
+  .setup-mode-settings { padding-inline: 20px; }
+}
+.dependency-download { margin-block: 16px; }
+.dependency-download .path { overflow-wrap: anywhere; }
+.dependency-download progress { width: 100%; accent-color: var(--accent); }
+
+.setup-wizard summary:focus-visible, .setup-health summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

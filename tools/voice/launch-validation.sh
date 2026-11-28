@@ -8,6 +8,7 @@ case "$actual" in
     dev.posho.continuum.memoryvalidation) purpose=memory ;;
     dev.posho.continuum.presencevalidation) purpose=presence ;;
     dev.posho.continuum.nativevalidation) purpose=native ;;
+    dev.posho.continuum.setupvalidation) purpose=setup ;;
     *) printf '%s\n' 'Refusing to launch a non-validation identifier.' >&2; exit 1 ;;
 esac
 base="$HOME/Library/Application Support"

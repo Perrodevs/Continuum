@@ -383,8 +383,9 @@ export function PermissionsPanel({ workspaces, refresh, report }: WithWorkspaces
   </Panel>;
 }
 
-export function SettingsPanel({ status, refresh, report, restored, appearance }: Shared & { status: Status; restored: () => void; appearance: ReactNode }) {
+export function SettingsPanel({ status, refresh, report, restored, appearance, experience }: Shared & { status: Status; restored: () => void; appearance: ReactNode; experience: ReactNode }) {
   return <Panel title="Settings" description="Manage appearance, memory and backups.">
+    {experience}
     {appearance}
     <div className="stack">
       <div className="row"><Brain size={18} /><span><strong>Include pinned memory in prompts</strong><small>Personal pins and pins belonging to the selected project.</small></span>

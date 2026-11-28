@@ -20,17 +20,24 @@ import { PluginManager, ToolComposer, ToolInspector } from "./ToolPanels";
 import mark from "./mark.svg";
 import VoicePanel from "./VoicePanel";
 import VoiceSettingsPanel from "./VoiceSettingsPanel";
-import type { VoiceSend } from "./voiceApi";
+import { voiceApi, type VoiceSend } from "./voiceApi";
+import { setupApi, type Experience, type SetupInventory } from "./setupApi";
+import { ExperienceControls, SimpleMemory, SimpleSettings } from "./ExperienceSettings";
+import SetupDownloads, { useVoiceArtifactDownload } from "./SetupDownloads";
 import PersonalityStudio, { ProfilePicker } from "./PersonalityStudio";
 import { personalityApi, type Profile, type Selection } from "./personalityApi";
 
 const BenchmarkPanel = lazy(() => import("./BenchmarkPanel"));
+const SetupWizard = lazy(() => import("./SetupWizard"));
+const SetupHealth = lazy(() => import("./SetupHealth"));
 const MarkdownBody = lazy(() => import("./MarkdownBody"));
 
 const modes = [["Chat", MessageSquare], ["Agent", Terminal]] as const;
 const system = [["Memory Core", Brain], ["Checkpoints", History], ["Models", Layers3], ["Personality Studio", Sparkles], ["Voice Settings", AudioLines], ["Plugin Manager", Blocks], ["Permissions", ShieldCheck], ["Diagnostics", Activity], ["Genesis Benchmark", FlaskConical], ["Settings", Settings]] as const;
-type Page = "Workspaces" | (typeof modes | typeof system)[number][0];
+type Page = "Workspaces" | "Setup" | "System Health" | (typeof modes | typeof system)[number][0];
 type Connection = "unchecked" | "checking" | "online" | "offline";
+// If only this preference fails to load, keep recovery and developer controls available.
+const fallbackExperience: Experience = { mode: "advanced", step: 0, completed: false, invitation_dismissed: true };
 const defaultConfig: ModelConfig = { provider: "lm_studio", model: "", context_limit: 8192 };
 
 export default function App() {
@@ -39,7 +46,12 @@ export default function App() {
   const [appearanceReady, setAppearanceReady] = useState(false);
   const [appearanceRevision, setAppearanceRevision] = useState(0);
   const [page, setPage] = useState<Page>("Chat");
+  const mainView = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (["Settings", "Memory Core"].includes(page)) mainView.current?.focus();
+  }, [page]);
   const [collapsed, setCollapsed] = useState(false);
+  const [historyLimit, setHistoryLimit] = useState(20);
   const [convos, setConvos] = useState<Conversation[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
@@ -50,6 +62,16 @@ export default function App() {
   const [status, setStatus] = useState<Status>({ memory_count: 0, latest_checkpoint: null, include_pins: false, retrieve_memory: false });
   const [config, setConfig] = useState(defaultConfig);
   const [connection, setConnection] = useState<Connection>("unchecked");
+  const [configuredModelAvailable, setConfiguredModelAvailable] = useState<boolean>();
+  const [experience, setExperience] = useState<Experience>();
+  const [experienceBusy, setExperienceBusy] = useState(false);
+  const [wizardStep, setWizardStep] = useState<number>();
+  const [inventory, setInventory] = useState<SetupInventory>();
+  const [inspectingProviders, setInspectingProviders] = useState(false);
+  const [inventoryFailed, setInventoryFailed] = useState(false);
+  const [voiceEnabled, setVoiceEnabled] = useState(false);
+  const experienceWriting = useRef(false);
+  const inventoryRequest = useRef<Promise<SetupInventory> | null>(null);
   const [preview, setPreview] = useState<{ id: number; value: Usage } | null>(null);
   const [usage, setUsage] = useState<{ id: number; value: Usage } | null>(null);
   const [active, setActive] = useState<{ id: number; started: boolean; text: string } | null>(null);
@@ -76,6 +98,10 @@ export default function App() {
     return conversations;
   }, []);
   const refreshSafe = useCallback(() => { void refresh().catch(report); }, [refresh, report]);
+  const loadExperience = useCallback(() => setupApi.preferences().catch((reason) => {
+    report(reason);
+    return fallbackExperience;
+  }), [report]);
 
   useEffect(() => {
     let live = true;
@@ -85,15 +111,18 @@ export default function App() {
     return () => { live = false; };
   }, [appearanceRevision, report]);
   useEffect(() => {
-    void Promise.all([refresh(), api.modelConfig(), api.incidents(), api.focusedSession()]).then(([history, saved, pending, focus]) => {
-      const previous = history.find((conversation) => conversation.id === focus) ?? history.find((conversation) => conversation.mode === "chat");
+    void Promise.all([refresh(), api.modelConfig(), api.incidents(), api.focusedSession(), loadExperience()]).then(([history, saved, pending, focus, preferences]) => {
+      const previous = history.find((conversation) => conversation.id === focus
+        && (conversation.mode === "chat" || preferences.mode === "advanced"))
+        ?? history.find((conversation) => conversation.mode === "chat");
+      setExperience(preferences);
       setSelected(previous?.id ?? null);
       setPage(previous?.mode === "agent" ? "Agent" : "Chat");
       setConfig(saved);
       setIncidents(pending);
       setBooted(true);
     }).catch(report);
-  }, [refresh, report]);
+  }, [refresh, report, loadExperience]);
 
   useEffect(() => {
     if (booted) void api.focusSession(selected).catch(report);
@@ -103,12 +132,21 @@ export default function App() {
     if (!booted) return;
     let current = true;
     setConnection("checking");
+    setConfiguredModelAvailable(undefined);
     void api.discoverModels(config.provider, config.endpoint).then(
-      () => { if (current) setConnection("online"); },
+      (models) => { if (current) { setConnection("online"); setConfiguredModelAvailable(models.includes(config.model)); } },
       () => { if (current) setConnection("offline"); },
     );
     return () => { current = false; };
-  }, [booted, config.provider, config.endpoint]);
+  }, [booted, config.provider, config.endpoint, config.model]);
+
+  useEffect(() => {
+    if (!booted || page === "Voice Settings") return;
+    let current = true;
+    void voiceApi.settings().then((settings) => { if (current) setVoiceEnabled(settings.enabled); })
+      .catch(() => { if (current) setVoiceEnabled(false); });
+    return () => { current = false; };
+  }, [booted, page]);
 
   useEffect(() => {
     if (selected === null || active) return;
@@ -121,7 +159,8 @@ export default function App() {
 
   const current = convos.find((item) => item.id === selected);
   const isChat = page === "Chat" || page === "Agent";
-  const newProject = page === "Agent" ? scope : chatProject;
+  const advanced = experience?.mode === "advanced";
+  const newProject = page === "Agent" ? scope : advanced ? chatProject : null;
   useEffect(() => {
     if (!booted) return;
     let pending = true;
@@ -138,6 +177,7 @@ export default function App() {
       .then((value) => { if (pending) setPersonality(value); }).catch((reason) => { if (pending) report(reason); });
     return () => { pending = false; };
   }, [booted, selected, newProject, personalityRevision, report]);
+  const operational = advanced || page === "Agent" || reviewingRecovery;
   const mode: Mode = page === "Agent" ? "agent" : "chat";
   const history = convos.filter((item) => item.mode === mode);
   const currentUsage = usage?.id === selected ? usage?.value : undefined;
@@ -154,6 +194,41 @@ export default function App() {
   function leaveStudio() {
     return page !== "Personality Studio" || !studioDirty || window.confirm("Discard unsaved personality changes?");
   }
+
+  async function changeExperience(next: Experience) {
+    if (experienceWriting.current) throw new Error("Wait for the current setting to finish saving.");
+    experienceWriting.current = true;
+    setExperienceBusy(true);
+    try { await setupApi.save(next); setExperience(next); }
+    finally { experienceWriting.current = false; setExperienceBusy(false); }
+  }
+
+  function openSetup(initialStep?: number) {
+    if (!experience || !leaveStudio()) return;
+    setWizardStep(initialStep);
+    setPage("Setup");
+  }
+
+  function inspectProviders() {
+    if (inventoryRequest.current) return inventoryRequest.current;
+    setInspectingProviders(true);
+    setInventoryFailed(false);
+    const request = setupApi.inventory().then((value) => {
+      setInventory(value);
+      return value;
+    }).catch((reason) => {
+      setInventoryFailed(true);
+      throw reason;
+    }).finally(() => {
+      inventoryRequest.current = null;
+      setInspectingProviders(false);
+    });
+    inventoryRequest.current = request;
+    return request;
+  }
+
+  const voiceDownload = useVoiceArtifactDownload(inspectProviders);
+  const modelSettings = () => advanced ? navigate("Models") : openSetup(1);
 
   function navigate(target: Page) {
     if (target === page || !leaveStudio()) return;
@@ -203,8 +278,8 @@ export default function App() {
     setSelected(null); setOpenWorkspace(null); setScope(null); setUsage(null); setCheckpointFocus(null);
     setReviewingRecovery(false);
     setChatProject(null); personalityChanged();
-    void Promise.all([refresh(), api.modelConfig(), api.incidents()]).then(([, config, pending]) => {
-      setConfig(config); setIncidents(pending); setRevision((value) => value + 1); setBooted(true);
+    void Promise.all([refresh(), api.modelConfig(), api.incidents(), loadExperience()]).then(([, config, pending, preferences]) => {
+      setExperience(preferences); setConfig(config); setIncidents(pending); setRevision((value) => value + 1); setBooted(true);
     }).catch(report);
   }
 
@@ -290,6 +365,10 @@ export default function App() {
     }
   }
 
+  const settingsControls = experience && <ExperienceControls mode={experience.mode} busy={experienceBusy}
+    choose={(mode) => void changeExperience({ ...experience, mode }).catch(report)}
+    openSetup={() => openSetup()} openHealth={() => navigate("System Health")} />;
+
   return <div className={"app" + (collapsed ? " compact" : "")}>
     <header className="topbar">
       <button className="icon sidebar-toggle" title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
@@ -300,7 +379,7 @@ export default function App() {
       <div className="top-actions">
         {appearanceReady && appearance.enabled && <Presence mode={appearance.mode} motion={appearance.motion && page !== "Settings"}
           speed={appearance.speed} personality={personality?.profile.definition} />}
-        <button className="model-chip" title="Choose model" onClick={() => navigate("Models")}>
+        <button className="model-chip" title="Choose model" onClick={modelSettings}>
           <Cpu size={14} /><span>{config.model || "Select model"}</span><ChevronDown size={13} />
         </button>
         <span className={"provider-chip " + connection} title={providers[config.provider]}><i className={"connection " + connection} />
@@ -312,12 +391,12 @@ export default function App() {
       <button className="new-button" title={mode === "agent" ? "New planning session" : "New chat"} onClick={newSession}><Plus size={17} /><span>{mode === "agent" ? "New session" : "New chat"}</span></button>
       <nav className="sidebar-scroll" aria-label="Continuum navigation">
         <div className="nav-group">
-          <div className="nav-label">MODES</div>
-          {modes.map(([name, Icon]) => <button key={name} title={name} className={"nav-item " + (page === name ? "chosen" : "")} aria-current={page === name ? "page" : undefined} onClick={() => navigate(name)}>
+          {operational && <div className="nav-label">MODES</div>}
+          {modes.filter(([name]) => operational || name === "Chat").map(([name, Icon]) => <button key={name} title={name} className={"nav-item " + (page === name ? "chosen" : "")} aria-current={page === name ? "page" : undefined} onClick={() => navigate(name)}>
             <Icon size={16} /><span>{name}</span>
           </button>)}
         </div>
-        <div className="nav-group nav-divider">
+        {operational && <div className="nav-group nav-divider">
           <div className="nav-label">WORKSPACES</div>
           <button title="Workspaces" className={"nav-item " + (page === "Workspaces" && openWorkspace === null ? "chosen" : "")}
             aria-current={page === "Workspaces" && openWorkspace === null ? "page" : undefined}
@@ -329,40 +408,56 @@ export default function App() {
             <FolderClosed size={15} /><span>{project.name}</span>
           </button>)}
           <button title="Add folder" className="nav-item add-workspace" onClick={() => void addWorkspace()}><Plus size={15} /><span>Add folder</span></button>
-        </div>
-        <div className="nav-group nav-divider">
-          <div className="nav-label">SYSTEM</div>
-          {system.map(([name, Icon]) => <button key={name} title={name} className={"nav-item " + (page === name ? "chosen" : "")} aria-current={page === name ? "page" : undefined} onClick={() => navigate(name)}>
+        </div>}
+        <div className={operational ? "nav-group nav-divider" : "nav-group"}>
+          {operational && <div className="nav-label">SYSTEM</div>}
+          {system.filter(([name]) => operational || name === "Settings").map(([name, Icon]) => <button key={name} title={name} className={"nav-item " + (page === name ? "chosen" : "")} aria-current={page === name ? "page" : undefined} onClick={() => navigate(name)}>
             <Icon size={16} /><span>{name}</span>
           </button>)}
+          {operational && <button className={"nav-item " + (page === "System Health" ? "chosen" : "")}
+            title="System Health" aria-current={page === "System Health" ? "page" : undefined}
+            onClick={() => navigate("System Health")}><Activity size={16} /><span>System Health</span></button>}
         </div>
         {history.length > 0 && <div className="sidebar-history nav-divider">
           <div className="nav-label">RECENT {mode === "agent" ? "SESSIONS" : "CHATS"}</div>
-          {history.slice(0, 20).map((item) => <button key={item.id} title={item.title}
+          {history.slice(0, historyLimit).map((item) => <button key={item.id} title={item.title}
             className={"nav-item history-item " + (isChat && item.id === selected ? "current" : "")}
             onClick={() => openSession(item.id)}>
             <MessageSquare size={13} /><span>{item.title}</span>
           </button>)}
+          {history.length > historyLimit && <button className="nav-item" onClick={() => setHistoryLimit((limit) => limit + 20)}>
+            <Plus size={13} /><span>Show more history</span></button>}
         </div>}
       </nav>
-      <div className="sidebar-foot" title="PoshoDEV · 0.8.3 Alpha"><span>PoshoDEV</span><small>0.8.3 Alpha</small></div>
+      <div className="sidebar-foot" title="PoshoDEV · 0.9.0 Alpha"><span>PoshoDEV</span><small>0.9.0 Alpha</small></div>
     </aside>
-    <main className="main">
+    <main className="main" ref={mainView} tabIndex={-1}>
       {isChat && <header className="pagebar">
         <div className="crumb"><PageIcon size={16} /><strong>{page}</strong>
           {isChat && current && <><span className="separator">/</span><span className="crumb-title">{current.title}</span></>}</div>
         <div className="top-actions">
-          <ProfilePicker profiles={profiles} selection={personality} session={selected} disabled={!!active}
+          {operational && <ProfilePicker profiles={profiles} selection={personality} session={selected} disabled={!!active}
             studio={() => navigate("Personality Studio")} select={(profile) => {
               if (selected !== null) void personalityApi.select({ kind: "conversation", id: selected }, profile)
                 .then(personalityChanged).catch(report);
-            }} />
+            }} />}
           {current && isChat && <ConversationMenu key={current.id} current={current} disabled={active?.id === selected}
             onSave={refreshSafe} onDelete={() => { setSelected(null); refreshSafe(); }} report={report} />}
         </div>
       </header>}
       {error && <div role="alert" className="alert"><span>{error}</span><button className="icon" title="Dismiss error" onClick={() => setError("")}><X size={16} /></button></div>}
       {notice && <div role="status" className="alert notice"><span>{notice}</span><button className="icon" title="Dismiss status" onClick={() => setNotice("")}><X size={16} /></button></div>}
+      {voiceDownload.busy && page !== "System Health" && <div className="alert notice">
+        <span role="status">Voice setup in progress.</span>
+        <button className="soft-button" onClick={() => navigate("System Health")}>View progress</button>
+      </div>}
+      {page === "Chat" && booted && experience && !experience.completed && !experience.invitation_dismissed
+        && selected === null && incidents.length === 0 && <section className="card setup-invitation" aria-label="Get started">
+        <p>Connect a local model and choose what you’d like Continuum to remember.</p>
+        <button className="button accent" onClick={() => openSetup()}>Set up Continuum</button>
+        <button className="button" disabled={experienceBusy} onClick={() =>
+          void changeExperience({ ...experience, invitation_dismissed: true }).catch(report)}>Later</button>
+      </section>}
       {page === "Agent" && (selected === null
         ? <div className="plan-create"><button className="button" onClick={() => void createPlan()}>Create planning session</button></div>
         : <TasksPanel key={`${selected}-${revision}`} session={selected} hasWorkspace={current?.workspace_id != null} refresh={refreshSafe} report={report} />)}
@@ -371,12 +466,15 @@ export default function App() {
         : current && <p className="subtle plan-create">Choose a workspace when starting a new session to use Agent Core.</p>)}
       {isChat && <ChatView key={page} mode={mode} selected={selected} current={current} revision={revision} active={active}
         usage={currentUsage} workspace={newProject} workspaces={workspaces} setScope={mode === "agent" ? setScope : setChatProject} canSend={booted && !!config.model}
-        send={send} stop={() => active && void api.stop(active.id).catch(report)} models={() => navigate("Models")}
+        advanced={operational} voiceEnabled={advanced || voiceEnabled}
+        send={send} stop={() => active && void api.stop(active.id).catch(report)} models={modelSettings}
         report={report} model={config.model} voiceSettings={() => navigate("Voice Settings")}
         memoryNotice={memoryNotice?.session === selected ? memoryNotice.value : null} memoryCore={() => navigate("Memory Core")}
         voiceProfile={personality ? { id: personality.profile.id, name: personality.profile.definition.name } : null} />}
       {page === "Workspaces" && <WorkspacesPanel workspaces={workspaces} selected={openWorkspace} setSelected={setOpenWorkspace} addWorkspace={addWorkspace} report={report} />}
-      {page === "Memory Core" && <MemoryPanel workspaces={workspaces} refresh={refreshSafe} report={report} context={() => setInspector(true)} checkpoints={() => navigate("Checkpoints")} diagnostics={() => navigate("Diagnostics")} />}
+      {page === "Memory Core" && (operational
+        ? <MemoryPanel workspaces={workspaces} refresh={refreshSafe} report={report} context={() => setInspector(true)} checkpoints={() => navigate("Checkpoints")} diagnostics={() => navigate("Diagnostics")} />
+        : <SimpleMemory changed={refreshSafe} />)}
       {page === "Checkpoints" && <CheckpointsPanel conversations={convos} selected={selected} initial={checkpointFocus} refresh={refreshSafe} report={report}
         openSession={openSession} />}
       {page === "Models" && <ModelsPanel config={config} setConfig={switchModel} report={report} setConnection={setConnection} selected={selected} refresh={refreshSafe} />}
@@ -388,8 +486,32 @@ export default function App() {
       {page === "Permissions" && <PermissionsPanel workspaces={workspaces} refresh={refreshSafe} report={report} />}
       {page === "Genesis Benchmark" && <Suspense fallback={<p>Loading benchmark…</p>}><BenchmarkPanel /></Suspense>}
       {page === "Diagnostics" && <IntegrityPanel config={config} report={report} />}
-      {page === "Settings" && <SettingsPanel status={status} refresh={refreshSafe} report={report} restored={restored}
-        appearance={appearanceReady && <AppearanceSettings settings={appearance} apply={setAppearance} report={report} />} />}
+      {page === "Settings" && (advanced
+        ? <SettingsPanel status={status} refresh={refreshSafe} report={report} restored={restored} experience={settingsControls}
+          appearance={appearanceReady && <AppearanceSettings settings={appearance} apply={setAppearance} report={report} />} />
+        : <SimpleSettings controls={settingsControls} openModel={modelSettings}
+          openMemory={() => navigate("Memory Core")} openVoice={() => navigate("Voice Settings")} />)}
+      {page === "Setup" && experience && <Suspense fallback={<p className="panel subtle" role="status">Opening Setup Wizard…</p>}><SetupWizard config={config} progress={experience} initialStep={wizardStep}
+        saveProgress={(step, completed) => changeExperience({
+          ...experience, step: experience.completed ? experience.step : step, completed: experience.completed || completed, invitation_dismissed: true,
+        })}
+        saveModel={async (next) => { await api.saveConfig(next, selected); switchModel(next); }} discover={inspectProviders}
+        close={() => {
+          if (!experience.invitation_dismissed) {
+            void changeExperience({ ...experience, invitation_dismissed: true }).then(() => navigate("Chat")).catch(report);
+          } else navigate("Chat");
+        }} openDependencies={() => navigate("System Health")} /></Suspense>}
+      {page === "System Health" && <Suspense fallback={<p className="panel subtle" role="status">Opening System Health…</p>}><SetupHealth advanced={advanced} config={config} inventory={inventory}
+        inspectingProviders={inspectingProviders} inventoryFailed={inventoryFailed}
+        configuredConnection={connection} configuredModelAvailable={configuredModelAvailable}
+        inspectProviders={() => { void inspectProviders().catch(() => {}); }}
+        openSettings={() => navigate("Settings")} openSetup={() => openSetup(1)}
+        openMemory={() => navigate("Memory Core")} openVoice={() => navigate("Voice Settings")}
+        openTools={() => { if (advanced) navigate("Plugin Manager"); else navigate("Settings"); }}
+        advancedDetails={<button className="button" onClick={() => navigate("Diagnostics")}>Open developer diagnostics</button>}>
+        <SetupDownloads artifact={inventory?.dependencies.find((item) => item.id === "whisper_base")}
+          download={voiceDownload} inspect={() => { void inspectProviders().catch(() => {}); }} />
+      </SetupHealth></Suspense>}
     </main>
     {inspector && <ContextInspector session={selected} revision={revision} close={() => setInspector(false)}
       memory={() => { setInspector(false); navigate("Memory Core"); }} report={report} />}
@@ -397,8 +519,8 @@ export default function App() {
       setCheckpointFocus(id); setReviewingRecovery(true); setPage("Checkpoints");
     }} />}
     {reviewingRecovery && <button className="button recovery-return" onClick={() => setReviewingRecovery(false)}>Return to recovery</button>}
-    <footer className="statusbar" aria-label="Application status">
-      <div className="status-metrics">
+    <footer className={"statusbar" + (operational ? "" : " statusbar-simple")} aria-label="Application status">
+      {operational && <div className="status-metrics">
         <div className="metric">
           <span><AudioLines size={14} /> {contextLabel(page === "Agent")}</span>
           <button title="Open conversation context inspector" onClick={() => setInspector(true)}>{contextualUsage ? `≈ ${Math.round(contextualUsage.estimated * 100 / (contextualUsage.usable ?? contextualUsage.limit - contextualUsage.reserved))}%` : "Inspect"}</button>
@@ -413,8 +535,9 @@ export default function App() {
         <div className="metric metric-checkpoint"><span><Clock3 size={14} /> Latest checkpoint</span>
           <button title={status.latest_checkpoint ?? "Open Checkpoints"} onClick={() => navigate("Checkpoints")}>{status.latest_checkpoint || "None yet"}</button>
         </div>
-      </div>
-      <div className="status-meta"><span>{providers[config.provider]}</span>{!appearance.enabled && active &&
+      </div>}
+      <div className="status-meta">{!operational && <button className="soft-button" onClick={() => navigate("Memory Core")}><Database size={14} /> Memory</button>}
+        <span>{config.model ? providers[config.provider] : "No model selected"}</span>{!appearance.enabled && active &&
         <span><i className="pulse" />Generating</span>}</div>
     </footer>
   </div>;
@@ -451,7 +574,7 @@ function ConversationMenu({ current, disabled, onSave, onDelete, report }: {
 }
 
 type ChatProps = {
-  mode: Mode; selected: number | null; current?: Conversation; revision: number;
+  mode: Mode; selected: number | null; current?: Conversation; revision: number; advanced: boolean; voiceEnabled: boolean;
   active: { id: number; started: boolean; text: string } | null; usage?: Usage;
   workspace: number | null; workspaces: Workspace[]; setScope: (id: number | null) => void; canSend: boolean;
   memoryNotice: MemoryNotice | null; memoryCore: () => void;
@@ -459,7 +582,7 @@ type ChatProps = {
   send: (input: string | null, voice?: VoiceSend) => Promise<boolean>; stop: () => void; models: () => void; report: (reason: unknown) => void;
 };
 
-function ChatView({ mode, selected, current, revision, active, usage, workspace, workspaces, setScope, canSend, send, stop, models, report, model, voiceProfile, voiceSettings, memoryNotice, memoryCore }: ChatProps) {
+function ChatView({ mode, advanced, voiceEnabled, selected, current, revision, active, usage, workspace, workspaces, setScope, canSend, send, stop, models, report, model, voiceProfile, voiceSettings, memoryNotice, memoryCore }: ChatProps) {
   const [draft, setDraft] = useState("");
   const [showVoice, setShowVoice] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -509,9 +632,9 @@ function ChatView({ mode, selected, current, revision, active, usage, workspace,
     { icon: Sparkles, title: "Start writing", description: "Draft or refine something", prompt: "Help me outline a clear first draft. Ask what I’m writing and who it’s for." },
   ];
   return <section className="chat">
-    {(agent || (selected === null && workspaces.length > 0) || project) && <div className="agent-toolbar">
+    {(agent || (advanced && selected === null && workspaces.length > 0) || project) && <div className="agent-toolbar">
       {agent && <><span className="plan-label"><Workflow size={14} /> Plan</span><span className="subtle">Conversation</span></>}
-      {selected === null ? <select aria-label={agent ? "Planning workspace" : "Chat workspace"} value={workspace ?? ""} onChange={(event) => setScope(event.target.value ? Number(event.target.value) : null)}>
+      {selected === null && advanced ? <select aria-label={agent ? "Planning workspace" : "Chat workspace"} value={workspace ?? ""} onChange={(event) => setScope(event.target.value ? Number(event.target.value) : null)}>
         <option value="">No workspace</option>{workspaces.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
       </select> : <span className="subtle">{workspaces.find((item) => item.id === current?.workspace_id)?.name || "No workspace"}</span>}
     </div>}
@@ -538,7 +661,7 @@ function ChatView({ mode, selected, current, revision, active, usage, workspace,
         {visibleStream && <MessageCard role="assistant" text={visibleStream.text} status="streaming" model={null} />}
       </div>}
     </div>
-    {selected !== null && (!agent || current?.workspace_id == null) && <ToolInspector key={selected} session={selected} revision={revision} objective={messages.filter(message => message.role === "user").at(-1)?.content} />}
+    {advanced && selected !== null && (!agent || current?.workspace_id == null) && <ToolInspector key={selected} session={selected} revision={revision} objective={messages.filter(message => message.role === "user").at(-1)?.content} />}
     <div className="composer-wrap">
       {!agent && showVoice && <VoicePanel model={model} profile={voiceProfile} session={selected} chatBusy={!!active}
         settings={voiceSettings} close={() => setShowVoice(false)} send={send}
@@ -553,15 +676,15 @@ function ChatView({ mode, selected, current, revision, active, usage, workspace,
           : "Memory needs clarification"}
         {memoryNotice.memory_id !== null && memoryNotice.outcome !== "deleted" && <button type="button" className="soft-button" onClick={memoryCore}>Inspect in Memory Core</button>}
       </p>}
-      {usage?.stage === "warning" && <p className="context-note">Context is approaching its configured warning threshold.</p>}
-      {usage?.stage === "prepared" && <p className="context-note">A source-linked compaction is ready for later requests.</p>}
-      {usage && usage.omitted > 0 && <p className="context-note">{usage.omitted} older messages are outside this request’s context budget. They remain in history.</p>}
+      {advanced && usage?.stage === "warning" && <p className="context-note">Context is approaching its configured warning threshold.</p>}
+      {advanced && usage?.stage === "prepared" && <p className="context-note">A source-linked compaction is ready for later requests.</p>}
+      {advanced && usage && usage.omitted > 0 && <p className="context-note">{usage.omitted} older messages are outside this request’s context budget. They remain in history.</p>}
       <form className="composer" onSubmit={(event) => void submit(event)}>
-        <ToolComposer session={selected} inputRef={input} label={agent ? "Describe your task" : "Message Continuum"} value={draft}
+        <ToolComposer enabled={advanced} session={selected} inputRef={input} label={agent ? "Describe your task" : "Message Continuum"} value={draft}
           onChange={setDraft} placeholder={agent ? "Describe what you want to build…" : "Message Continuum…"} onSubmit={() => void submit()} />
         <div className="composer-tools">
           <button type="button" className="soft-button" onClick={models}><Layers3 size={15} /> Model <ChevronDown size={12} /></button>
-          {!agent && <button type="button" className="soft-button" aria-expanded={showVoice} onClick={() => setShowVoice(!showVoice)}><Mic size={15} /> Voice Mode</button>}
+          {!agent && voiceEnabled && <button type="button" className="soft-button" aria-expanded={showVoice} onClick={() => setShowVoice(!showVoice)}><Mic size={15} /> Voice Mode</button>}
           {messages.some((message) => message.role === "user") && <button type="button" className="soft-button" disabled={!!active || !canSend} onClick={() => void send(null)}>
             <History size={14} /> Regenerate
           </button>}
@@ -572,7 +695,7 @@ function ChatView({ mode, selected, current, revision, active, usage, workspace,
       </form>
       <div className="composer-foot">
         <span>{canSend ? <><kbd>↵</kbd> Send <span className="dot-separator">·</span> <kbd>Shift ↵</kbd> New line</> : "Choose a model for Chat or send a remember request"}</span>
-        {messages.length > 0 && <button type="button" className="icon" title="Scroll to latest" onClick={() => { follow.current = true; scroll.current?.scrollTo({ top: scroll.current.scrollHeight, behavior: "smooth" }); }}><ArrowDown size={14} /></button>}
+        {messages.length > 0 && <button type="button" className="icon" title="Scroll to latest" onClick={() => { follow.current = true; scroll.current?.scrollTo({ top: scroll.current.scrollHeight, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" }); }}><ArrowDown size={14} /></button>}
         <span>{agent ? "Agent · Conversation" : "Chat"}</span>
       </div>
     </div>

@@ -84,6 +84,15 @@ pub struct ProviderManager {
     pub tokenizers: std::sync::Arc<crate::tokenizer::Registry>,
 }
 
+pub(crate) struct SetupCatalog {
+    pub reachable: bool,
+    pub model_list_complete: bool,
+    pub loaded_list_complete: bool,
+    pub models: Vec<crate::intelligence::models::Model>,
+    pub embeddings_installed: bool,
+    pub embeddings_loaded: bool,
+}
+
 impl ProviderManager {
     pub fn new() -> reqwest::Result<Self> {
         Ok(Self {
@@ -159,6 +168,55 @@ impl ProviderManager {
             Value::Null
         };
         crate::intelligence::models::parse_inventory(provider, &installed, &active)
+    }
+
+    // Discover standard loopback providers independently of application installation.
+    // A supported endpoint can respond even when its catalog is unavailable.
+    pub(crate) async fn setup_catalog(&self, provider: ProviderKind) -> SetupCatalog {
+        let mut catalog = SetupCatalog {
+            reachable: false,
+            model_list_complete: false,
+            loaded_list_complete: false,
+            models: vec![],
+            embeddings_installed: false,
+            embeddings_loaded: false,
+        };
+        let Ok(adapter) = Adapter::for_kind(provider, None) else {
+            return catalog;
+        };
+        let fetch = |path: &str| {
+            self.client
+                .get(adapter.url(path))
+                .timeout(Duration::from_secs(4))
+                .send()
+        };
+        let Ok(mut response) = fetch(adapter.discovery).await else {
+            return catalog;
+        };
+        catalog.reachable = true;
+        if !response.status().is_success() {
+            return catalog;
+        }
+        let Ok(installed) = bounded_registry_body(&mut response).await else {
+            return catalog;
+        };
+        let active = if provider == ProviderKind::Ollama {
+            match checked(fetch("/api/ps").await) {
+                Ok(mut response) => bounded_registry_body(&mut response).await.ok(),
+                Err(_) => None,
+            }
+        } else {
+            None
+        };
+        let active = active.as_ref().unwrap_or(&Value::Null);
+        if let Ok(found) = setup_models(provider, &installed, active) {
+            catalog.model_list_complete = found.model_list_complete;
+            catalog.loaded_list_complete = found.loaded_list_complete;
+            catalog.models = found.models;
+            catalog.embeddings_installed = found.embeddings_installed;
+            catalog.embeddings_loaded = found.embeddings_loaded;
+        }
+        catalog
     }
 
     pub async fn embeddings(&self, model: &str, input: &[String]) -> Result<Vec<Vec<f64>>> {
@@ -437,6 +495,69 @@ impl ProviderManager {
     }
 }
 
+fn setup_models(provider: ProviderKind, installed: &Value, active: &Value) -> Result<SetupCatalog> {
+    const MAX_ROWS: usize = 256;
+    let is_studio = provider == ProviderKind::LmStudio;
+    let entries = installed["models"]
+        .as_array()
+        .ok_or("Provider did not return a model catalog.")?;
+    let mut models = crate::intelligence::models::parse_inventory(provider, installed, active)?;
+    let embeddings = || {
+        entries.iter().take(MAX_ROWS).filter(|entry| {
+            entry["type"] == "embedding"
+                && entry["key"].as_str().is_some_and(valid_registry_identifier)
+        })
+    };
+    let embeddings_installed = is_studio && embeddings().next().is_some();
+    let embeddings_loaded = is_studio
+        && embeddings().any(|entry| {
+            entry["loaded_instances"]
+                .as_array()
+                .is_some_and(|instances| {
+                    instances.iter().any(|instance| {
+                        instance["id"]
+                            .as_str()
+                            .is_some_and(valid_registry_identifier)
+                    })
+                })
+        });
+    if !is_studio {
+        let local: std::collections::HashSet<_> = entries
+            .iter()
+            .take(MAX_ROWS)
+            .filter(|entry| {
+                entry["size"].as_u64().is_some_and(|bytes| bytes > 0)
+                    && entry["remote_host"].as_str().is_none()
+                    && entry["remote_model"].as_str().is_none()
+            })
+            .filter_map(|entry| entry["name"].as_str())
+            .collect();
+        models.retain(|entry| local.contains(entry.id.as_str()));
+    }
+    let model_list_complete = entries.len() <= MAX_ROWS;
+    let loaded_list_complete = if is_studio {
+        model_list_complete
+            && entries
+                .iter()
+                .filter(|entry| matches!(entry["type"].as_str(), Some("llm" | "embedding")))
+                .all(|entry| entry["loaded_instances"].is_array())
+    } else {
+        active["models"].is_array()
+    };
+    Ok(SetupCatalog {
+        reachable: true,
+        model_list_complete,
+        loaded_list_complete,
+        models,
+        embeddings_installed,
+        embeddings_loaded,
+    })
+}
+
+fn valid_registry_identifier(id: &str) -> bool {
+    !id.is_empty() && id.len() <= 250 && !id.chars().any(char::is_control)
+}
+
 async fn bounded_registry_body(response: &mut Response) -> Result<Value> {
     let mut data = Vec::new();
     while let Some(chunk) = response
@@ -503,6 +624,41 @@ fn lm_studio_model<'a>(body: &'a Value, id: &str) -> Option<&'a Value> {
                 .is_some_and(|instances| instances.iter().any(|instance| instance["id"] == id))
         })
         .or_else(|| chat().find(|model| model["key"] == id))
+}
+
+#[cfg(test)]
+#[test]
+fn setup_catalog_keeps_chat_and_embeddings_separate_and_requires_local_ollama_weights() {
+    let studio = setup_models(
+        ProviderKind::LmStudio,
+        &json!({"models":[
+            {"type":"llm","key":"chat","size_bytes":123,"loaded_instances":[]},
+            {"type":"embedding","key":"semantic","size_bytes":50,"loaded_instances":[{"id":"semantic"}]}
+        ]}),
+        &Value::Null,
+    ).unwrap();
+    assert_eq!(studio.models[0].id, "chat");
+    assert!(!studio.models[0].loaded);
+    assert!(studio.embeddings_installed && studio.embeddings_loaded && studio.loaded_list_complete);
+    let ollama = setup_models(
+        ProviderKind::Ollama,
+        &json!({"models":[
+            {"name":"missing-size"},
+            {"name":"cloud","size":200,"remote_host":"example.invalid"},
+            {"name":"observed","size":456}
+        ]}),
+        &Value::Null,
+    )
+    .unwrap();
+    assert_eq!(
+        ollama
+            .models
+            .iter()
+            .map(|entry| entry.id.as_str())
+            .collect::<Vec<_>>(),
+        ["observed"]
+    );
+    assert!(!ollama.embeddings_installed && !ollama.loaded_list_complete);
 }
 
 #[cfg(test)]

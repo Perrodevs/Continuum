@@ -11,9 +11,9 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio_util::sync::CancellationToken;
 use zeroize::Zeroizing;
 
-const MODEL: &str = "ggml-base.bin";
-const SIZE: u64 = 147_951_465;
-const SHA256: &str = "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe";
+pub(crate) const MODEL: &str = "ggml-base.bin";
+pub(crate) const SIZE: u64 = 147_951_465;
+pub(crate) const SHA256: &str = "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe";
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -37,7 +37,7 @@ pub(super) struct Whisper {
     model: PathBuf,
 }
 
-fn executable() -> Option<PathBuf> {
+pub(crate) fn executable() -> Option<PathBuf> {
     if !cfg!(target_os = "macos") {
         return None;
     }

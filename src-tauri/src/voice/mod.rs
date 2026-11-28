@@ -1,7 +1,7 @@
 mod native;
 mod settings;
 mod speech;
-mod whisper;
+pub(crate) mod whisper;
 
 use crate::{
     chat::Generation,

@@ -28,6 +28,8 @@ mod personality;
 mod provider;
 mod recovery;
 mod semantic;
+mod setup_inventory;
+mod setup_preferences;
 #[cfg(test)]
 mod stress;
 mod tokenizer;
@@ -54,6 +56,7 @@ struct AppState {
     goals: intelligence::Scheduler,
     personality_preview: personality::preview::Preview,
     voice: voice::Manager,
+    voice_download: setup_inventory::Manager,
     voice_exit: std::sync::atomic::AtomicU8,
     sandbox: execution::sandbox::Manager,
     runtime: execution::runtime::Manager,
@@ -72,6 +75,49 @@ impl AppState {
             runtime: &self.runtime,
         }
     }
+}
+
+#[tauri::command]
+fn setup_preferences(state: State<'_, AppState>) -> Result<setup_preferences::Experience> {
+    setup_preferences::get(&state.db)
+}
+
+#[tauri::command]
+fn setup_save(state: State<'_, AppState>, experience: setup_preferences::Experience) -> Result<()> {
+    setup_preferences::save(&state.db, experience)
+}
+
+#[tauri::command]
+async fn setup_inventory(state: State<'_, AppState>) -> Result<setup_inventory::Inventory> {
+    Ok(setup_inventory::inventory(&state.providers, &state.data).await)
+}
+
+#[tauri::command]
+async fn setup_install_voice(
+    state: State<'_, AppState>,
+    sha256: String,
+    events: Channel<setup_inventory::Progress>,
+) -> Result<()> {
+    state
+        .voice_download
+        .install(&state.data, &sha256, |progress| {
+            events
+                .send(progress)
+                .map_err(|_| "The download window disconnected.".into())
+        })
+        .await
+}
+
+#[tauri::command]
+fn setup_cancel_voice(state: State<'_, AppState>) -> Result<bool> {
+    state.voice_download.cancel()
+}
+
+#[tauri::command]
+fn setup_remove_voice(state: State<'_, AppState>) -> Result<bool> {
+    state
+        .generation
+        .when_idle(|| state.voice_download.remove(&state.data))
 }
 
 #[tauri::command]
@@ -1643,6 +1689,7 @@ fn main() {
                 goals: Default::default(),
                 personality_preview: Default::default(),
                 voice: Default::default(),
+                voice_download: Default::default(),
                 voice_exit: Default::default(),
                 sandbox: Default::default(),
                 runtime: Default::default(),
@@ -1677,6 +1724,12 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            setup_preferences,
+            setup_save,
+            setup_inventory,
+            setup_install_voice,
+            setup_cancel_voice,
+            setup_remove_voice,
             appearance_settings,
             save_appearance_settings,
             voice_inventory,
@@ -1834,6 +1887,7 @@ fn main() {
         .run(|app, event| match event {
             tauri::RunEvent::ExitRequested { code, api, .. } => {
                 let state = app.state::<AppState>();
+                let _ = state.voice_download.cancel();
                 match state.voice_exit.load(std::sync::atomic::Ordering::Acquire) {
                     2 => return,
                     1 => {
