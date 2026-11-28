@@ -55,4 +55,8 @@ Trait instructions use three deterministic bands. Subjective communication quali
 
 ## Voice Engine
 
-The pinned recognition artifact and interactive microphone check await owner authorization. End-to-end transcription accuracy, mixed technical vocabulary, macOS permission denial and device removal need a real recording session. Speech currently reads eligible completed durable replies in bounded phrases. Output amplitude for the reactive UI, speech while model tokens arrive, custom output devices and optional alternatives require separate backend work. The direct worker network restriction does not prove system-wide isolation. [Audio privacy](AUDIO_PRIVACY.md) · [Voice validation](VOICE_VALIDATION_001.md)
+The pinned recognition artifact is verified. Interactive microphone confirmation requires the owner. End-to-end transcription accuracy, mixed technical vocabulary, macOS permission denial and device removal need a real recording session. Speech currently reads eligible completed durable replies in bounded phrases. Output amplitude for the reactive UI, speech while model tokens arrive, custom output devices and optional alternatives require separate backend work. The direct worker network restriction does not prove system-wide isolation. [Audio privacy](AUDIO_PRIVACY.md) · [Voice validation](VOICE_VALIDATION_001.md)
+
+## Automatic Memory Engine
+
+Expand the reserved bilingual intent set and evaluation for ambiguous or contradictory requirements. Capture uses bounded patterns and exact-source suggestions. Verbatim protection is not a general semantic data loss prevention system. The live alternate-model comparison remains pending. Preserve the existing 0.9.1 integration deferral. [Validation](MEMORY_VALIDATION_002.md) · [Privacy boundaries](MEMORY_PRIVACY.md)

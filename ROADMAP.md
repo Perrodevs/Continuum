@@ -47,7 +47,7 @@ Coordinated edits, task dependencies, bounded manual replanning, backend diagnos
 | 0.7.0 | Personality Engine |
 | Later | Orbit Pets · deferred |
 | 0.8.0 | Voice Engine |
-| 0.8.1 | Lexicon & Presence |
+| 0.8.1 | Automatic Memory Engine |
 | 0.9.0 | Cross Platform & Beta |
 | 0.9.1 | Security & Stability · Project Genesis — Final Validation |
 | 1.0.0 | Stable Release |
@@ -98,8 +98,12 @@ Implemented a local-first slice with capability-restricted model routing, four s
 
 Five presets, custom profile editing, local previews, and global, project and conversation scopes are implemented. Agent and Goal preserve structured contracts and use preferences for selected presentation wording. [Personality Engine](docs/PERSONALITY_ENGINE.md)
 
-Genesis 009 is complete and preserved. [Genesis 010 controlled model evaluation](docs/genesis/EXPERIMENT_010_PLAN.md) and the [Test Generation Engine](docs/TEST_GENERATION_ENGINE_PLAN.md) are planned. Voice Engine is 0.8.0 and Lexicon & Presence remains 0.8.1. Cross Platform Beta stays 0.9.0, Security & Final Validation including deferred authenticated GitHub and native integration stays 0.9.1, and Stable Release stays 1.0.0.
+Genesis 009 is complete and preserved. [Genesis 010 controlled model evaluation](docs/genesis/EXPERIMENT_010_PLAN.md) and the [Test Generation Engine](docs/TEST_GENERATION_ENGINE_PLAN.md) are planned. Voice Engine is 0.8.0 and Automatic Memory Engine is 0.8.1. Lexicon & Presence moves to a later milestone. Cross Platform Beta stays 0.9.0, Security & Final Validation including deferred authenticated GitHub and native integration stays 0.9.1, and Stable Release stays 1.0.0.
 
 ## 0.8.0 · Voice Engine
 
-Voice Mode, local synthesis, capture controls and the recognition adapter are implemented. Release validation is partial pending authorized multilingual Whisper Base weights and the native microphone-to-Chat run. Lexicon & Presence remains deferred. [Voice Engine](docs/VOICE_ENGINE.md) · [Validation](docs/VOICE_VALIDATION_001.md)
+Voice Mode, local synthesis, capture controls and the recognition adapter are implemented. The pinned multilingual Whisper Base passed fixtures. Release validation is partial pending the native microphone-to-Chat run. Lexicon & Presence remains deferred. [Voice Engine](docs/VOICE_ENGINE.md) · [Validation](docs/VOICE_VALIDATION_001.md)
+
+## 0.8.1 · Automatic Memory Engine
+
+Prioritize auditable persistence, local privacy, scoped retrieval and recovery. Lexicon & Presence remains deferred. Preserve its documented design and the 0.9.1 Final Validation scope. [Automatic Memory](docs/AUTOMATIC_MEMORY_ENGINE.md) · [Validation](docs/MEMORY_VALIDATION_002.md)

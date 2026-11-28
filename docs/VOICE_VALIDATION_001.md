@@ -67,3 +67,7 @@ CONTINUUM_VOICE_FIXTURE_PROFILE="$HOME/Library/Application Support/dev.posho.con
 ```
 
 Physical capture, the native permission prompt, human dictation editing and the full microphone-to-Chat flow still require a supervised capture. This section supersedes the earlier missing-model blocker.
+
+## Application-level continuation on 0.8.1
+
+A separate test used a 3.283-second synthetic English WAV, real Whisper transcription, a disposable SQLite conversation and the already loaded Qwen2.5-Coder 7B model. The completed Chat reply passed playback eligibility checks. The signed audio worker synthesized 24,842 PCM frames at 22,050 Hz. Recognition took 712 ms, first visible model content took 121 ms, and the prepared-fixture-to-full-PCM chain took 1,509 ms. The test used the application backend with no native input gesture or audible output measurement. Physical mic, permission and editable dictation remain open.

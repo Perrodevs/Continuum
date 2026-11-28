@@ -1,6 +1,6 @@
 # Project state · Continuum
 
-Current version: 0.8.0 Alpha · Voice Engine. Tagline: Persistent Intelligence. Developer: PoshoDEV. See the current milestone at the end of this log.
+Current version: 0.8.1 Alpha · Automatic Memory Engine. Tagline: Persistent Intelligence. Developer: PoshoDEV. See the current milestone at the end of this log.
 
 ## Previous milestone · 0.2.0
 
@@ -341,3 +341,9 @@ Genesis 010 and the Test Generation Engine remain documented plans. Next product
 Voice Mode and Voice Settings use the existing Chat, resource and personality systems. A distinct signed validation bundle checks its own profile before instance locking or database open. Voice preferences use the existing SQLite schema 013. The 0.7.0 baseline is synchronized at `5574a47d9937ae30b5220b11f18399711029330e`. Voice Engine commits stay local. Historical Genesis evidence and the 0.9.1 validation deferrals remain in place.
 
 Release status **PARTIAL**. Both signed builds compiled and the disposable app launched. Native previews completed in English and Spanish. Interruption and restart persistence passed. The signed helper separately produced real non-silent PCM in both languages. The suite passed 153 Rust tests, 14 frontend tests, 10 real VM scenarios and one independent native audio test. The disposable database passed integrity and foreign-key checks on schema 013. Recognition is implemented behind an artifact integrity gate. Real microphone access and bilingual dictation are pending because the pinned weights require user authorization. Continue in the dedicated voice validation bundle after approval. [Voice validation](docs/VOICE_VALIDATION_001.md) · [Pending actions](PENDING_USER_ACTIONS.md)
+
+## 0.8.1 Alpha · Automatic Memory Engine
+
+Voice branch synchronized privately at `67643d5a8baf28ced5022a0252d83d085d1b7e35`. The pinned multilingual model passed integrity verification and offline English and Spanish fixtures. A synthetic transcript went through real local Chat and then generated verified local speech PCM. The physical input and macOS permission checks remain pending.
+
+Automatic Memory takes explicit bilingual remember and forget requests through a local transaction. Personal capture needs neither a project nor a selected model. Approved project Chat isolates its records. Opt-in capture includes a bounded exact-source suggestion path on the existing model. SQLite 014 adds receipts and a private recall setting. Backup, restoration and migration checks used disposable data. The real Qwen fixture produced 100 primary messages, 28 automatic compactions and 20/20 expected active facts. Native unscoped capture, source inspection, two process restarts and recall in a new conversation passed. Regression gates passed with 158 Rust tests, 14 frontend tests and ten real VM scenarios across the regression run and targeted rerun. The Apple Silicon production bundle built and passed local signature checks. Keep 0.8.1 commits local and defer Lexicon & Presence. [Memory Validation](docs/MEMORY_VALIDATION_002.md) · [Voice Validation](docs/VOICE_VALIDATION_001.md) · [Pending actions](PENDING_USER_ACTIONS.md)

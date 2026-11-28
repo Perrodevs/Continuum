@@ -2,9 +2,11 @@
 
 # Continuum
 
-**Persistent Intelligence** · PoshoDEV · **0.8.0 Alpha · Voice Engine**
+**Persistent Intelligence** · PoshoDEV · **0.8.1 Alpha · Automatic Memory Engine**
 
-Voice Mode adds opt-in local dictation and voice conversation to Chat. Built-in macOS synthesis produced Spanish and English PCM with a direct network-deny policy. Live recognition requires separately approved multilingual Whisper Base weights. [Voice Engine](docs/VOICE_ENGINE.md) · [Audio privacy](docs/AUDIO_PRIVACY.md)
+Voice Mode adds opt-in local dictation and voice conversation to Chat. Built-in macOS synthesis produced Spanish and English PCM with a direct network-deny policy. The approved multilingual Whisper Base passed independent offline English and Spanish transcription fixtures. Physical microphone validation remains open. [Voice Engine](docs/VOICE_ENGINE.md) · [Audio privacy](docs/AUDIO_PRIVACY.md)
+
+Automatic Memory supports bilingual remember and forget requests, private scoped recall, explicit persistence receipts and opt-in extraction of durable facts. Model-assisted suggestions require review and SQLite remains authoritative. [Automatic Memory](docs/AUTOMATIC_MEMORY_ENGINE.md) · [Privacy](docs/MEMORY_PRIVACY.md)
 
 Personality Studio gives Chat and Agent conversations five presets, adjustable communication traits, custom profiles and local model previews. Use global, project or conversation preferences without changing approvals, model routing or verification. [Personality Studio](docs/PERSONALITY_STUDIO.md)
 

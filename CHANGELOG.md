@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.1 Alpha · Automatic Memory Engine
+
+- Route supported bilingual personal memory requests to a local database transaction before generation. Explicit remember and forget work without an approved project or selected model.
+- Add opt-in capture, private scoped retrieval, supersession, receipt inspection, and exact-source model suggestions for user review.
+- Add migration 014 and separate native Memory Validation profile.
+- Fix Whisper stdin output handling and verify bilingual offline fixtures and a local-model-to-synthesis chain. Native microphone validation remains open.
+
 ## 0.8.0 Alpha · Voice Engine
 
 - Added opt-in Chat dictation and voice conversation, selectable local devices, explicit recording controls, and temporary transcript review. Live recognition awaits authorization for model weights.

@@ -184,3 +184,9 @@ The 36-request post-alias matrix completed 21 previews and streamed partial text
 ## 0.8.0 Voice Validation 001
 
 The signed worker generated Spanish and English PCM at 22,050 Hz. The packaged process took 0.70 s for 1.74 s of English audio and 0.47 s for 2.46 s of Spanish audio. Maximum RSS was 45.3 and 45.7 MiB. Peak footprint reported by the OS was approximately 10.3 MiB for both runs. Occupied swap stayed at 838.75 MiB. Measurements cover the helper subprocess and exclude other macOS speech services. Recognition latency, word error rate, first model token, audible latency and combined resource use remain unmeasured. [Conditions and fixtures](VOICE_VALIDATION_001.md)
+
+## 0.8.1 Voice and Memory
+
+CPU-only Whisper generated synthetic fixture transcripts in 672–684 ms with 325.8–326.5 MiB maximum subprocess RSS. The English synthetic audio → real local Chat → speech PCM chain finished in 1,509 ms after the fixture was prepared. Whisper took 712 ms and Chat produced first visible content in 121 ms. These are not native microphone or audible latency measurements. [Voice fixtures](VOICE_VALIDATION_001.md)
+
+The 50-turn Memory Validation 002 session used a 3,072-token app window and produced 28 automatic compactions. Median first visible content was 455 ms. LM Studio reported 39,647 input and 150 output tokens across the main session. The app estimated 101,201 input tokens. These are cumulative per-request totals and differ from the active context limit. Occupied host swap ranged from 838.75 to 1,418.75 MiB across spot checks during combined validation and compilation. The change cannot be attributed to the memory workload. Peak LM Studio RSS was not isolated. [Conditions](MEMORY_VALIDATION_002.md)

@@ -40,6 +40,8 @@ Genesis 009 completed the authorized download, SHA-256 verification and supervis
 
 The native Studio, file dialogs, real Chat and preview, cancellation and restart were exercised. Exact minimum window size and a full VoiceOver walkthrough remain open. This validation needs no action from the owner to use the current local build. The separately deferred 0.9.1 authenticated integration checks remain open.
 
-## 0.8.0 Voice Engine
+## Voice Engine and Automatic Memory
 
-Pending owner authorization for the exact MIT-licensed multilingual `ggml-base.bin` artifact pinned in [Voice Engine](docs/VOICE_ENGINE.md), 147,951,465 bytes. After integrity verification, place a copy in the disposable validation profile and start a deliberate capture. If macOS displays its microphone confirmation, the owner must respond through the normal system interface. The capture, Spanish and English recognition, dictation editing, voice conversation, and microphone denial and removal checks remain open. Keep the production profile and existing backups untouched.
+Whisper Base was authorized, downloaded and verified. The artifact remains in disposable validation profiles. Physical validation requires the owner at the Mac. Open the signed **Continuum Memory Validation** window after verifying identifier `dev.posho.continuum.memoryvalidation` and its disposable database with the launch script. In Voice Mode press **Start recording**, respond to the native microphone confirmation, speak public test phrases in English and Spanish, and stop. Confirm editable dictation, approved submission, reply playback, denial and interruption with an actual microphone. Keep the normal application profile untouched.
+
+Memory Validation 002 confirmed two backend reopen cycles, two native process restarts and one native persistence receipt in the isolated profile. Complete a supervised second-model comparison when memory headroom permits. Authenticated GitHub validation remains separately deferred to 0.9.1.
