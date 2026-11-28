@@ -2,6 +2,8 @@
 
 Continuum uses an existing local inference server for AI replies. Chat history, explicit memory and setup preferences remain available when the server is offline. The setup inventory checks the standard loopback addresses for LM Studio and Ollama only when requested. Installed application or CLI, reachable server, installed model and loaded model are separate signals. A custom OpenAI-compatible address stays under Advanced Models and uses the existing endpoint policy.
 
+The inventory reads the major macOS product version from the system. When Setup detects Ventura and the selected provider is unavailable, it can show the current download requirements for LM Studio or Ollama. A provider already detected locally still gets the usual server and catalog checks. Advanced System Health displays the detected macOS major version. [LM Studio requirements](https://lmstudio.ai/docs/app/system-requirements) · [Ollama requirements](https://docs.ollama.com/macos)
+
 | Component | Purpose | Setup ownership |
 | --- | --- | --- |
 | LM Studio or Ollama plus a local chat model | Local AI replies | Install from the provider's own application or official CLI. Continuum checks and lets the user select verified catalog entries. |

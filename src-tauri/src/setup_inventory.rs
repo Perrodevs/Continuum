@@ -46,6 +46,7 @@ struct Hardware {
     architecture: &'static str,
     logical_cpus: Option<usize>,
     apple_silicon: bool,
+    macos_major: Option<u32>,
     #[serde(flatten)]
     resources: resources::Sample,
 }
@@ -95,6 +96,7 @@ pub async fn inventory(manager: &ProviderManager, data: &Path) -> Inventory {
         architecture: std::env::consts::ARCH,
         logical_cpus: std::thread::available_parallelism().ok().map(usize::from),
         apple_silicon: cfg!(all(target_os = "macos", target_arch = "aarch64")),
+        macos_major: macos_major(),
         resources,
     };
     let voice_supported = cfg!(target_os = "macos");
@@ -196,6 +198,38 @@ pub async fn inventory(manager: &ProviderManager, data: &Path) -> Inventory {
     }
 }
 
+#[cfg(target_os = "macos")]
+fn macos_major() -> Option<u32> {
+    let mut version = [0u8; 32];
+    let mut size = version.len();
+    // sysctlbyname writes at most the supplied buffer length and returns its actual size.
+    let status = unsafe {
+        libc::sysctlbyname(
+            c"kern.osproductversion".as_ptr(),
+            version.as_mut_ptr().cast(),
+            &mut size,
+            std::ptr::null_mut(),
+            0,
+        )
+    };
+    if status != 0 {
+        return None;
+    }
+    std::ffi::CStr::from_bytes_with_nul(version.get(..size)?)
+        .ok()?
+        .to_str()
+        .ok()?
+        .split('.')
+        .next()?
+        .parse()
+        .ok()
+}
+
+#[cfg(not(target_os = "macos"))]
+fn macos_major() -> Option<u32> {
+    None
+}
+
 fn local_installation(provider: ProviderKind) -> Option<bool> {
     let (system, home) = match provider {
         ProviderKind::LmStudio => (
@@ -279,6 +313,19 @@ fn recommend(model: models::Model, host: &resources::Sample) -> Model {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn inventory_reads_the_product_major_version_not_the_darwin_version() {
+        let product = std::process::Command::new("/usr/bin/sw_vers")
+            .arg("-productVersion")
+            .output()
+            .unwrap();
+        assert!(product.status.success());
+        let reported = String::from_utf8(product.stdout).unwrap();
+        let expected: u32 = reported.trim().split('.').next().unwrap().parse().unwrap();
+        assert_eq!(macos_major(), Some(expected));
+    }
 
     fn host(pressure: resources::Pressure) -> resources::Sample {
         resources::Sample {

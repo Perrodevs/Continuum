@@ -37,6 +37,10 @@ The real LM Studio backend fixture independently returned the requested literal 
 
 The companion passed a loopback lost-reply and reconnect regression, and the simulated Tauri UI confirmed that a second start defaults to remote cancellation off. The standard 207 Rust, 39 frontend and five packaging tests passed. The arm64 production configuration built and passed local staging. Its 11,807,493-byte DMG had SHA-256 `211e8f8db100e699c8bc36e20195470d3b6ff0680255782c10ae0a6835e79872`. Gatekeeper rejected it with `source=no usable signature`. The image is an engineering artifact and stays outside Git. Live Telegram acceptance remains separate. [Telegram companion](TELEGRAM_COMPANION.md)
 
+## Provider requirements on Ventura
+
+The installed Vite default already included Safari 16. The build now pins that target so dependency updates cannot raise it implicitly. The backend's macOS product-version check agreed with `sw_vers` on the macOS 27.0 validation host. A browser fixture supplied Ventura inventory to the actual Setup Wizard and showed the requirements for both unavailable providers. The wizard advanced without a model and enabled model selection after the fixture provided a reachable server. This checks the UX branch. Native Ventura and a full provider installation on it remain unverified. Rust (208), frontend (40) and packaging (5) passed, as did formatting, strict Clippy and the arm64 production build with local ad hoc signing.
+
 ## Remaining production evidence
 
 1. **Signing and notarization.** This Mac has zero valid Developer ID Application signing identities. The team owner must provide a usable identity in the signing Mac's Keychain and provision a local notary profile. Review the exact signed DMG digest before authorizing submission. Verify the accepted ticket, stapling and Gatekeeper with the final artifact. [Apple Developer ID](https://developer.apple.com/help/account/certificates/create-developer-id-certificates) · [Apple notarization](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)

@@ -251,7 +251,9 @@ export default function SetupHealth({
       <HealthRow title="System resources" icon={Activity} reading={pressureStatus}>
         {resource?.physical_bytes != null && <p className="setup-health-detail">{inboxBytes(resource.physical_bytes)} memory installed</p>}
         {advanced && inventory?.hardware && <p className="setup-health-detail">
-          {inventory.hardware.architecture} · {inventory.hardware.logical_cpus ?? "unknown"} logical CPUs · {inboxBytes(resource?.swap_used_bytes)} swap used
+          {inventory.hardware.architecture}
+          {inventory.hardware.macos_major != null && ` · macOS ${inventory.hardware.macos_major}`}
+          {" · "}{inventory.hardware.logical_cpus ?? "unknown"} logical CPUs · {inboxBytes(resource?.swap_used_bytes)} swap used
         </p>}
       </HealthRow>
       {advanced && <>

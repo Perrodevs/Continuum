@@ -4,7 +4,7 @@
 
 | Priority | Current evidence and remaining acceptance |
 | --- | --- |
-| Critical · Setup and Chat | A fresh disposable native profile recovered from a stopped provider and an empty catalog, completed without a model, then selected an installed model and received a real reply. Repeat with the signed candidate on a host without a configured provider. |
+| Critical · Setup and Chat | A fresh disposable native profile recovered from a stopped provider and an empty catalog, completed without a model, then selected an installed model and received a real reply. Repeat with the signed candidate on a host without a configured provider. Current LM Studio and Ollama require macOS 14+. Verify setup without a model on the declared app floor and qualify AI replies separately with a provider that supports the tested OS. [Provider requirements](INSTALLATION.md) |
 | Critical · Memory and privacy | Explicit memory, provenance, cross-chat retrieval, supersession, deletion without resurrection, SQLite integrity and backup verification passed in disposable profiles. Restarted Chat prompt scope and the tested external-disclosure boundary have additional regression coverage. |
 | Critical · Agent and tools | The exact file comparison, isolated unittest and restart receipt passed through the native app. The local MCP fixture verified catalog filtering, approval revocation, an exact approved call and restart receipts. Repeat the native checks on the release candidate. |
 | Critical · Upgrade and distribution | Prior disposable migrations and schema 015 checks have evidence. Require verified restoration for the exact candidate, Developer ID, notarization, Gatekeeper and clean install at the declared macOS floor. |

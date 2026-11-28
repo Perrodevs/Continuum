@@ -23,6 +23,18 @@ test("only a complete online catalog can establish that there are no models", ()
   assert.equal(providerReadiness({ ...online, models: [{ id: "fixture" }] }), "models-found");
 });
 
+test("Ventura gets provider requirements and can still use an existing connection", () => {
+  for (const id of ["lm_studio", "ollama"]) {
+    const offline = { id, server: "unreachable", installed: false, model_list_complete: false, models: [] };
+    assert.equal(providerReadiness(offline, 13), "download-requires-newer-macos");
+    assert.equal(providerReadiness({ ...offline, installed: null }, 13), "download-requires-newer-macos");
+    assert.equal(providerReadiness({ ...offline, installed: true }, 13), "server-offline");
+    assert.equal(providerReadiness({ ...offline, server: "reachable", models: [{ id: "existing" }] }, 13), "models-found");
+    assert.equal(providerReadiness(offline, 14), "app-not-detected");
+    assert.equal(providerReadiness(offline, null), "app-not-detected");
+  }
+});
+
 test("wizard preserves the configuration of an unchanged model", () => {
   const saved = { provider: "compatible", model: "fixture", context_limit: 8192,
     endpoint: "http://127.0.0.1:1234/v1", output_limit: 1024 };

@@ -7,9 +7,13 @@ export function setupStep(step: number) {
   return Number.isInteger(step) ? Math.max(0, Math.min(step, steps.length - 1)) : 0;
 }
 
-export function providerReadiness(found: SetupProvider) {
+export function providerReadiness(found: SetupProvider, macosMajor: number | null = null) {
   if (found.server === "unreachable") {
     if (found.installed === true) return "server-offline";
+    // Current LM Studio and Ollama downloads require macOS 14 or newer.
+    if ((found.id === "lm_studio" || found.id === "ollama") && macosMajor !== null && macosMajor < 14) {
+      return "download-requires-newer-macos";
+    }
     return found.installed === false ? "app-not-detected" : "installation-unknown";
   }
   if (found.models.length > 0) return "models-found";

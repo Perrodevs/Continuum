@@ -19,6 +19,7 @@ This history records engineering milestones. Versions without a verified publica
 - Reject an app or helper built for a newer macOS version than the bundle declares.
 - Explain when a reply reaches its output limit after the local provider reported reasoning and before any visible text arrived.
 - Consume Telegram cancellation opt-in on start and keep polling after a transient reply failure without sending the reply or running the command again.
+- Explain the current provider requirements in Setup on macOS 13 and pin the desktop frontend's Safari 16 build target.
 
 ## [0.9.5 Alpha] · Integration Foundation
 

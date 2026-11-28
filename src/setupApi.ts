@@ -19,7 +19,7 @@ export type SetupDependency = {
 };
 export type SetupInventory = {
   providers: SetupProvider[];
-  hardware: { architecture: string; logical_cpus: number | null; apple_silicon: boolean; physical_bytes: number | null; swap_used_bytes: number | null; pressure: string };
+  hardware: { architecture: string; logical_cpus: number | null; apple_silicon: boolean; macos_major: number | null; physical_bytes: number | null; swap_used_bytes: number | null; pressure: string };
   dependencies: SetupDependency[];
 };
 export type SetupProgress = { received_bytes: number; total_bytes: number };

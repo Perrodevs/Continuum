@@ -2,6 +2,8 @@
 
 Continuum builds for Apple Silicon with a declared macOS 13.0 minimum. The 0.9.5 production preflight found an Apple Development identity and zero valid Developer ID Application identities. The local ad hoc build is for engineering validation. Developer Program membership and a usable notarization profile have yet to be established.
 
+The native deployment target and the model provider's requirements are checked independently. The desktop frontend pins Safari 16 for JavaScript and CSS transforms because the app uses the host's WKWebView. This is a build setting. Qualify the WebView APIs, setup without a model and local data recovery on Ventura with the final build. Fresh installation of current LM Studio or Ollama and a first real Chat reply need separate testing on a provider-supported macOS release. A Ventura AI compatibility claim additionally needs an actual provider that supports Ventura. [Tauri WebView reference](https://v2.tauri.app/reference/webview-versions/) · [LM Studio requirements](https://lmstudio.ai/docs/app/system-requirements) · [Ollama requirements](https://docs.ollama.com/macos)
+
 ## Local automation
 
 Run from the project root with Xcode, Node.js, Rust and Python 3.11 or later. Review the dependency lockfiles and use the repository's standard setup and test commands. The script checks the Tauri, npm and Rust versions, including both lockfiles, before any command. It strips Tauri's automatic certificate-import and notarization variables from its build subprocess. An upload is a separate action. Package checks cover the exact arm64 app, audio helper, and VM helper bytes embedded in the main executable.

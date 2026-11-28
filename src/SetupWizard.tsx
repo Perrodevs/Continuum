@@ -28,21 +28,30 @@ const healthLabels: Record<SetupModel["recommendation"], string> = {
 const providerHelp = {
   lm_studio: {
     install: "https://lmstudio.ai/download",
+    requirements: "https://lmstudio.ai/docs/app/system-requirements",
     start: "Open LM Studio, go to Developer, then turn on Start server.",
     add: "Open Discover in LM Studio and download a model that can reply in Chat.",
   },
   ollama: {
     install: "https://ollama.com/download/mac",
+    requirements: "https://docs.ollama.com/macos",
     start: "Open Ollama and leave it running while you use Continuum.",
     add: "Download a model that can reply in Chat using Ollama. Choose a model from its library.",
   },
 };
 
-function nextModelStep(found: SetupProvider) {
+function nextModelStep(found: SetupProvider, macosMajor: number | null) {
   if (found.id === "compatible") return;
   const name = providers[found.id];
   const help = providerHelp[found.id];
-  switch (providerReadiness(found)) {
+  switch (providerReadiness(found, macosMajor)) {
+    case "download-requires-newer-macos":
+      return {
+        title: `Current ${name} downloads require macOS 14 or newer`,
+        detail: "If you already have a working local server, start it and check again. You can continue setup without a model.",
+        address: help.requirements,
+        action: "Copy system requirements address",
+      };
     case "app-not-detected":
       return { title: `${name} wasn’t detected`, detail: `If you already installed it, try starting its server. Otherwise, download it from the official site. ${help.start}`, address: help.install, action: "Copy download address" };
     case "installation-unknown":
@@ -124,7 +133,7 @@ export default function SetupWizard({ config, progress, initialStep, saveProgres
   }, [step, memoryCheck]);
 
   const found = inventory?.providers.find((candidate) => candidate.id === provider);
-  const nextStep = found && nextModelStep(found);
+  const nextStep = found && nextModelStep(found, inventory?.hardware.macos_major ?? null);
   const selected = found?.models.find((candidate) => (candidate.runtime_id ?? candidate.id) === model);
   const selectedTooSmall = selected !== undefined && (capacity(selected) ?? 1024) < 1024;
   const canUseSelected = found?.server === "reachable" && selected !== undefined && !selectedTooSmall && !scanning;

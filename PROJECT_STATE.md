@@ -18,6 +18,8 @@ The latest source passed all 11 real offline guest tests. The arm64 local DMG pa
 
 Chat now distinguishes reasoning exhaustion when provider evidence is available. A native loopback fixture recovered the failed and completed replies after restart without replay. Live Qwen completed five exact replies at both reviewed output limits through the LM Studio adapter. [Chat reliability follow-up](docs/PRODUCTION_PREFLIGHT.md#chat-reliability-follow-up)
 
+Setup explains the current LM Studio and Ollama download requirements on Ventura while keeping existing provider discovery and the no-model flow. The desktop build pins Safari 16 for the declared native floor. A browser fixture verified the guidance and the optimized Apple Silicon build passed. Clean installation on macOS 13.0 remains open. [Compatibility evidence](docs/PRODUCTION_PREFLIGHT.md#provider-requirements-on-ventura)
+
 The optional Telegram companion has a locally activated single-account interface for `/status` and opt-in `/stopchat`. Synthetic protocol and UI checks verified fresh opt-in after stopping and continued polling after a lost reply without replaying the command. Live pairing and delivery remain pending. [Telegram companion](docs/TELEGRAM_COMPANION.md) · [Upstream research](docs/UPSTREAM_RESEARCH.md)
 
 | State | Capabilities and evidence |
