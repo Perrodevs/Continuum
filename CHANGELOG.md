@@ -10,6 +10,7 @@ This history records engineering milestones. Versions without a verified publica
 - Add an optional Telegram companion with native Keychain pairing, private status replies and local opt-in for cancellation of a Chat response.
 - Export the current visual step as a standalone PNG through the native save dialog. Existing files are preserved.
 - Verify a reviewed macOS delivery image by final digest, Developer ID team, stapled ticket, Gatekeeper assessment and read-only payload inspection.
+- Optionally verify that an installed macOS bundle matches the reviewed delivery image and passes the host's Gatekeeper execute assessment.
 
 ### Fixed
 

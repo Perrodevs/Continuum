@@ -10,6 +10,7 @@ from pathlib import Path
 import plistlib
 import re
 import shutil
+import stat
 import subprocess
 import tempfile
 import tomllib
@@ -182,7 +183,7 @@ def inspect_app(app, build_dir, team=None, source_commit=None):
     inspect_executable(embedded_helper(main, build_dir), {"com.apple.security.virtualization": True}, team)
 
 
-def verify_image(dmg, build_dir, team=None, source_commit=None):
+def verify_image(dmg, build_dir, team=None, source_commit=None, installed_app=None):
     command("/usr/bin/hdiutil", "verify", dmg)
     with tempfile.TemporaryDirectory(prefix="continuum-release-mount-") as mount:
         mountpoint = Path(mount) / "image"
@@ -190,7 +191,10 @@ def verify_image(dmg, build_dir, team=None, source_commit=None):
         command("/usr/bin/hdiutil", "attach", "-readonly", "-nobrowse", "-mountpoint", mountpoint, dmg)
         try:
             verify_image_layout(mountpoint)
-            inspect_app(mountpoint / "Continuum.app", build_dir, team, source_commit)
+            mounted_app = mountpoint / "Continuum.app"
+            inspect_app(mounted_app, build_dir, team, source_commit)
+            if installed_app is not None:
+                verify_app_copy(mounted_app, installed_app)
         finally:
             command("/usr/bin/hdiutil", "detach", mountpoint)
 
@@ -209,6 +213,34 @@ def verify_image_layout(mountpoint):
 def sha256(path):
     with path.open("rb") as file:
         return hashlib.file_digest(file, "sha256").hexdigest()
+
+
+def verify_app_copy(mounted, installed):
+    def compare(source, local):
+        source_mode = source.lstat().st_mode
+        local_mode = local.lstat().st_mode
+        if stat.S_IFMT(source_mode) != stat.S_IFMT(local_mode):
+            matches = False
+        elif stat.S_ISDIR(source_mode):
+            names = {entry.name for entry in source.iterdir()}
+            unmatched = names ^ {entry.name for entry in local.iterdir()}
+            if unmatched:
+                entry = (local / min(unmatched)).relative_to(installed)
+                raise ValueError(f"The installed bundle has a missing or extra entry at {entry}.")
+            for name in sorted(names):
+                compare(source / name, local / name)
+            return
+        elif stat.S_ISLNK(source_mode):
+            matches = source.readlink() == local.readlink()
+        elif stat.S_ISREG(source_mode):
+            same_executable_bits = (source_mode & 0o111) == (local_mode & 0o111)
+            matches = same_executable_bits and sha256(source) == sha256(local)
+        else:
+            matches = False
+        if not matches:
+            raise ValueError(f"The installed bundle differs from the DMG at {local.relative_to(installed)}.")
+
+    compare(mounted, installed)
 
 
 def write_checksum(path, destination):
@@ -253,13 +285,18 @@ def verify_stapled(dmg, team):
             "context:primary-signature", "-vv", dmg)
 
 
-def verify_delivery(dmg, build_dir, team, expected, source_commit):
+def verify_delivery(dmg, build_dir, team, expected, source_commit, installed_app=None):
     message = "The image does not match the reviewed final DMG SHA-256."
     require_digest(dmg, expected, message)
     verify_stapled(dmg, team)
-    verify_image(dmg, build_dir, team, source_commit)
+    verify_image(dmg, build_dir, team, source_commit, installed_app)
+    if installed_app is not None:
+        verify_signature(installed_app, team, deep=True)
+        command("/usr/sbin/spctl", "--assess", "--type", "execute", "-vv", installed_app)
     require_digest(dmg, expected, message)
     print(f"Delivery checks passed for {dmg.name}\nSHA-256: {expected}\nSource commit: {source_commit}")
+    if installed_app is not None:
+        print(f"Installed bundle matched the DMG and passed Gatekeeper assessment: {installed_app}")
 
 
 def notarize(args):
@@ -323,6 +360,8 @@ def main():
     verifier.add_argument("dmg", type=Path)
     verifier.add_argument("--team", required=True)
     verifier.add_argument("--expected-sha256", required=True)
+    verifier.add_argument("--installed-app", type=Path,
+                          help="Also compare a copied app bundle and assess it under the local Gatekeeper policy.")
     for action in (builder, stager):
         action.add_argument("--source-commit", type=source_commit_sha,
                             help="Full reviewed Git commit. Required for Developer ID distribution.")
@@ -346,8 +385,12 @@ def main():
             args.dmg = args.dmg.resolve(strict=True)
             notarize(args)
         else:
+            if args.installed_app is not None:
+                if args.installed_app.is_symlink() or not args.installed_app.is_dir():
+                    raise ValueError("Select the installed Continuum.app directory itself.")
+                args.installed_app = args.installed_app.resolve(strict=True)
             verify_delivery(args.dmg.resolve(strict=True), args.build_dir, args.team,
-                            args.expected_sha256, args.source_commit)
+                            args.expected_sha256, args.source_commit, args.installed_app)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         if isinstance(error, subprocess.CalledProcessError):
             parser.exit(1, f"{Path(error.cmd[0]).name} failed with code {error.returncode}.\n")

@@ -12,6 +12,8 @@ Visual explanations are available in the 0.9.5 working build. The native app dis
 
 The local delivery verifier now checks the approved final digest, Developer ID team, stapled ticket, Gatekeeper and the mounted payload. The team requirement was compiled with the macOS tools and the unsigned local image was rejected at signature verification. Positive acceptance remains dependent on the signed, notarized artifact. [macOS distribution](docs/MACOS_DISTRIBUTION.md)
 
+The verifier can compare an installed copy with its reviewed DMG before assessing the installed signature and Gatekeeper policy. A copied arm64 engineering bundle matched, and a one-byte change triggered a rejection at the exact file. [Installed bundle evidence](docs/PRODUCTION_PREFLIGHT.md#installed-bundle-comparison)
+
 A native 0.9.5 rehearsal verified backup validation, confirmation, restoration, safety-copy contents and persistence after restart using fictional memories. The restored database and both copies passed schema 015 integrity and foreign-key checks in a disposable profile. [Production preflight](docs/PRODUCTION_PREFLIGHT.md#native-backup-and-restore-rehearsal)
 
 The latest source passed all 11 real offline guest tests. The arm64 local DMG passed payload, checksum and Mach-O deployment-target checks. Gatekeeper rejected the local image as expected, and installation on macOS 13.0 remains open. [Local distribution rehearsal](docs/PRODUCTION_PREFLIGHT.md#latest-local-distribution-rehearsal)

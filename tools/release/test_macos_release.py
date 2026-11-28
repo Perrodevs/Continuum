@@ -76,12 +76,74 @@ class ReleaseChecks(unittest.TestCase):
                     call("/usr/sbin/spctl", "--assess", "--type", "open", "--context",
                          "context:primary-signature", "-vv", dmg),
                 ])
-                image.assert_called_once_with(dmg, build, "TEAMID1234", commit)
+                image.assert_called_once_with(dmg, build, "TEAMID1234", commit, None)
                 self.assertIn(expected, output.call_args.args[0])
             with patch.object(release, "verify_stapled"), patch.object(release, "verify_image",
                     side_effect=lambda *_: dmg.write_bytes(b"changed on disk")):
                 with self.assertRaisesRegex(ValueError, "final DMG SHA-256"):
                     release.verify_delivery(dmg, build, "TEAMID1234", expected, commit)
+
+    def test_installed_bundle_must_match_before_gatekeeper_assessment(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            dmg = root / "fixture.dmg"
+            dmg.write_bytes(b"synthetic delivery")
+            installed = root / "Continuum.app"
+            build = root / "build"
+            commit = "a" * 40
+            expected = release.sha256(dmg)
+            with patch.object(release, "verify_stapled"), \
+                    patch.object(release, "verify_image") as image, \
+                    patch.object(release, "verify_signature") as signature, \
+                    patch.object(release, "command") as command, \
+                    patch("builtins.print") as output:
+                image.side_effect = ValueError("The installed bundle differs")
+                with self.assertRaisesRegex(ValueError, "differs"):
+                    release.verify_delivery(dmg, build, "TEAMID1234", expected, commit, installed)
+                signature.assert_not_called()
+                command.assert_not_called()
+                output.assert_not_called()
+
+                image.reset_mock(side_effect=True)
+                release.verify_delivery(dmg, build, "TEAMID1234", expected, commit, installed)
+                image.assert_called_once_with(dmg, build, "TEAMID1234", commit, installed)
+                signature.assert_called_once_with(installed, "TEAMID1234", deep=True)
+                command.assert_called_once_with("/usr/sbin/spctl", "--assess", "--type", "execute",
+                                                "-vv", installed)
+
+    def test_installed_bundle_comparison_checks_bytes_links_and_executable_bits(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            mounted = root / "mounted" / "Continuum.app"
+            installed = root / "installed" / "Continuum.app"
+            for bundle in (mounted, installed):
+                bundle.mkdir(parents=True)
+                binary = bundle / "continuum"
+                binary.write_bytes(b"approved")
+                binary.chmod(0o755)
+                (bundle / "link").symlink_to("continuum")
+
+            release.verify_app_copy(mounted, installed)
+            binary = installed / "continuum"
+            binary.write_bytes(b"modified")
+            with self.assertRaisesRegex(ValueError, "differs from the DMG at continuum"):
+                release.verify_app_copy(mounted, installed)
+            binary.write_bytes(b"approved")
+            binary.chmod(0o644)
+            with self.assertRaisesRegex(ValueError, "differs from the DMG at continuum"):
+                release.verify_app_copy(mounted, installed)
+            binary.chmod(0o755)
+            link = installed / "link"
+            link.unlink()
+            link.symlink_to(mounted / "continuum")
+            with self.assertRaisesRegex(ValueError, "differs from the DMG at link"):
+                release.verify_app_copy(mounted, installed)
+            link.unlink()
+            link.symlink_to("continuum")
+            extra = installed / "extra"
+            extra.touch()
+            with self.assertRaisesRegex(ValueError, "missing or extra entry at extra"):
+                release.verify_app_copy(mounted, installed)
 
     def notarization_fixture(self, root):
         dmg = root / "reviewed.dmg"
