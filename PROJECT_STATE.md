@@ -12,6 +12,10 @@ Visual explanations are available in the 0.9.5 working build. The native app dis
 
 The local delivery verifier now checks the approved final digest, Developer ID team, stapled ticket, Gatekeeper and the mounted payload. The team requirement was compiled with the macOS tools and the unsigned local image was rejected at signature verification. Positive acceptance remains dependent on the signed, notarized artifact. [macOS distribution](docs/MACOS_DISTRIBUTION.md)
 
+A native 0.9.5 rehearsal verified backup validation, confirmation, restoration, safety-copy contents and persistence after restart using fictional memories. The restored database and both copies passed schema 015 integrity and foreign-key checks in a disposable profile. [Production preflight](docs/PRODUCTION_PREFLIGHT.md#native-backup-and-restore-rehearsal)
+
+The latest source passed all 11 real offline guest tests. The arm64 local DMG passed payload, checksum and Mach-O deployment-target checks. Gatekeeper rejected the local image as expected, and installation on macOS 13.0 remains open. [Local distribution rehearsal](docs/PRODUCTION_PREFLIGHT.md#latest-local-distribution-rehearsal)
+
 The optional Telegram companion has a locally activated single-account interface for `/status` and opt-in `/stopchat`. Synthetic protocol and authorization tests passed. Live pairing and delivery remain pending. [Telegram companion](docs/TELEGRAM_COMPANION.md) · [Upstream research](docs/UPSTREAM_RESEARCH.md)
 
 | State | Capabilities and evidence |

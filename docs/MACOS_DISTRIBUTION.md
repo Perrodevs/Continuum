@@ -32,7 +32,7 @@ python3 tools/release/macos-release.py verify-delivery "$REVIEWED_DMG" \
   --build-dir "$release/build" --team "$TEAM_ID" --expected-sha256 "$FINAL_SHA256"
 ```
 
-The verifier checks the exact bytes before and after inspection, evaluates the Developer ID team requirement, validates the existing ticket, runs Gatekeeper and checks the mounted app and embedded helpers. It runs without notarization credentials or changes to the image.
+The verifier checks the exact bytes before and after inspection, evaluates the Developer ID team requirement, validates the existing ticket, runs Gatekeeper and checks the mounted app and embedded helpers. It runs without notarization credentials or changes to the image. Both staging and final verification inspect the executables' Mach-O deployment targets against the minimum macOS version in the bundle. Clean installation on that version remains a separate check.
 
 ## Build and inspect
 

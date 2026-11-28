@@ -16,6 +16,7 @@ import tomllib
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = json.loads((ROOT / "src-tauri/tauri.conf.json").read_text())["version"]
 IDENTIFIER = "dev.posho.continuum"
+MIN_MACOS = "13.0"
 APPLE_BUILD_AUTH = (
     "APPLE_ID", "APPLE_PASSWORD", "APPLE_TEAM_ID",
     "APPLE_API_ISSUER", "APPLE_API_KEY", "APPLE_API_KEY_PATH",
@@ -90,11 +91,24 @@ def verify_signature(path, team=None, deep=False):
     command(*args, path)
 
 
+def verify_deployment_target(path):
+    load_info = command("/usr/bin/xcrun", "vtool", "-show-build", path, capture=True)
+    platforms = re.findall(rb"^\s*platform[ \t]+(\S+)$", load_info, re.MULTILINE)
+    minimums = re.findall(rb"^\s*minos[ \t]+(\d+\.\d+(?:\.\d+)?)$", load_info, re.MULTILINE)
+    if platforms != [b"MACOS"] or len(minimums) != 1:
+        raise ValueError(f"Could not verify one macOS deployment target for {path.name}.")
+    target = tuple(int(part) for part in minimums[0].split(b"."))
+    declared = tuple(int(part) for part in MIN_MACOS.split(".")) + (0,)
+    if target > declared:
+        raise ValueError(f"{path.name} requires macOS {minimums[0].decode()}, newer than {MIN_MACOS}.")
+
+
 def inspect_executable(path, entitlements, team):
     verify_signature(path, team)
     cpu = command("/usr/bin/lipo", "-archs", path, capture=True).strip()
     if cpu != b"arm64":
         raise ValueError(f"Unexpected architecture for {path.name}.")
+    verify_deployment_target(path)
     signature = subprocess.run(["/usr/bin/codesign", "-dv", "--verbose=4", path],
                                check=True, capture_output=True, text=True).stderr
     if not re.search(r"flags=0x[\da-f]+\([^\n)]*\bruntime\b", signature, re.IGNORECASE):
@@ -121,7 +135,7 @@ def inspect_app(app, build_dir, team=None):
         info = plistlib.load(file)
     if (info.get("CFBundleIdentifier") != IDENTIFIER
             or info.get("CFBundleShortVersionString") != VERSION
-            or info.get("LSMinimumSystemVersion") != "13.0"
+            or info.get("LSMinimumSystemVersion") != MIN_MACOS
             or not info.get("NSMicrophoneUsageDescription")):
         raise ValueError("Expected the matching production identifier, version, OS minimum and microphone purpose.")
     verify_signature(app, team, deep=True)

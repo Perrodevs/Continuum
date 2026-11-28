@@ -87,6 +87,23 @@ class ReleaseChecks(unittest.TestCase):
                 "=" + release.team_requirement("TEAMID1234"), Path("app"),
             )
 
+    def test_macho_target_cannot_exceed_the_declared_macos_floor(self):
+        binary = Path("continuum-audio")
+        cases = [
+            (b" platform MACOS\n    minos 13.0\n      sdk 27.2\n", None),
+            (b" platform MACOS\n    minos 12.0\n", None),
+            (b" platform MACOS\n    minos 13.0.1\n", "newer than 13.0"),
+            (b" platform IOS\n    minos 13.0\n", "macOS deployment target"),
+            (b" platform MACOS\n      sdk 27.2\n", "macOS deployment target"),
+        ]
+        for load_info, diagnostic in cases:
+            with self.subTest(load_info=load_info), patch.object(release, "command", return_value=load_info):
+                if diagnostic is None:
+                    release.verify_deployment_target(binary)
+                else:
+                    with self.assertRaisesRegex(ValueError, diagnostic):
+                        release.verify_deployment_target(binary)
+
 
 if __name__ == "__main__":
     unittest.main()

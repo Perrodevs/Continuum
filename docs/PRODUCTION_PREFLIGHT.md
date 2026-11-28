@@ -15,6 +15,18 @@ The engineering build remains **0.9.5 Alpha**. This pass started at `2890a98` an
 
 The follow-up delivery check compiles and uses an inline Developer ID team requirement. Running it on the local unsigned image with the exact expected digest failed at the signature check with `code object is not signed at all`. A valid Developer ID signature and notarized delivery image are required for positive verification. The follow-up passed 207 Rust, 39 frontend and four packaging tests, formatting, strict Clippy, frontend production compilation and an optimized arm64 validation build.
 
+## Native backup and restore rehearsal
+
+The optimized 0.9.5 build ran under a disposable application identifier on arm64 macOS 27.0. In Advanced settings, the backup validator accepted the copy made after saving the first fictional memory. A second fictional memory was saved after that copy. Following the normal restore confirmation, the restored database contained the first memory and excluded the later one. The native application showed the same result after quitting and reopening. SQLite independently reported schema 015, successful integrity checks and zero foreign-key violations for the restored database, the original 360 KiB copy and the 360 KiB safety copy. The safety copy retained both records. Repeat the checks with the final notarized build during the clean install and upgrade evaluation.
+
+All 11 ignored `integrated_runtime_` tests passed in 129.71 seconds on this Mac, with one guest at a time and the pinned Alpine fixtures. They exercised Python, Node, strict TypeScript, report review, mutation review, command lifecycle, three interrupted-host recovery paths and the exact-bytes failure and success controls. This was independent of the standard 207-test Rust run.
+
+## Latest local distribution rehearsal
+
+The normal production bundle configuration built for arm64 with ad hoc signing. During staging, the app, audio helper and byte-matched embedded VM helper all reported a macOS 13.0 Mach-O deployment target. The new check rejected a separately compiled arm64 fixture requiring macOS 14.0. This verifies the build metadata and leaves actual installation on macOS 13.0 pending. All five packaging tests passed.
+
+The local DMG mounted read-only, passed payload and checksum verification, then detached. It was 11,858,559 bytes with SHA-256 `29a920b08f9b656bf7bf99e6c979324e6b318a3430da77fb32cc941d7c991163`. The delivery verifier and Gatekeeper rejected it because it has no distribution signature. The SHA-256 stayed identical and the image remains outside Git.
+
 ## Remaining production evidence
 
 1. **Signing and notarization.** This Mac has zero valid Developer ID Application signing identities. The team owner must provide a usable identity in the signing Mac's Keychain and provision a local notary profile. Review the exact signed DMG digest before authorizing submission. Verify the accepted ticket, stapling and Gatekeeper with the final artifact. [Apple Developer ID](https://developer.apple.com/help/account/certificates/create-developer-id-certificates) · [Apple notarization](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)
