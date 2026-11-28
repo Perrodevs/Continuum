@@ -21,6 +21,7 @@ This history records engineering milestones. Versions without a verified publica
 - Consume Telegram cancellation opt-in on start and keep polling after a transient reply failure without sending the reply or running the command again.
 - Explain the current provider requirements in Setup on macOS 13 and pin the desktop frontend's Safari 16 build target.
 - Reject backup restores when the candidate has SQLite sidecars, including dangling links, or shares a hard link.
+- Return keyboard focus to the Tool Inspector selector after an exact call is denied, completed or expired, respecting focus moved elsewhere.
 
 ## [0.9.5 Alpha] · Integration Foundation
 

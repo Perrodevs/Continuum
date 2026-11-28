@@ -173,7 +173,10 @@ export function ToolInspector({ session, revision, objective }:{session:number;r
   const [error,setError] = useState("");
   const [open,setOpen] = useState(false);
   const refreshed = useRef(0);
+  const inspectorSummary = useRef<HTMLElement>(null);
+  const toolSelector = useRef<HTMLSelectElement>(null);
   const approvalHeading = useRef<HTMLElement>(null);
+  const reviewHadFocus = useRef(false);
   const refresh = useCallback(async () => {
     const request = ++refreshed.current;
     const [activities,items] = await Promise.all([tools.history(session),tools.catalog(session)]);
@@ -189,13 +192,23 @@ export function ToolInspector({ session, revision, objective }:{session:number;r
     ? previousActivity : undefined;
   const proposal = settled && !running ? null : lastProposal;
   useEffect(() => {
-    if (!proposal || running) return;
-    approvalHeading.current?.focus();
+    if (open && proposal) {
+      approvalHeading.current?.focus();
+      return;
+    }
+    // A focused approval control can disappear on rejection, completion or expiry.
+    if (open && reviewHadFocus.current && document.activeElement === document.body) {
+      (toolSelector.current ?? inspectorSummary.current)?.focus();
+    }
+    reviewHadFocus.current = false;
+  }, [open,proposal]);
+  useEffect(() => {
+    if (!open || !proposal || running) return;
     const timeout = window.setTimeout(() => {
       void refresh().catch(reason => setError(String(reason)));
     }, proposal.deadline_seconds * 1000);
     return () => window.clearTimeout(timeout);
-  }, [proposal,running,refresh]);
+  }, [open,proposal,running,refresh]);
   async function perform(action:()=>Promise<unknown>) {
     setBusy(true);
     setError("");
@@ -214,7 +227,7 @@ export function ToolInspector({ session, revision, objective }:{session:number;r
   }
 
   return <details className="task-drawer tool-inspector" onToggle={event => setOpen(event.currentTarget.open)}>
-    <summary>Tool Inspector</summary>
+    <summary ref={inspectorSummary}>Tool Inspector</summary>
     {open && <div className="stack drawer-content tool-inspector-content">
       {objective && <p className="subtle">{objective}</p>}
       {error && <p className="error-text" role="alert">{error}</p>}
@@ -246,7 +259,7 @@ export function ToolInspector({ session, revision, objective }:{session:number;r
         if (!active) return;
         void perform(async () => { setResult(null); setProposal(await tools.propose(session,active.id,selected ? JSON.parse(args) : active.id === "builtin:list_directory" ? {path:"."} : {})); });
       }}>
-        <label>Tool<select value={active?.id ?? ""} onChange={event => useTool(event.target.value)}>
+        <label>Tool<select ref={toolSelector} value={active?.id ?? ""} onChange={event => useTool(event.target.value)}>
           <option value="">Choose a tool</option>{available.map(tool => <option value={tool.id} key={tool.id}>{tool.provider_name} · {tool.label} · {tool.effect}</option>)}
         </select></label>
         {active && <><p className="subtle">{active.description} · {active.permission}</p>
@@ -255,8 +268,12 @@ export function ToolInspector({ session, revision, objective }:{session:number;r
             onChange={event => { setSelected(active.id); setArgs(event.target.value); }} /></label>
           <button className="button self-start" disabled={busy}>Review invocation</button></>}
       </form>}
-      {proposal && <section className="card stack" aria-label="Exact tool approval">
-        <strong ref={approvalHeading} tabIndex={-1}>{proposal.tool.provider_name} · {proposal.tool.label} · {proposal.tool.effect}</strong>
+      {proposal && <section className="card stack" aria-label="Exact tool approval" onFocusCapture={() => {
+        reviewHadFocus.current = true;
+      }} onBlurCapture={event => {
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) reviewHadFocus.current = false;
+      }}>
+        <strong ref={approvalHeading} tabIndex={-1} role="heading" aria-level={3}>{proposal.tool.provider_name} · {proposal.tool.label} · {proposal.tool.effect}</strong>
         {proposal.resource && <span className="subtle">Repository scope · {proposal.resource}</span>}
         <p className="subtle">{proposal.endpoint ?? proposal.tool.provider} · expires in {proposal.deadline_seconds} s from review · {proposal.schema_tokens_estimate} estimated schema tokens, omitted from the model prompt</p>
         <pre className="tool-json">{JSON.stringify(proposal.arguments,null,2)}</pre>
@@ -266,12 +283,14 @@ export function ToolInspector({ session, revision, objective }:{session:number;r
             const decision = value as "once" | "session" | "grant";
             const labels = {once:"Approve exact call and run",session:"Run with session permission",grant:"Allow this read for 10 min and run"};
             return <button className={decision === "once" ? "button accent" : "button"} key={decision} disabled={busy} onClick={() => void perform(async () => {
+              approvalHeading.current?.focus();
               setRunning(true);
               try { setResult(await tools.approve(proposal,decision)); setProposal(null); }
               finally { setRunning(false); }
             })}>{labels[decision]}</button>;
           })}
           <button className="button" disabled={busy} onClick={() => void perform(async () => {
+            approvalHeading.current?.focus();
             await tools.deny(proposal.id).finally(() => setProposal(null));
           })}>Deny</button></>}</div>
       </section>}

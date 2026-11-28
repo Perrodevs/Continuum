@@ -49,6 +49,12 @@ The native backup panel validated the 014 copy, then restored it after separate 
 
 A separate regression reproduced that a dangling WAL link was previously accepted. With the fix, that backup and a shared hard-link backup were rejected before changing the live test database. Repeat the native upgrade and restore with the final notarized artifact on the target OS.
 
+## Keyboard navigation in exact tool reviews
+
+A browser fixture using the real React inspector reproduced that denying a call returned focus to the page. With the fix, the review opened on a semantic heading. Denial, successful completion and expiration returned focus to the tool selector. When the user had already moved focus to an unrelated input, expiration left it there. The expiration and delayed delivery were simulated at the IPC boundary.
+
+The optimized Apple Silicon validation bundle exercised the bundled read-only counter with the real backend in a disposable profile. Tab and Enter denied and approved exact reviews. WebKit returned focus to the selector after both keyboard and pointer denial and after the approved read. SQLite recorded three denied reviews with no dispatch time and two separately approved, completed reads across the validation runs. The profile passed schema 015, integrity and foreign-key checks. This is keyboard and accessibility-tree evidence. Spoken VoiceOver remains pending.
+
 ## Remaining production evidence
 
 1. **Signing and notarization.** This Mac has zero valid Developer ID Application signing identities. The team owner must provide a usable identity in the signing Mac's Keychain and provision a local notary profile. Review the exact signed DMG digest before authorizing submission. Verify the accepted ticket, stapling and Gatekeeper with the final artifact. [Apple Developer ID](https://developer.apple.com/help/account/certificates/create-developer-id-certificates) · [Apple notarization](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)
