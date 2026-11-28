@@ -55,6 +55,12 @@ A browser fixture using the real React inspector reproduced that denying a call 
 
 The optimized Apple Silicon validation bundle exercised the bundled read-only counter with the real backend in a disposable profile. Tab and Enter denied and approved exact reviews. WebKit returned focus to the selector after both keyboard and pointer denial and after the approved read. SQLite recorded three denied reviews with no dispatch time and two separately approved, completed reads across the validation runs. The profile passed schema 015, integrity and foreign-key checks. This is keyboard and accessibility-tree evidence. Spoken VoiceOver remains pending.
 
+## Keyboard focus between Setup and Chat
+
+The baseline native app focused the correct heading when advancing from Welcome to model selection. Closing Setup left focus on an unnamed container. With the fix, the optimized arm64 validation app focused the **Start a conversation** heading after **Finish later** and after **Open Chat** at the end of Setup. The Chat main section also has an accessible name for returning to an existing conversation.
+
+The native check moved through the model-selection step with Shift+Tab and Enter, chose an example with the keyboard, attempted to submit it without a model, and completed Setup without choosing one. On returning to Chat, the heading had focus and the exact unsent draft remained in the composer. The disposable SQLite database reported schema 015, integrity OK, no foreign-key violations and no conversation or operation entries. The build was signed ad hoc. All 40 frontend tests passed. These checks used keyboard and WebKit accessibility-tree evidence. Spoken VoiceOver output remains pending.
+
 ## Source commit bound to the macOS bundle
 
 Eight packaging tests passed. The release script rejected a dirty working tree and a clean checkout for the wrong requested SHA. It compiled the production arm64 bundle from `a5760ce64a02b209af6fe1ab36cb6adb20071b00` and included that commit in the signed Info.plist. Staging with the parent commit failed before creating an image. Staging with the reviewed commit passed the mounted bundle checks and generated an 11,866,861-byte local DMG with SHA-256 `e9f47965113015f069f840a2761b3bd6f52191d08a8c36523a94326f9cf38ef9`.

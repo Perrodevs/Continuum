@@ -24,6 +24,8 @@ A disposable native profile upgraded from schema 014 to 015, validated and resto
 
 The Tool Inspector returns focus after an exact review closes. The Apple Silicon validation build checked real read approvals and denials with the keyboard, plus pointer denial. A browser fixture checked expiration both inside and outside the review. [Keyboard evidence](docs/PRODUCTION_PREFLIGHT.md#keyboard-navigation-in-exact-tool-reviews)
 
+Leaving Setup returns keyboard focus to the start of Chat. A native arm64 check verified both exit controls and confirmed that completing Setup without a model preserved the original unsent draft. [Setup and Chat evidence](docs/PRODUCTION_PREFLIGHT.md#keyboard-focus-between-setup-and-chat)
+
 The release script embeds the reviewed Git SHA before app signing and compares the mounted app with that SHA. A local production-config build verified the commit match, wrong-commit rejection and signature failure after modifying the commit field in a disposable copy. [Candidate traceability evidence](docs/PRODUCTION_PREFLIGHT.md#source-commit-bound-to-the-macos-bundle)
 
 Notarization operates on a private copy verified against the approved DMG digest. The command preserves the reviewed input and places the verified stapled copy and checksum in a new directory. The local CLI rejected a wrong digest and an unsigned image before service contact. [Notarization input and output evidence](docs/PRODUCTION_PREFLIGHT.md#notarization-input-and-output-isolation)

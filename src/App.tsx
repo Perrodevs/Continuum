@@ -1,6 +1,6 @@
 import { contextLabel } from "./planningView";
 import { version } from "../package.json";
-import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState, type FormEvent, type SetStateAction } from "react";
+import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState, type FormEvent, type Ref, type SetStateAction } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import {
   Activity, FlaskConical, ArrowDown, ArrowRight, ArrowUp, AudioLines, Blocks, Brain, ChevronDown, CircleHelp,
@@ -71,8 +71,16 @@ export default function App() {
   const [appearanceRevision, setAppearanceRevision] = useState(0);
   const [page, setPage] = useState<Page>("Chat");
   const mainView = useRef<HTMLElement>(null);
+  const chatWelcomeHeading = useRef<HTMLHeadingElement>(null);
+  const previousPage = useRef(page);
   useEffect(() => {
-    if (["Settings", "Memory Core"].includes(page)) mainView.current?.focus();
+    const returningToChat = previousPage.current === "Setup" && page === "Chat";
+    previousPage.current = page;
+    if (returningToChat) {
+      (chatWelcomeHeading.current ?? mainView.current)?.focus();
+    } else if (["Settings", "Memory Core"].includes(page)) {
+      mainView.current?.focus();
+    }
   }, [page]);
   const [collapsed, setCollapsed] = useState(false);
   const [developerToolsOpen, setDeveloperToolsOpen] = useState(false);
@@ -522,7 +530,7 @@ export default function App() {
       </nav>
       <div className="sidebar-foot" title={`PoshoDEV · ${version} Alpha`}><span>PoshoDEV</span><small>{version} Alpha</small></div>
     </aside>
-    <main className="main" ref={mainView} tabIndex={-1}>
+    <main className="main" ref={mainView} tabIndex={-1} aria-label={page === "Chat" ? current?.title || "Chat" : undefined}>
       {isChat && <header className="pagebar">
         <div className="crumb"><PageIcon size={16} /><strong>{page}</strong>
           {isChat && current && <><span className="separator">/</span><span className="crumb-title">{current.title}</span></>}</div>
@@ -548,7 +556,7 @@ export default function App() {
       {page === "Agent" && selected !== null && (current?.workspace_id != null
         ? <AgentCore key={selected} session={selected} workspace={current.workspace_id} config={config} personality={personality?.profile.definition} changed={refreshSafe} />
         : current && <p className="subtle plan-create">Choose a workspace when starting a new session to use Agent Core.</p>)}
-      {isChat && <ChatView key={page} mode={mode} selected={selected} current={current} revision={revision} active={active}
+      {isChat && <ChatView key={page} mode={mode} welcomeHeading={chatWelcomeHeading} selected={selected} current={current} revision={revision} active={active}
         usage={currentUsage} workspace={newProject} workspaces={workspaces} setScope={mode === "agent" ? setScope : setChatProject} canSend={booted && !!config.model}
         advanced={operational} voiceEnabled={voiceModeAvailable && (advanced || voiceEnabled)}
         draft={readDraft(drafts, mode, selected)} setDraft={updateDraft}
@@ -682,6 +690,7 @@ function ConversationMenu({ current, disabled, onSave, onDelete }: {
 
 type ChatProps = {
   mode: Mode; selected: number | null; current?: Conversation; revision: number; advanced: boolean; voiceEnabled: boolean;
+  welcomeHeading: Ref<HTMLHeadingElement>;
   draft: string; setDraft: (update: SetStateAction<string>, session?: number | null) => void; modelIssue: string | null;
   setup?: { open: () => void; dismiss: () => void; busy: boolean };
   active: { id: number; started: boolean; cancellable: boolean; text: string } | null; usage?: Usage;
@@ -692,7 +701,7 @@ type ChatProps = {
   stop: () => void; models: () => void; report: (reason: unknown) => void;
 };
 
-function ChatView({ mode, advanced, voiceEnabled, draft, setDraft, modelIssue, setup, selected, current, revision, active, usage, workspace, workspaces, setScope, canSend, send, stop, models, report, model, voiceProfile, voiceSettings, memoryNotice, memoryCore }: ChatProps) {
+function ChatView({ mode, advanced, voiceEnabled, draft, setDraft, modelIssue, setup, selected, current, revision, active, usage, workspace, workspaces, setScope, canSend, send, stop, models, report, model, voiceProfile, voiceSettings, memoryNotice, memoryCore, welcomeHeading }: ChatProps) {
   const [showVoice, setShowVoice] = useState(false);
   const [showVisualExample, setShowVisualExample] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -761,7 +770,7 @@ function ChatView({ mode, advanced, voiceEnabled, draft, setDraft, modelIssue, s
             : "Describe a coding goal to start a plan. Add a project folder to inspect its files and review proposed changes."}</p>
         </div> : <div className="welcome-brand">
           <img src={mark} alt="" />
-          <h1>{setup ? "Welcome to Continuum" : "Start a conversation"}</h1>
+          <h1 ref={selected === null ? welcomeHeading : undefined} tabIndex={-1}>{setup ? "Welcome to Continuum" : "Start a conversation"}</h1>
           <p>Chat with AI models that run on your Mac. Continuum keeps your conversations here so you can pick up later.</p>
           <div className="welcome-actions">
             <button type="button" className="button accent" onClick={setup?.open ?? (modelIssue ? models : () => input.current?.focus())}>

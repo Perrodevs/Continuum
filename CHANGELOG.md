@@ -23,6 +23,7 @@ This history records engineering milestones. Versions without a verified publica
 - Explain the current provider requirements in Setup on macOS 13 and pin the desktop frontend's Safari 16 build target.
 - Reject backup restores when the candidate has SQLite sidecars, including dangling links, or shares a hard link.
 - Return keyboard focus to the Tool Inspector selector after an exact call is denied, completed or expired, respecting focus moved elsewhere.
+- Focus the Chat heading when leaving Setup and give the Chat region an accessible name.
 - Seal the reviewed Git commit in macOS build metadata and check it through distribution staging, notarization and delivery.
 - Upgrade bundled SQLite to 3.54.1 to address RUSTSEC-2026-0459 while keeping the existing database schema.
 - Submit the verified private copy of a signed macOS image and preserve the reviewed input when creating the stapled delivery artifact.
