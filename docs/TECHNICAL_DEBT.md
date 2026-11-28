@@ -65,3 +65,8 @@ Expand the reserved bilingual intent set and evaluation for ambiguous or contrad
 ## Setup Wizard and System Health
 
 General-purpose model installation is delegated to the verified provider's own manager. In-app download of arbitrary model packages requires an independently pinned manifest, license, digest, size, cancellation and recovery contract per provider. A local model estimate is guidance, not a measured benchmark or a hardware guarantee. Preserve the prior deferral of physical voice and authenticated GitHub validation. [Dependencies](SETUP_DEPENDENCIES.md) · [Recommendations](SETUP_MODEL_RECOMMENDATIONS.md)
+
+
+## Release candidate acceptance remaining after 0.9.1
+
+Keep physical bilingual voice capture and spoken accessibility separate from synthetic audio and access-tree checks. Authenticated GitHub REST and official MCP need fresh repository-specific approval and distinct credential audiences. Distribution needs Developer ID, notarization, a stapled ticket and Gatekeeper validation on a clean target. Ordinary quit gives active audio and download workers a bounded cleanup interval. After abrupt termination, explicit retry clears matching abandoned download staging files. [Readiness checklist](RELEASE_READINESS.md)

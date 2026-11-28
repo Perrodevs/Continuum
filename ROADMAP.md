@@ -51,7 +51,7 @@ Coordinated edits, task dependencies, bounded manual replanning, backend diagnos
 | 0.8.2 | Lexicon, Presence & Reliability |
 | 0.8.3 | Native Validation & Stability |
 | 0.9.0 | Setup Wizard & User Experience |
-| 0.9.1 | Security & Stability · Project Genesis — Final Validation |
+| 0.9.1 | Security, Compatibility & Final Validation |
 | 1.0.0 | Stable Release |
 
 [Continuum Presence](docs/CONTINUUM_PRESENCE.md) and [Continuum — Genesis](docs/GENESIS.md) are future milestones. Genesis depends on the sandbox acceptance tests.
@@ -126,3 +126,6 @@ Carry physical microphone consent, bilingual capture and editing, voice-to-Chat,
 ## 0.9.0 · Setup Wizard & User Experience
 
 Resumable first-run setup, persistent Simple and Advanced modes, local provider and model inventory, hardware guidance, optional voice model management and System Health. 0.9.1 remains the security and final validation milestone. [Setup](docs/SETUP_EXPERIENCE_PLAN.md) · [Technical debt](docs/TECHNICAL_DEBT.md)
+
+
+The 0.9.1 pass records the current verdict and remaining release gates separately. Preserve owner-supervised voice, spoken accessibility, authorized REST and MCP, and installation acceptance as outstanding when evidence is unavailable. [Release readiness](docs/RELEASE_READINESS.md)

@@ -32,3 +32,8 @@ The Sandbox Manager exposes no host or guest execution IPC. Its one input copy i
 ## 0.4.0 workspace path admission
 
 Agent normalizes workspace-relative paths and continues to reject dot components, absolute roots, hidden or generated locations, Git internals, and secret-like names. Names containing `token` can pass for supported source extensions unless they match credential-oriented names. For example, `tests/token-label.test.mts` is valid while `tokens.txt`, `access_token.ts`, and private keys are excluded. The same gate is used for source, proposals, reviewed snapshots, and report publication. Ignore rules, workspace identity, symlink and hard-link checks, and content scanning still apply. Known source paths in the objective are checked ahead of generation. Filename and content rules reduce accidental disclosure and do not identify every possible secret embedded in arbitrary project text.
+
+
+## 0.9.1 Native boundary validation
+
+Standard Ollama model dispatch checks the installed local catalog and model metadata. Use independently trusted custom compatible endpoints. Workspace preview and Agent share exclusion and read policy. Managed SQLite rejects linked artifacts and bounds lock contention. Validation and test override directories use separate credential service identities. [Security assessment](SECURITY_VALIDATION_091.md) · [Privacy boundaries](PRIVACY.md)

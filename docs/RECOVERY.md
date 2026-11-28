@@ -1,6 +1,6 @@
 # Recovery
 
-Startup verifies SQLite, foreign keys and FTS integrity. It then reconciles pending generation and workspace audit rows in a single transaction. An interrupted generation keeps its last stored partial text and gets a recovery checkpoint. For workspace conversations the check uses the fingerprint from before generation. If there is no valid baseline, recovery treats the workspace as unverified.
+Managed startup checks SQLite quick integrity and the expected schema. Full foreign-key and FTS verification runs for backup validation, recovery and explicit diagnostics. Startup reconciles pending generation and workspace audit rows in a single transaction. An interrupted generation keeps its last stored partial text and gets a recovery checkpoint. For workspace conversations the check uses the fingerprint from before generation. If there is no valid baseline, recovery treats the workspace as unverified.
 
 The interruption dialog can reopen a session after validating tracked evidence, open its transcript for review without verification, show a checkpoint, or start a new session. Resume reopens the saved session and presents its existing planning state. A model request begins when the user sends a message. A task snapshot restore replaces only the checklist after an explicit second confirmation and records a safety checkpoint. Commands and edits cannot be replayed in this Alpha.
 

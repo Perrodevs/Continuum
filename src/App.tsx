@@ -564,6 +564,7 @@ function ConversationMenu({ current, disabled, onSave, onDelete }: {
   current: Conversation; disabled: boolean; onSave: () => void; onDelete: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const heading = useId();
   const [title, setTitle] = useState(current.title);
   const [prompt, setPrompt] = useState(current.system_prompt);
@@ -580,10 +581,10 @@ function ConversationMenu({ current, disabled, onSave, onDelete }: {
   }
 
   return <>
-    <button className="icon ellipsis" title="Conversation settings" aria-label="Conversation settings" disabled={disabled} onClick={() => {
+    <button ref={trigger} className="icon ellipsis" title="Conversation settings" aria-label="Conversation settings" disabled={disabled} onClick={() => {
       setTitle(current.title); setPrompt(current.system_prompt); setFailure(""); setConfirmDelete(false); dialog.current?.showModal();
     }}><Ellipsis size={19} /></button>
-    <dialog ref={dialog} aria-labelledby={heading} onCancel={(event) => { if (saving) event.preventDefault(); }}>
+    <dialog ref={dialog} aria-labelledby={heading} onClose={() => trigger.current?.focus()} onCancel={(event) => { if (saving) event.preventDefault(); }}>
       <form onSubmit={(event) => {
         event.preventDefault();
         if (!saving) void change(() => api.editConversation(current.id, title, prompt), onSave);

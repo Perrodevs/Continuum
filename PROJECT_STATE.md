@@ -1,6 +1,6 @@
 # Project state · Continuum
 
-Current version: 0.9.0 Alpha · Setup Wizard & User Experience. Tagline: Persistent Intelligence. Developer: PoshoDEV. See the current milestone at the end of this log.
+Current version: 0.9.1 Alpha · Security, Compatibility & Final Validation. Tagline: Persistent Intelligence. Developer: PoshoDEV. See the current milestone at the end of this log.
 
 ## Previous milestone · 0.2.0
 
@@ -373,3 +373,10 @@ Status **PARTIAL**. Native Setup resumed Optional features after restart, comple
 
 
 Implementation commit `c1c8001`. GitHub visibility was confirmed private. Branch `feature/setup-wizard` is local. The GitHub refs for `main` and `v0.2.1-alpha` matched the baseline. Voice and Automatic Memory remain synchronized, while Lexicon, Native Stability and Setup were observed as local-only in this pass.
+
+
+## 0.9.1 Alpha · Security, Compatibility & Final Validation
+
+`feature/security-final-validation` extends verified baseline `fa58a7b`. Review work covers security and privacy, SQLite recovery, local provider compatibility and native accessibility and distribution. The designated profile is `dev.posho.continuum.finalvalidation`. There is no schema migration. The normal profile, published refs and Genesis evidence are preserved. [Security assessment](docs/SECURITY_VALIDATION_091.md) · [Release readiness](docs/RELEASE_READINESS.md)
+
+**Status PARTIAL. NOT READY for 1.0 RC.** Implementation commit `961c240` hardens local inference, credential scope, workspace reads and SQLite recovery. The local milestone passed 187 default Rust tests, 27 frontend tests, 10 separate real VM scenarios, formatting, strict Clippy, Gitleaks and production and validation builds with strict local signature checks. Live LM Studio and Ollama tests passed within their documented scope. Native validation on the dedicated profile covered setup restart, mode switching, fictional memory deletion, approved workspace reads, dialogue errors and keyboard focus, and speech preview state and interruption. The operator deferred physical microphone validation. Spoken VoiceOver, authenticated GitHub REST/MCP, the complete native Agent approval workflow, distribution signing and notarization, and compatibility on additional macOS versions remain open. The branch and commits stay local. [Final validation](docs/FINAL_VALIDATION_091.md) · [Pending actions](PENDING_USER_ACTIONS.md)

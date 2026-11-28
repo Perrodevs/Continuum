@@ -64,3 +64,12 @@ The Qwen3.5 9B memory repeat also needs normal memory pressure and enough headro
 ## 0.9.0 Setup Wizard & User Experience
 
 No user action is due for the verified setup flow, restored preferences or mode switching. Optional real Whisper transfer needs someone to review the publisher, license, size and digest and explicitly confirm the download from System Health. Live microphone consent and playback and authenticated GitHub remain deferred under their previous instructions. [Validation](docs/SETUP_VALIDATION_090.md)
+
+
+## 0.9.1 Security, Compatibility & Final Validation
+
+The operator deferred the microphone exercise. Reopen the signed **Continuum Final Validation** profile after the guarded identifier and path check. Use only public fictional phrases for microphone grant, denial and recovery, editable bilingual dictation, Voice-to-Chat and playback. Grant or deny microphone consent directly in macOS. A full spoken VoiceOver pass remains separate from keyboard and accessibility-tree checks.
+
+Authenticated GitHub REST and MCP require a freshly authorized disposable repository and credentials restricted to read operations and their exact transport audience. Do not request, create or enter them before authorization. Public installation also needs authorized Developer ID signing and notarization. [Release readiness](docs/RELEASE_READINESS.md)
+
+The complete end-to-end native Agent approval and guest flow, and compatibility on additional supported macOS versions, remain separate from the passing backend and existing guest regression scenarios.

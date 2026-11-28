@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.1 Alpha · Security, Compatibility & Final Validation
+
+- Require verified local Ollama models before sending conversations or workspace context.
+- Separate credential namespaces for normal, native validation and debug override profiles.
+- Apply the existing workspace path policy to the project viewer and clear tool journal state when access is revoked.
+- Reject linked SQLite database files and sidecars, bound backup contention and invalidate old health evidence during recovery. Restore automatic memory as opt-in.
+- Allow cancellation during Chat preparation. Preserve the draft when stopped before a turn is committed. Allow bounded cleanup of active voice downloads on normal quit.
+- Name native web dialogs, keep the mode selector focused and improve fine text and composer focus contrast. Align the package minimum with the macOS 13 helpers.
+
 ## 0.9.0 Alpha · Setup Wizard & User Experience
 
 - Add resumable onboarding for local providers, installed models and optional memory and voice.

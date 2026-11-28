@@ -209,3 +209,21 @@ The direct signed English helper probe under a network-deny rule took 0.88 s and
 On the 24 GiB Apple Silicon Mac at normal memory pressure, the signed disposable validation process appeared approximately 106 ms after the guarded launcher started. That interval ends at process discovery and excludes the time until the WebView becomes interactive. One 8.04-second idle sample in the settings view recorded 135.6–135.7 MiB application-process RSS and no CPU-time increment at the 10 ms resolution reported by macOS. WebKit helper memory, GPU load and screen reader performance were outside those measurements. No language model was loaded for this measurement.
 
 Separate lazy chunks keep Setup Wizard and System Health off the Chat startup path. The initial production JavaScript bundle measured approximately 431 kB uncompressed and 128 kB gzip. The observed disposable offline calculator fixture took approximately 2.51 seconds from approved command dispatch through verified guest cleanup and returned eight passing Python tests.
+
+## Security, Compatibility & Final Validation · 0.9.1 Alpha
+
+Measurements use a 24 GiB Apple Silicon Mac running macOS 27.0. The two provider sessions ran serially and used installed weights. Agent planning and Chat generated only disposable fixture text.
+
+| Workload | Observed result |
+| --- | --- |
+| LM Studio, Qwen3.5 9B, 8,192 tokens, one slot | 6.22 s command load including overhead and 0.68 s unload. LM Studio reported 5.57 GiB at load. The prior 7.79 GiB estimate was low confidence. |
+| LM Studio Chat | First visible output 473 ms and total 497 ms for one response. The local cancelled record settled in 1.50 ms from its first-text cancellation callback. The full harness took 75.39 s including a missing model case and restart evidence. |
+| Agent planning with Qwen3.5 9B | A verified plan reached review in one attempt. 15.91 s planning, 8 ms source retrieval, 9 ms context assembly, 4,247 estimated input tokens and 1,676 provider-reported input tokens. |
+| Local-only Ollama, SmolLM2 135M | First visible output 297 ms and total 308 ms. Local cancellation record settled in 0.49 ms. The daemon reported 381,828,463 resident bytes and 4,096 context for the final sample, with owned unload observed in 5 ms. |
+| Ollama OpenAI-compatible route | First visible output 298 ms and total 2.06 s in one run. The provider supplied no input-token count for this route. |
+| AutoCompact | Three windows each returned 4,712 active estimated tokens with 2,048 reserved. Across 39,499 cumulative history tokens, the individual compactions took 3.66, 2.45 and 3.28 ms. |
+| Long history, 10,000 synthetic messages | Reconstructed in 50.26 ms cold and 37.54 ms cached. Memory retrieval 1.79 ms, backup 97.58 ms and reopen 22.94 ms. |
+
+Estimates for model memory and local cancellation are not direct measures of system RAM or the provider's final teardown. The dedicated unload commands demonstrate when the test model was absent from the provider's inventory. Native physical input, WebKit/GPU attribution and public-installation performance remain unmeasured.
+
+The signed final validation process appeared 101 ms after the launcher began. This measures process discovery. In the rebuilt bundle, the main process held 130.5 MiB RSS at both endpoints of one 6.01 s idle sample and accumulated 0.13 s of CPU time. The window had a fictional conversation open, with no inference, VM or audio running. The sample excludes WebKit subprocesses and GPU use. The offline VM calculator took 2.50 s including execution and verified cleanup. Python, Node and TypeScript cancellation-to-cleanup samples ranged from about 135 to 195 ms. Parent-crash restart-to-cleanup took 2.63–2.66 s. The synthetic Whisper tests processed 2.566 s of English in 3.985 s and 3.317 s of Spanish in 0.651 s. These are two observations with different warm states and speech fixtures.
