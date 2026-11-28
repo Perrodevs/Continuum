@@ -256,3 +256,17 @@ A second matched endpoint control asked for exactly `Cedar compass.`. It varied 
 The 64-token case is a reproducible mechanism for the observed symptom. The original 0.9.3 request did not retain usage, so its cause remains unconfirmed. Chat displays reasoning-specific guidance only when the provider sends a reasoning frame or reports reasoning tokens. The generic compatible adapter continues to omit provider-specific controls. Select the dedicated LM Studio adapter to use reasoning controls advertised by its model registry.
 
 The updated Continuum backend fixture sent five requests in one disposable conversation through the LM Studio adapter. All five returned exactly `OK` after trimming whitespace. They alternated the normal 2,048-token and explicitly configured 4,096-token output limits. First visible text took 126–397 ms. LM Studio reported 186–286 input tokens as the conversation grew and two output tokens on each request. The fixture itself ran in 1.29 s.
+
+## 0.9.5 Native startup and idle baseline
+
+Source `30749e3`. The optimized arm64 validation bundle was ad hoc signed and used a new dedicated application identifier and database. The host was an Apple M5 Pro with 24 GiB of unified memory on macOS 27.0 (`26A428`). The first run used a fresh profile. Two relaunches reused it. No model request, VM, microphone or Telegram listener was started.
+
+The probe started each trial with `NSWorkspace.openApplication`, with app activation disabled. It polled the Core Graphics window list every 20 ms for the first standard-sized, on-screen window owned by the launched PID. That endpoint measures window availability. WebView interaction and provider readiness were outside the check. After three seconds of settling, `proc_pid_rusage` sampled the app process at the beginning and end of an eight-second idle interval. The final column measures time from the normal quit request until macOS reported process termination. [Apple window metadata](https://developer.apple.com/documentation/coregraphics/cgwindowlistcopywindowinfo(_:_:))
+
+| Trial | Launch callback | First window | Process RSS | Physical footprint | Idle CPU time | Quit |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fresh profile | 400 ms | 629 ms | 120.3 → 114.4 MiB | 35.8 → 34.5 MiB | 4.26 ms | 59 ms |
+| Relaunch 1 | 84 ms | 278 ms | 116.1 → 110.1 MiB | 33.4 → 32.1 MiB | 4.21 ms | 30 ms |
+| Relaunch 2 | 79 ms | 263 ms | 116.0 → 110.1 MiB | 33.3 → 32.1 MiB | 4.00 ms | 58 ms |
+
+Idle CPU averaged approximately 0.05% of one core in each sample. RSS and physical footprint are distinct macOS measurements. Both exclude separate WebKit and GPU processes. This background-launch workload differs from the prior foreground Chat and settings measurements. The three trials establish a reference on this host. The disposable database reported schema 015, a successful integrity check, no foreign-key violations, zero conversations and zero operation journal entries after the last quit. No validation process remained.
