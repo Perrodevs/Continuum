@@ -8,21 +8,24 @@ The native deployment target and the model provider's requirements are checked i
 
 Run from the project root with Xcode, Node.js, Rust and Python 3.11 or later. Review the dependency lockfiles and use the repository's standard setup and test commands. The script checks the Tauri, npm and Rust versions, including both lockfiles, before any command. It strips Tauri's automatic certificate-import and notarization variables from its build subprocess. An upload is a separate action. Package checks cover the exact arm64 app, audio helper, and VM helper bytes embedded in the main executable.
 
+Set `REVIEWED_COMMIT` to the full SHA of the approved source revision. Supplying it makes the build check the Git checkout before and after compilation. It writes the SHA into the application Info.plist before signing, using a temporary Tauri configuration. Staging, notarization and final verification compare the mounted app with the supplied SHA. A build stamped with a different commit is rejected even when the application version matches. This records the reviewed source revision under the build process and the app signature. Reproducing the exact bytes also depends on the build environment. [Tauri packaging configuration](https://v2.tauri.app/reference/config/#infoplist-1)
+
 ```sh
-python3 tools/release/macos-release.py build
+python3 tools/release/macos-release.py build --source-commit "$REVIEWED_COMMIT"
 release=src-tauri/target/aarch64-apple-darwin/release
 python3 tools/release/macos-release.py stage "$release/bundle/macos/Continuum.app" \
-  /absolute/existing/parent/new-local-validation-dir --build-dir "$release/build"
+  /absolute/existing/parent/new-local-validation-dir --build-dir "$release/build" \
+  --source-commit "$REVIEWED_COMMIT"
 ```
 
-The destination must be new and outside this repository. The script checks the image, mounts it read-only and verifies that it contains just the app directory and its Applications link before writing `SHA256SUMS.txt`. Keep the ad hoc image within engineering validation. It fails distribution Gatekeeper checks. Run `python3 -m unittest discover -s tools/release -p 'test_*.py'` for the packaging regressions.
+The destination must be new and outside this repository. The script checks the image, mounts it read-only and verifies that it contains just the app directory and its Applications link before writing `SHA256SUMS.txt`. Keep the ad hoc image within engineering validation. It fails distribution Gatekeeper checks. For an engineering build with local edits, omit `--source-commit` on both commands. Run `python3 -m unittest discover -s tools/release -p 'test_*.py'` for the packaging regressions.
 
 When the Apple team authorizes distribution, pass `--identity "$APPLE_SIGNING_IDENTITY" --team "$TEAM_ID"` to both commands. Provide the human-readable certificate name including the Team ID suffix. Use a different new output path. Confirm the resulting pre-notarization SHA-256 and get explicit approval before running:
 
 ```sh
 python3 tools/release/macos-release.py notarize "$REVIEWED_DMG" \
   --build-dir "$release/build" --team "$TEAM_ID" --keychain-profile "$NOTARY_PROFILE" \
-  --confirm-upload-sha256 "$REVIEWED_SHA256"
+  --confirm-upload-sha256 "$REVIEWED_SHA256" --source-commit "$REVIEWED_COMMIT"
 ```
 
 The upload command verifies team scope and payload, requires the reviewed digest, accepts only Apple's `Accepted` response, staples and validates the ticket, runs Gatekeeper and writes a fresh `.notarized.sha256` sidecar. The operator supplies the preconfigured Keychain profile and tests installation separately. [Account enrollment](https://developer.apple.com/help/account/membership/program-enrollment/) · [Signing requirements](https://developer.apple.com/documentation/technotes/tn3127-inside-code-signing-requirements/)
@@ -31,7 +34,8 @@ Use the independently reviewed **final** digest after stapling to verify the art
 
 ```sh
 python3 tools/release/macos-release.py verify-delivery "$REVIEWED_DMG" \
-  --build-dir "$release/build" --team "$TEAM_ID" --expected-sha256 "$FINAL_SHA256"
+  --build-dir "$release/build" --team "$TEAM_ID" --expected-sha256 "$FINAL_SHA256" \
+  --source-commit "$REVIEWED_COMMIT"
 ```
 
 The verifier checks the exact bytes before and after inspection, evaluates the Developer ID team requirement, validates the existing ticket, runs Gatekeeper and checks the mounted app and embedded helpers. It runs without notarization credentials or changes to the image. Both staging and final verification inspect the executables' Mach-O deployment targets against the minimum macOS version in the bundle. Clean installation on that version remains a separate check.
@@ -39,7 +43,7 @@ The verifier checks the exact bytes before and after inspection, evaluates the D
 ## Build and inspect
 
 1. On the authorized signing Mac, have the team owner provide a valid **Developer ID Application** identity and its private key in Keychain. Pass the full certificate name as `APPLE_SIGNING_IDENTITY`. The same setting signs the helpers at build time and the app during Tauri bundling. Use the full name starting with `Developer ID Application: `, so the embedded helper takes the release signing path. Run from a clean checkout in a shell without Tauri's automatic notarization variables.
-2. Run `npm ci`, `npm test`, `cargo test --locked --manifest-path src-tauri/Cargo.toml` and `npm run tauri build -- --target aarch64-apple-darwin --bundles app`. Keep the versioned output outside Git. No signing or notarization credentials go in the repo.
+2. Run `npm ci`, `npm test` and `cargo test --locked --manifest-path src-tauri/Cargo.toml`, then build from the reviewed SHA with the release script above. Keep the versioned output outside Git. No signing or notarization credentials go in the repo.
 3. Verify the application with `codesign --verify --deep --strict --verbose=2 <app>`. Inspect app and helper signatures with `codesign -dv --verbose=4 <file>` and `codesign -d --entitlements :- <file>`. Require the same Developer ID team, Hardened Runtime, a secure timestamp and the expected signing identifier for every executable. The app and its nested `Contents/MacOS/continuum-audio` use audio-input and include the microphone-purpose text in the bundle. Tauri re-signs the nested helper, so verify its final identifier before testing TCC continuity. The Cargo output `continuum-vz` is signed **before** embedding and carries only the virtualization entitlement. Verify the executable extracted by the runtime as well. The outer bundle signature cannot sign the bytes of the embedded helper.
 
 ## Stage, notarize and validate

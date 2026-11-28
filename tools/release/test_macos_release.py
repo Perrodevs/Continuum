@@ -1,5 +1,7 @@
 import importlib.util
+import json
 from pathlib import Path
+import plistlib
 import tempfile
 import unittest
 from unittest.mock import call, patch
@@ -56,28 +58,79 @@ class ReleaseChecks(unittest.TestCase):
             dmg.write_bytes(b"synthetic delivery")
             expected = release.sha256(dmg)
             build = Path(directory) / "build"
+            commit = "a" * 40
             with patch.object(release, "verify_signature") as signature, \
                     patch.object(release, "command") as command, \
                     patch.object(release, "verify_image") as image, \
                     patch("builtins.print") as output:
                 with self.assertRaisesRegex(ValueError, "final DMG SHA-256"):
-                    release.verify_delivery(dmg, build, "TEAMID1234", "0" * 64)
+                    release.verify_delivery(dmg, build, "TEAMID1234", "0" * 64, commit)
                 signature.assert_not_called()
                 command.assert_not_called()
                 image.assert_not_called()
-                release.verify_delivery(dmg, build, "TEAMID1234", expected)
+                release.verify_delivery(dmg, build, "TEAMID1234", expected, commit)
                 signature.assert_called_once_with(dmg, "TEAMID1234")
                 self.assertEqual(command.call_args_list, [
                     call("/usr/bin/xcrun", "stapler", "validate", dmg),
                     call("/usr/sbin/spctl", "--assess", "--type", "open", "--context",
                          "context:primary-signature", "-vv", dmg),
                 ])
-                image.assert_called_once_with(dmg, build, "TEAMID1234")
+                image.assert_called_once_with(dmg, build, "TEAMID1234", commit)
                 self.assertIn(expected, output.call_args.args[0])
             with patch.object(release, "verify_stapled"), patch.object(release, "verify_image",
                     side_effect=lambda *_: dmg.write_bytes(b"changed on disk")):
                 with self.assertRaisesRegex(ValueError, "final DMG SHA-256"):
-                    release.verify_delivery(dmg, build, "TEAMID1234", expected)
+                    release.verify_delivery(dmg, build, "TEAMID1234", expected, commit)
+
+    def test_reviewed_commit_requires_matching_clean_checkout(self):
+        commit = "a" * 40
+        with patch.object(release, "command", side_effect=[commit.encode(), b""]):
+            release.verify_source_checkout(commit)
+        with patch.object(release, "command", return_value=("b" * 40).encode()):
+            with self.assertRaisesRegex(ValueError, "checkout does not match"):
+                release.verify_source_checkout(commit)
+        with patch.object(release, "command", side_effect=[commit.encode(), b"?? extra\n"]):
+            with self.assertRaisesRegex(ValueError, "clean checkout"):
+                release.verify_source_checkout(commit)
+
+    def test_build_seals_source_commit_without_rewriting_project_plist(self):
+        commit = "a" * 40
+        original = (release.ROOT / "src-tauri/Info.plist").read_bytes()
+
+        def inspect_config(*args, **_):
+            self.assertEqual(args[-2], "--config")
+            override = Path(json.loads(args[-1])["bundle"]["macOS"]["infoPlist"])
+            expected = {**plistlib.loads(original), release.SOURCE_COMMIT_KEY: commit}
+            self.assertEqual(plistlib.loads(override.read_bytes()), expected)
+
+        with patch.object(release, "verify_source_checkout") as checkout, \
+                patch.object(release, "command", side_effect=inspect_config) as command:
+            release.build(source_commit=commit)
+            self.assertEqual(checkout.call_args_list, [call(commit), call(commit)])
+            command.assert_called_once()
+        self.assertEqual((release.ROOT / "src-tauri/Info.plist").read_bytes(), original)
+
+    def test_staged_app_rejects_missing_or_different_source_commit(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            app = root / "Continuum.app"
+            contents = app / "Contents"
+            contents.mkdir(parents=True)
+            info = {
+                "CFBundleIdentifier": release.IDENTIFIER,
+                "CFBundleShortVersionString": release.VERSION,
+                "LSMinimumSystemVersion": release.MIN_MACOS,
+                "NSMicrophoneUsageDescription": "Test purpose",
+            }
+            file = contents / "Info.plist"
+            with patch.object(release, "verify_signature") as signature:
+                for identity in (None, "b" * 40):
+                    if identity is not None:
+                        info[release.SOURCE_COMMIT_KEY] = identity
+                    file.write_bytes(plistlib.dumps(info))
+                    with self.assertRaisesRegex(ValueError, "reviewed source commit"):
+                        release.inspect_app(app, root, source_commit="a" * 40)
+                signature.assert_not_called()
 
     def test_codesign_team_requirement_is_passed_as_inline_source(self):
         with patch.object(release, "command") as command:

@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 VERSION = json.loads((ROOT / "src-tauri/tauri.conf.json").read_text())["version"]
 IDENTIFIER = "dev.posho.continuum"
 MIN_MACOS = "13.0"
+SOURCE_COMMIT_KEY = "ContinuumSourceCommit"
 APPLE_BUILD_AUTH = (
     "APPLE_ID", "APPLE_PASSWORD", "APPLE_TEAM_ID",
     "APPLE_API_ISSUER", "APPLE_API_KEY", "APPLE_API_KEY_PATH",
@@ -73,13 +74,43 @@ def verify_versions(root=ROOT):
         raise ValueError("Application version differs from tauri.conf.json in: " + ", ".join(mismatched))
 
 
-def build(identity=None, team=None):
+def source_commit_sha(value):
+    if not re.fullmatch(r"[a-f0-9]{40}", value):
+        raise ValueError("Provide the full reviewed Git commit SHA.")
+    return value
+
+
+def verify_source_checkout(source_commit):
+    actual = command("git", "rev-parse", "--verify", "HEAD", capture=True).decode().strip()
+    if actual != source_commit_sha(source_commit):
+        raise ValueError("The checkout does not match the reviewed Git commit.")
+    status = command("git", "status", "--porcelain", "--untracked-files=all",
+                     "--ignore-submodules=none", capture=True)
+    if status:
+        raise ValueError("Build the reviewed Git commit from a clean checkout.")
+
+
+def build(identity=None, team=None, source_commit=None):
     if identity is not None:
         signing_identity(identity, team)
     env = {key: value for key, value in os.environ.items() if key not in APPLE_BUILD_AUTH}
     env["APPLE_SIGNING_IDENTITY"] = identity or "-"
-    command("npm", "run", "tauri", "build", "--", "--target",
-            "aarch64-apple-darwin", "--bundles", "app", env=env)
+    args = ["npm", "run", "tauri", "build", "--", "--target",
+            "aarch64-apple-darwin", "--bundles", "app"]
+    if source_commit is None:
+        command(*args, env=env)
+        return
+    verify_source_checkout(source_commit)
+    with tempfile.TemporaryDirectory(prefix="continuum-source-plist-") as folder:
+        source_plist = Path(folder) / "Info.plist"
+        with (ROOT / "src-tauri/Info.plist").open("rb") as file:
+            info = plistlib.load(file)
+        info[SOURCE_COMMIT_KEY] = source_commit
+        with source_plist.open("wb") as file:
+            plistlib.dump(info, file)
+        config = {"bundle": {"macOS": {"infoPlist": str(source_plist)}}}
+        command(*args, "--config", json.dumps(config), env=env)
+    verify_source_checkout(source_commit)
 
 
 def verify_signature(path, team=None, deep=False):
@@ -130,7 +161,7 @@ def embedded_helper(main, build_dir):
     raise ValueError("The supplied Cargo build directory has no byte-for-byte embedded VM helper.")
 
 
-def inspect_app(app, build_dir, team=None):
+def inspect_app(app, build_dir, team=None, source_commit=None):
     with (app / "Contents/Info.plist").open("rb") as file:
         info = plistlib.load(file)
     if (info.get("CFBundleIdentifier") != IDENTIFIER
@@ -138,6 +169,8 @@ def inspect_app(app, build_dir, team=None):
             or info.get("LSMinimumSystemVersion") != MIN_MACOS
             or not info.get("NSMicrophoneUsageDescription")):
         raise ValueError("Expected the matching production identifier, version, OS minimum and microphone purpose.")
+    if source_commit is not None and info.get(SOURCE_COMMIT_KEY) != source_commit_sha(source_commit):
+        raise ValueError("The app does not match the reviewed source commit.")
     verify_signature(app, team, deep=True)
     macos = app / "Contents/MacOS"
     main = macos / "continuum"
@@ -147,7 +180,7 @@ def inspect_app(app, build_dir, team=None):
     inspect_executable(embedded_helper(main, build_dir), {"com.apple.security.virtualization": True}, team)
 
 
-def verify_image(dmg, build_dir, team=None):
+def verify_image(dmg, build_dir, team=None, source_commit=None):
     command("/usr/bin/hdiutil", "verify", dmg)
     with tempfile.TemporaryDirectory(prefix="continuum-release-mount-") as mount:
         mountpoint = Path(mount) / "image"
@@ -155,7 +188,7 @@ def verify_image(dmg, build_dir, team=None):
         command("/usr/bin/hdiutil", "attach", "-readonly", "-nobrowse", "-mountpoint", mountpoint, dmg)
         try:
             verify_image_layout(mountpoint)
-            inspect_app(mountpoint / "Continuum.app", build_dir, team)
+            inspect_app(mountpoint / "Continuum.app", build_dir, team, source_commit)
         finally:
             command("/usr/bin/hdiutil", "detach", mountpoint)
 
@@ -184,7 +217,7 @@ def write_checksum(path, destination):
 def stage(args):
     if args.identity:
         signing_identity(args.identity, args.team)
-    inspect_app(args.app, args.build_dir, args.team)
+    inspect_app(args.app, args.build_dir, args.team, args.source_commit)
     output = args.output.parent.resolve(strict=True) / args.output.name
     if output.is_relative_to(ROOT):
         raise ValueError("Select a new output directory outside the repository.")
@@ -201,7 +234,7 @@ def stage(args):
         command("/usr/bin/codesign", "--sign", args.identity, "--identifier",
                 f"{IDENTIFIER}.dmg", "--timestamp", dmg)
         verify_signature(dmg, args.team)
-    verify_image(dmg, args.build_dir, args.team)
+    verify_image(dmg, args.build_dir, args.team, args.source_commit)
     write_checksum(dmg, output / "SHA256SUMS.txt")
     print(dmg)
 
@@ -218,18 +251,18 @@ def verify_stapled(dmg, team):
             "context:primary-signature", "-vv", dmg)
 
 
-def verify_delivery(dmg, build_dir, team, expected):
+def verify_delivery(dmg, build_dir, team, expected, source_commit):
     message = "The image does not match the reviewed final DMG SHA-256."
     require_digest(dmg, expected, message)
     verify_stapled(dmg, team)
-    verify_image(dmg, build_dir, team)
+    verify_image(dmg, build_dir, team, source_commit)
     require_digest(dmg, expected, message)
-    print(f"Delivery checks passed for {dmg.name}\nSHA-256: {expected}")
+    print(f"Delivery checks passed for {dmg.name}\nSHA-256: {expected}\nSource commit: {source_commit}")
 
 
 def notarize(args):
     verify_signature(args.dmg, args.team)
-    verify_image(args.dmg, args.build_dir, args.team)
+    verify_image(args.dmg, args.build_dir, args.team, args.source_commit)
     require_digest(args.dmg, args.confirm_upload_sha256, "Upload requires the exact reviewed DMG SHA-256.")
     result = json.loads(command(
         "/usr/bin/xcrun", "notarytool", "submit", args.dmg, "--keychain-profile",
@@ -262,15 +295,22 @@ def main():
     verifier.add_argument("dmg", type=Path)
     verifier.add_argument("--team", required=True)
     verifier.add_argument("--expected-sha256", required=True)
+    for action in (builder, stager):
+        action.add_argument("--source-commit", type=source_commit_sha,
+                            help="Full reviewed Git commit. Required for Developer ID distribution.")
+    for action in (notary, verifier):
+        action.add_argument("--source-commit", type=source_commit_sha, required=True)
     for action in (stager, notary, verifier):
         action.add_argument("--build-dir", type=Path, required=True)
     args = parser.parse_args()
     if args.mode in ("build", "stage") and bool(args.identity) != bool(args.team):
         parser.error("--identity and --team must be provided together.")
+    if args.team and not args.source_commit:
+        parser.error("--source-commit is required for Developer ID distribution.")
     try:
         verify_versions()
         if args.mode == "build":
-            build(args.identity, args.team)
+            build(args.identity, args.team, args.source_commit)
         elif args.mode == "stage":
             args.app = args.app.resolve(strict=True)
             stage(args)
@@ -278,7 +318,8 @@ def main():
             args.dmg = args.dmg.resolve(strict=True)
             notarize(args)
         else:
-            verify_delivery(args.dmg.resolve(strict=True), args.build_dir, args.team, args.expected_sha256)
+            verify_delivery(args.dmg.resolve(strict=True), args.build_dir, args.team,
+                            args.expected_sha256, args.source_commit)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         if isinstance(error, subprocess.CalledProcessError):
             parser.exit(1, f"{Path(error.cmd[0]).name} failed with code {error.returncode}.\n")

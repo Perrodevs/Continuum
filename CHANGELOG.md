@@ -22,6 +22,7 @@ This history records engineering milestones. Versions without a verified publica
 - Explain the current provider requirements in Setup on macOS 13 and pin the desktop frontend's Safari 16 build target.
 - Reject backup restores when the candidate has SQLite sidecars, including dangling links, or shares a hard link.
 - Return keyboard focus to the Tool Inspector selector after an exact call is denied, completed or expired, respecting focus moved elsewhere.
+- Seal the reviewed Git commit in macOS build metadata and check it through distribution staging, notarization and delivery.
 
 ## [0.9.5 Alpha] · Integration Foundation
 
