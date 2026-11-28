@@ -8,6 +8,17 @@ Current LM Studio and Ollama releases require macOS 14 (Sonoma) or newer. On Ven
 
 If a reply ends during reasoning before any text appears, reduce reasoning in the local provider or raise the output limit in Models. For LM Studio, select its named adapter to let Continuum use reasoning controls advertised by the model. The generic OpenAI-compatible local adapter uses the server's reasoning defaults. [Observed troubleshooting cases](PERFORMANCE.md#095-chat-output-budget-follow-up)
 
-Developers can build with `npm run build` and `npm run tauri build -- --bundles app`. Production validation in development uses local ad hoc signing. Public installation requires a Developer ID build, notarization, a stapled ticket and clean Gatekeeper acceptance. Follow the distribution checklist if Gatekeeper rejects a build. For local model failures, check whether the provider's local server is running, whether the model is installed or loaded, and the configured context. Voice is currently hidden. Whisper is an optional dependency for future Voice qualification in a dedicated profile. [macOS distribution](MACOS_DISTRIBUTION.md) · [Release strategy](../RELEASE_STRATEGY.md)
+## Build from source on Apple Silicon
+
+Run these commands from a clean checkout on an Apple Silicon Mac with Xcode, Node.js, Rust and Python 3.11 or later.
+
+```sh
+npm ci
+python3 tools/release/macos-release.py build --source-commit "$(git rev-parse HEAD)"
+```
+
+Open the local `Continuum.app` in `src-tauri/target/aarch64-apple-darwin/release/bundle/macos/`. The script uses local ad hoc signing. Sharing the source on GitHub requires no Apple distribution identity. A downloadable prebuilt app or DMG needs its own Developer ID, notarization and Gatekeeper validation. This also applies to free downloads. [macOS distribution](MACOS_DISTRIBUTION.md) · [Release strategy](../RELEASE_STRATEGY.md)
+
+For local model failures, check whether the provider's local server is running, whether the model is installed or loaded, and the configured context. Voice is currently hidden. Whisper is an optional dependency for future Voice qualification in a dedicated profile.
 
 For 0.9.3 experiments build with `--config tools/voice/release-validation.config.json`. Validate the signature and identifier with `CONTINUUM_CHECK_ONLY=1 tools/voice/launch-validation.sh <bundle>` before launching. The launcher checks the profile marker, path and database artifacts, and refuses the production identifier. Use the dedicated profile for all input, restart, recovery and database tests. Keep the operator's application database and integration configuration outside this profile. The new profile also preserves the earlier 0.9.2 Agent receipts in their original location. [Operator checklist](../FINAL_USER_VALIDATION_CHECKLIST.md)

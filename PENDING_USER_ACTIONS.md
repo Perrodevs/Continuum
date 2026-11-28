@@ -2,11 +2,9 @@
 
 ## Estado vigente
 
-La meta es **1.0.0 de producción**. La compilación actual conserva 0.9.5 Alpha mientras se cierran estas validaciones:
+La meta es **1.0.0 estable, compilable desde el código del repositorio y validado en esta Mac**. La compilación actual conserva 0.9.5 Alpha. La revisión de accesibilidad pendiente es comprobar los anuncios hablados de VoiceOver en configuración inicial, Chat, avisos de error y diálogos de aprobación con un perfil desechable y datos ficticios.
 
-1. El titular del equipo de Apple debe habilitar una identidad **Developer ID Application** válida, con su clave privada disponible en el llavero de la Mac de firma, y configurar un perfil local de `notarytool`. El preflight de esta Mac detectó cero identidades válidas de ese tipo. La aprobación para subir el DMG a Apple se vincula al SHA-256 del artefacto revisado.
-2. En una Apple Silicon limpia, comprobar instalación y primer inicio con Gatekeeper activo y el DMG firmado, notarizado y grapado. Incluir la versión mínima declarada, macOS 13.0, para el arranque, la configuración sin modelo y la recuperación local. Probar por separado el primer mensaje con un proveedor que admita el macOS del equipo. Las versiones actuales de LM Studio y Ollama requieren macOS 14 o posterior. Registrar el macOS y el SHA-256 final para cada prueba. [Requisitos de instalación](docs/INSTALLATION.md)
-3. Completar VoiceOver hablado sobre configuración inicial, Chat, avisos de error y diálogos de aprobación. Hacerlo con un perfil desechable y datos ficticios.
+Developer ID, `notarytool`, notarización y la validación de instalación en macOS 13 quedan reservados para un eventual instalador precompilado. Compartir el código en GitHub permite que cada persona compile su copia. Para el uso actual se valida la compilación local en esta Mac con los controles de macOS activos. [Compilar desde el código](docs/INSTALLATION.md) · [Firma y notarización](docs/MACOS_DISTRIBUTION.md)
 
 La prueba real de Telegram queda para cuando quieras hacerla. Requiere un bot dedicado de BotFather, tu propio ID numérico verificado y un perfil desechable. Introduce el token solo en el diálogo nativo de Continuum. El protocolo documenta estado, cancelación, segundo remitente, reinicio y revocación. [Prueba de Telegram](docs/TELEGRAM_COMPANION.md)
 

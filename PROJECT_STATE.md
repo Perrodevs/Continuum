@@ -6,7 +6,7 @@
 
 Integration Foundation extends the verified 0.9.4 source at `dbc9742`. The package, Rust and Tauri metadata agree on 0.9.5. Schema 015 carries forward without a migration. A disposable native profile discovered a local MCP tool, excluded an unsupported definition, revoked an old review, executed one separately approved call and recovered both receipts after restart. [Integration Foundation validation](docs/INTEGRATION_FOUNDATION_095.md) · [Product Reliability validation](docs/PRODUCT_RELIABILITY_094.md)
 
-The current target is **production 1.0.0**. The 0.9.5 preflight fixed LM Studio alias discovery and checked model context in the native app. The strict local package checks passed and Gatekeeper rejected the ad hoc DMG. Developer ID, notarization, clean installation and spoken VoiceOver remain open. [Production preflight](docs/PRODUCTION_PREFLIGHT.md)
+The current target is **stable 1.0.0 built from source and verified on the owner's Mac**. The owner plans to share the source on GitHub. The 0.9.5 preflight fixed LM Studio alias discovery and checked model context in the native app. Local package checks passed. Spoken VoiceOver remains open. Developer ID, notarization and macOS 13 installation testing are deferred for prebuilt downloads. [Local acceptance](docs/RELEASE_READINESS.md)
 
 Visual explanations are available in the 0.9.5 working build. The native app displayed a built-in example, streamed a schema-valid scene from a synthetic local provider, and restored the response after restart. Native PNG save and cancellation passed for the sample. Motion Canvas and Manim are source export targets. [Visual explanations](docs/VISUAL_EXPLANATIONS.md)
 

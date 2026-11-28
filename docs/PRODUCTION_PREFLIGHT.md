@@ -89,9 +89,10 @@ All 11 `integrated_runtime_` tests ran separately, serially, in 129.41 seconds o
 
 The clean build stamped the reviewed revision into the ad hoc signed arm64 app. Its 11,891,074-byte engineering DMG passed its checksum, payload, embedded-helper and Mach-O deployment-target checks. A disposable copy matched the mounted bundle. SHA-256 was `c7c268d8209fff1a2650d84cb852250a940b530e0ce9ea8356736db895410d3d`. Gatekeeper rejected the DMG with `source=no usable signature`. This verifies the engineering artifact and leaves distribution signing, notarization and clean installation unverified.
 
-## Remaining production evidence
+## Remaining local acceptance
 
-1. **Signing and notarization.** This Mac has zero valid Developer ID Application signing identities. The team owner must provide a usable identity in the signing Mac's Keychain and provision a local notary profile. Review the exact signed DMG digest before authorizing submission. Verify the accepted ticket, stapling and Gatekeeper with the final artifact. [Apple Developer ID](https://developer.apple.com/help/account/certificates/create-developer-id-certificates) · [Apple notarization](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)
-2. **Clean installation and upgrade.** Install the reviewed distribution DMG after signing and notarization. Use a clean Apple Silicon account, a real local provider, and a disposable profile. Repeat on the declared macOS floor or revise the support claim based on verified compatibility.
-3. **Spoken accessibility.** Check VoiceOver announcements and focus in Setup, Chat, errors and the approval dialog. The native metadata review used the keyboard and accessibility tree.
-4. **Version and publication.** Notify the owner before updating metadata. Rebuild and reverify the exact distribution candidate. The artifact publication decision remains separate from maintaining the private source branch. [Operator actions](../PENDING_USER_ACTIONS.md) · [Acceptance checklist](RELEASE_READINESS.md)
+1. **Local build and upgrade.** Rebuild the reviewed source and exercise native launch, first reply, upgrade and recovery on the owner's Mac with disposable profiles. Record the tested OS. [Build from source](INSTALLATION.md#build-from-source-on-apple-silicon)
+2. **Spoken accessibility.** Check VoiceOver announcements and focus in Setup, Chat, errors and the approval dialog. The native metadata review used the keyboard and accessibility tree.
+3. **Version.** Notify the owner before updating metadata. Verify the exact local build. Sharing the source publicly remains a separate decision. [Operator actions](../PENDING_USER_ACTIONS.md) · [Acceptance checklist](RELEASE_READINESS.md)
+
+Developer ID, notarization and clean installation at the declared macOS floor apply to a future prebuilt download. The local DMGs and their Gatekeeper results above remain engineering evidence. [Distribution workflow](MACOS_DISTRIBUTION.md)

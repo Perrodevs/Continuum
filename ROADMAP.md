@@ -9,11 +9,11 @@ The current work is stabilization and release preparation. The [master roadmap](
 | 1 | Stability and existing functionality | Repeat the verified draft, provider focus and exact Agent flows on the eventual release candidate. Expand explicit verification to more ordinary task shapes when evidence identifies a gap. |
 | 2 | Memory and privacy | Carry verified restart, prompt scoping and disclosure checks forward. Expand fictional cases across backup, compaction and tool-specific policies. |
 | 3 | Tools and integrations | Carry the verified local MCP discovery, execution, revocation and receipts forward. Keep live GitHub optional pending its separately authorized scope. |
-| 4 | Setup and accessibility | Validate first launch on a clean host and spoken VoiceOver. Carry the automated provider-offline and no-model coverage forward. |
+| 4 | Setup and accessibility | Validate the local build with a clean disposable profile on the owner's Mac and check spoken VoiceOver. Carry the automated provider-offline and no-model coverage forward. |
 | 5 | Resource and regression evidence | Measure idle cost, startup, first reply, cancellation, memory pressure and VM cleanup. Verify schema upgrades and restore from backups in disposable profiles. |
-| 6 | Distribution | Verify Developer ID, notarization, Gatekeeper and clean install on supported Apple Silicon targets before approving a release candidate. |
+| Deferred | Prebuilt downloads | Verify Developer ID, notarization, Gatekeeper and clean install on supported Apple Silicon targets if a prebuilt download is authorized. |
 
-The current priority is production 1.0.0. Keep the optional 0.9.6 model/runtime experiment outside the release path unless it is needed to close a verified blocker. Voice stays disabled. Connector expansion, advanced orchestration, automation and ecosystem products remain future design work. [Pre-release sequence](MASTER_ROADMAP.md#proposed-pre-10-sequence) · [Release strategy](RELEASE_STRATEGY.md) · [Future capabilities](FUTURE_FEATURES.md)
+The current priority is a stable 1.0.0 that people can build from the GitHub source, with native validation on the owner's Mac. Keep the optional 0.9.6 model/runtime experiment outside the path unless it is needed to close a verified blocker. Voice stays disabled. Connector expansion, advanced orchestration, automation and ecosystem products remain future design work. [Pre-release sequence](MASTER_ROADMAP.md#proposed-pre-10-sequence) · [Release strategy](RELEASE_STRATEGY.md) · [Future capabilities](FUTURE_FEATURES.md)
 
 ## Historical milestones and plans
 
