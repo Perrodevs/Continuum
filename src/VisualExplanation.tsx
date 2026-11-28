@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import { motion, useReducedMotion } from "motion/react";
 import Konva from "konva/lib/Core";
 import { Arrow } from "konva/lib/shapes/Arrow";
@@ -34,31 +35,15 @@ function Diagram({ step, animate }: { step: VisualStep; animate: boolean }) {
   useEffect(() => {
     const host = container.current;
     if (!host) return;
-    const { width, height, box, y } = visualSize;
-    const { nodes, edges } = visualLayout(step);
+    const { width, height } = visualSize;
     const stage = new Konva.Stage({ container: host, width, height, listening: false });
     const layer = new Konva.Layer({ listening: false });
-    stage.add(layer);
-    for (const edge of edges) {
-      layer.add(new Arrow({
-        points: edge.points, stroke: "#ae98ea", fill: "#ae98ea", strokeWidth: 2, pointerLength: 7, pointerWidth: 8,
-      }));
-    }
-    for (const node of nodes) {
-      const x = node.x - box / 2;
-      layer.add(new Rect({
-        x, y: y - 24, width: box, height: 48, cornerRadius: 9,
-        fill: node.highlighted ? "#3d2c65" : "#1d2028", stroke: node.highlighted ? "#bca4ff" : "#5e5278", strokeWidth: 1.5,
-      }));
-      layer.add(new Text({
-        x: x + 8, y: y - 21, width: box - 16, height: 42, text: node.label,
-        align: "center", verticalAlign: "middle", fontFamily: "system-ui", fontSize: 16, lineHeight: 1.15,
-        fill: "#f5f1ff", wrap: "word", ellipsis: true,
-      }));
-    }
+    stage.add(layer.add(diagramShapes(step)));
+    let lastWidth = 0;
     const resize = () => {
       const available = Math.min(width, host.clientWidth);
-      if (!available) return;
+      if (!available || available === lastWidth) return;
+      lastWidth = available;
       stage.size({ width: available, height: Math.round(height * available / width) });
       stage.scale({ x: available / width, y: available / width });
       stage.draw();
@@ -113,6 +98,59 @@ function Diagram({ step, animate }: { step: VisualStep; animate: boolean }) {
   </div>;
 }
 
+function diagramShapes(step: VisualStep) {
+  const { box, y } = visualSize;
+  const { nodes, edges } = visualLayout(step);
+  const group = new Konva.Group({ listening: false });
+  for (const edge of edges) {
+    group.add(new Arrow({
+      points: edge.points, stroke: "#ae98ea", fill: "#ae98ea", strokeWidth: 2, pointerLength: 7, pointerWidth: 8,
+    }));
+  }
+  for (const node of nodes) {
+    const x = node.x - box / 2;
+    group.add(new Rect({
+      x, y: y - 24, width: box, height: 48, cornerRadius: 9,
+      fill: node.highlighted ? "#3d2c65" : "#1d2028", stroke: node.highlighted ? "#bca4ff" : "#5e5278", strokeWidth: 1.5,
+    }));
+    group.add(new Text({
+      x: x + 8, y: y - 21, width: box - 16, height: 42, text: node.label,
+      align: "center", verticalAlign: "middle", fontFamily: "system-ui", fontSize: 16, lineHeight: 1.15,
+      fill: "#f5f1ff", wrap: "word", ellipsis: true,
+    }));
+  }
+  return group;
+}
+
+async function visualPng(scene: VisualScene, index: number) {
+  const width = visualSize.width;
+  const step = scene.steps[index];
+  const layout = new Konva.Group();
+  try {
+    const title = new Text({
+      x: 24, y: 24, width: width - 108, text: scene.title,
+      fontSize: 22, fontStyle: "bold", fontFamily: "system-ui", fill: "#f5f1ff", lineHeight: 1.2,
+    });
+    const stepNumber = new Text({
+      x: width - 80, y: 28, width: 56, align: "right", text: `${index + 1} / ${scene.steps.length}`,
+      fontSize: 13, fontFamily: "system-ui", fill: "#c9bfd8",
+    });
+    const shapes = diagramShapes(step).y(28 + title.height());
+    const caption = new Text({
+      x: 24, y: shapes.y() + visualSize.height - 12, width: width - 48, text: step.caption,
+      fontSize: 17, fontFamily: "system-ui", fill: "#dfd8eb", lineHeight: 1.35,
+    });
+    const height = Math.ceil(caption.y() + caption.height() + 24);
+    layout.add(new Rect({ width, height, fill: "#161820" }), title, stepNumber, shapes, caption);
+    const canvas = layout.toCanvas({ x: 0, y: 0, width, height, pixelRatio: 2 });
+    const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/png"));
+    if (!blob) throw Error("The visual could not be rendered.");
+    return new Uint8Array(await blob.arrayBuffer());
+  } finally {
+    layout.destroy();
+  }
+}
+
 export default function VisualExplanation({ scene }: { scene: VisualScene }) {
   const card = useRef<HTMLElement>(null);
   const visible = useVisibleSurface(card);
@@ -121,6 +159,8 @@ export default function VisualExplanation({ scene }: { scene: VisualScene }) {
   const [playing, setPlaying] = useState(false);
   const [exported, setExported] = useState<{ label: string; source: string }>();
   const [copyStatus, setCopyStatus] = useState("");
+  const [savingPng, setSavingPng] = useState(false);
+  const [pngStatus, setPngStatus] = useState("");
   const step = scene.steps[index];
   const last = index === scene.steps.length - 1;
   useEffect(() => {
@@ -139,6 +179,21 @@ export default function VisualExplanation({ scene }: { scene: VisualScene }) {
     setExported(kind === "motion"
       ? { label: "Motion Canvas · TSX", source: motionCanvasSource(scene) }
       : { label: "Manim Community · Python", source: manimSource(scene) });
+  }
+
+  async function savePng() {
+    if (savingPng) return;
+    setPlaying(false);
+    setSavingPng(true);
+    setPngStatus("");
+    try {
+      const saved = await invoke<boolean>("save_visual_png", await visualPng(scene, index));
+      setPngStatus(saved ? "PNG saved." : "Save cancelled.");
+    } catch (reason) {
+      setPngStatus(reason instanceof Error ? reason.message : String(reason));
+    } finally {
+      setSavingPng(false);
+    }
   }
 
   return <figure ref={card} className="visual-explanation">
@@ -163,11 +218,15 @@ export default function VisualExplanation({ scene }: { scene: VisualScene }) {
       <button type="button" className="button" aria-label="Next step" disabled={last} onClick={() => move(index + 1)}><ChevronRight size={16} aria-hidden="true" /></button>
     </div>}
     <details className="visual-source">
-      <summary>Export scene source</summary>
+      <summary>Export visual</summary>
       <div className="visual-controls">
+        <button type="button" className="button" disabled={savingPng} onClick={() => void savePng()}>
+          {savingPng ? "Saving…" : "Save step as PNG"}
+        </button>
         <button type="button" className="button" onClick={() => selectExport("motion")}>Motion Canvas</button>
         <button type="button" className="button" onClick={() => selectExport("manim")}>Manim</button>
       </div>
+      {pngStatus && <p role="status">{pngStatus}</p>}
       {exported && <div className="stack">
         <label>{exported.label}<textarea readOnly value={exported.source} rows={7} spellCheck={false} /></label>
         <button type="button" className="button self-start" onClick={() => {

@@ -37,6 +37,7 @@ mod tokenizer;
 mod tools;
 mod validation_profile;
 mod verification;
+mod visual_export;
 mod voice;
 mod workspace;
 
@@ -1810,6 +1811,7 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            visual_export::save_visual_png,
             telegram_status,
             telegram_pair,
             telegram_start,

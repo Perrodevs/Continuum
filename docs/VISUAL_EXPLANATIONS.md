@@ -2,6 +2,8 @@
 
 Open **Try a visual explanation** in Chat for a built-in walkthrough without a model. For a custom explanation, ask for an animated diagram, for example *Explain binary search with an animated diagram in three steps*. Open the visual in a completed reply and move step by step or play the sequence. Every step includes text describing the nodes and connections. Reduced motion keeps manual navigation and removes playback effects.
 
+Choose **Export visual → Save step as PNG** to pause playback and save the current step with its title, step number, diagram and caption. The native dialog lets you choose the destination. Use a new file name if one already exists.
+
 ## Upstream repositories
 
 | Project | Use in Continuum |
@@ -17,7 +19,7 @@ The frontend packages use exact lockfile versions. The macOS bundle carries the 
 
 ## Scene boundary
 
-Chat accepts a fenced `continuum-scene` block with a versioned JSON structure. A scene supports six steps, four text nodes and four directed edges per step. The React viewer loads on demand. Automatic playback stops progressing while hidden. Diagram labels are rendered as text. The scene can neither run code nor fetch content, write files or invoke tools. Invalid or incomplete blocks render as code. Export copies text after an explicit user action, and the receiving project controls execution and rendering.
+Chat accepts a fenced `continuum-scene` block with a versioned JSON structure. A scene supports six steps, four text nodes and four directed edges per step. The React viewer loads on demand. Automatic playback stops progressing while hidden. Diagram labels are rendered as text. The scene can neither run code nor fetch content, choose a save destination or invoke tools. Invalid or incomplete blocks render as code. A user can copy source text or save a PNG through the native dialog. The backend validates the image dimensions and format, strips metadata and publishes a new file.
 
 ## Verification
 
@@ -25,3 +27,4 @@ Chat accepts a fenced `continuum-scene` block with a versioned JSON structure. A
 - A synthetic local provider verified the Chat instructions and streamed one structured fixture. Continuum rendered the diagram, kept it after restart and advanced playback to the final step. This checks the application path. Model-generated scene quality and spoken VoiceOver were outside this run.
 - The TSX export passed strict TypeScript against Motion Canvas 3.17.2. Python parsed the Manim source and recovered the original scene and quoted characters. Video rendering in either external engine has not been qualified.
 - 200 Rust tests, 39 frontend tests and two packaging tests passed. Formatting, strict Clippy, the frontend build and the arm64 native build passed. SQLite schema 015 passed integrity and foreign-key checks in the disposable profile.
+- The PNG follow-up saved step two from the native arm64 app. The resulting 1280 × 480 image was opened and its text, nodes and arrow were inspected. Cancelling a second save returned to the visual. Rust tests covered preserving existing files and rejecting an invalid image or destination symlink.
