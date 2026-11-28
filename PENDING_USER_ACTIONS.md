@@ -2,7 +2,7 @@
 
 ## Estado vigente
 
-La meta es **1.0.0 estable, compilable desde el código del repositorio y validado en esta Mac**. La compilación actual conserva 0.9.5 Alpha. La revisión de accesibilidad pendiente es comprobar los anuncios hablados de VoiceOver en configuración inicial, Chat, avisos de error y diálogos de aprobación con un perfil desechable y datos ficticios.
+**Continuum 1.0.0** está verificado como compilación local desde código. El usuario confirmó que VoiceOver funciona. La evidencia independiente cubre teclado, foco y árbol de accesibilidad. El audio de cada pantalla no se registró por separado. [Validación 1.0.0](docs/PRODUCTION_PREFLIGHT.md#100-stable-source-build)
 
 Developer ID, `notarytool`, notarización y la validación de instalación en macOS 13 quedan reservados para un eventual instalador precompilado. Compartir el código en GitHub permite que cada persona compile su copia. Para el uso actual se valida la compilación local en esta Mac con los controles de macOS activos. [Compilar desde el código](docs/INSTALLATION.md) · [Firma y notarización](docs/MACOS_DISTRIBUTION.md)
 

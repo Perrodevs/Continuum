@@ -1,6 +1,6 @@
 # Roadmap
 
-## Active priorities · 0.9.5 Alpha
+## Active priorities · 1.0.0
 
 The current work is stabilization and release preparation. The [master roadmap](MASTER_ROADMAP.md) holds the proposed 1.0–2.0 sequence. Track evidence and unresolved work through the [issue registry](KNOWN_ISSUES.md) and [release matrix](docs/RELEASE_READINESS.md).
 
@@ -13,7 +13,7 @@ The current work is stabilization and release preparation. The [master roadmap](
 | 5 | Resource and regression evidence | Measure idle cost, startup, first reply, cancellation, memory pressure and VM cleanup. Verify schema upgrades and restore from backups in disposable profiles. |
 | Deferred | Prebuilt downloads | Verify Developer ID, notarization, Gatekeeper and clean install on supported Apple Silicon targets if a prebuilt download is authorized. |
 
-The current priority is a stable 1.0.0 that people can build from the GitHub source, with native validation on the owner's Mac. Keep the optional 0.9.6 model/runtime experiment outside the path unless it is needed to close a verified blocker. Voice stays disabled. Connector expansion, advanced orchestration, automation and ecosystem products remain future design work. [Pre-release sequence](MASTER_ROADMAP.md#proposed-pre-10-sequence) · [Release strategy](RELEASE_STRATEGY.md) · [Future capabilities](FUTURE_FEATURES.md)
+The 1.0.0 Apple Silicon source build has native evidence on the owner's Mac. Voice stays disabled. Connector expansion, advanced orchestration, automation and ecosystem products remain future design work. [1.0.0 evidence](docs/PRODUCTION_PREFLIGHT.md#100-stable-source-build) · [Release strategy](RELEASE_STRATEGY.md) · [Future capabilities](FUTURE_FEATURES.md)
 
 ## Historical milestones and plans
 

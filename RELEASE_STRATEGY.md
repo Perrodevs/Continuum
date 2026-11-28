@@ -1,6 +1,6 @@
 # Continuum release strategy
 
-**Current assessment · 0.9.5 Alpha, targeting a stable 1.0.0 built locally from source.** Use the [acceptance matrix](docs/RELEASE_READINESS.md) to evaluate local readiness. The owner plans to share the source on GitHub. Repository visibility remains a separate decision.
+**Current assessment · 1.0.0 stable Apple Silicon source build, validated locally.** The owner plans to share the source on GitHub. Repository visibility and prebuilt downloads remain separate decisions. [Acceptance matrix](docs/RELEASE_READINESS.md)
 
 ## Release scope
 

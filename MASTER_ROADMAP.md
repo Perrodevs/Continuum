@@ -8,7 +8,7 @@ Continuum is a local-first desktop assistant that carries useful context across 
 2. Prove tools and integrations end to end. Discovery, authorization, actual execution, evidence, revocation, and recovery each need acceptance.
 3. Let a new user install Continuum, choose a suitable model, get a first reply, and understand the application without coaching.
 
-Current engineering baseline is **0.9.5 Alpha · Integration Foundation**. The release candidate requires an explicit decision and the evidence listed in the release strategy. Later version labels are proposed sequencing. Review the [current backlog](ROADMAP.md), [project state](PROJECT_STATE.md), and [release strategy](RELEASE_STRATEGY.md).
+Current baseline is **1.0.0 · Stable Apple Silicon source build**. Later version labels are proposed sequencing. Review the [current backlog](ROADMAP.md), [project state](PROJECT_STATE.md), and [release strategy](RELEASE_STRATEGY.md).
 
 ## Six product pillars
 

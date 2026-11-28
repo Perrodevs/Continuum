@@ -1,12 +1,12 @@
 # Project state · Continuum
 
-**Current version · 0.9.5 Alpha, schema 015, open release gates.** Persistent Intelligence. Developer PoshoDEV.
+**Current version · 1.0.0, stable Apple Silicon source build, schema 015.** Persistent Intelligence. Developer PoshoDEV.
 
 ## Current baseline and priorities
 
 Integration Foundation extends the verified 0.9.4 source at `dbc9742`. The package, Rust and Tauri metadata agree on 0.9.5. Schema 015 carries forward without a migration. A disposable native profile discovered a local MCP tool, excluded an unsupported definition, revoked an old review, executed one separately approved call and recovered both receipts after restart. [Integration Foundation validation](docs/INTEGRATION_FOUNDATION_095.md) · [Product Reliability validation](docs/PRODUCT_RELIABILITY_094.md)
 
-The current target is **stable 1.0.0 built from source and verified on the owner's Mac**. The owner plans to share the source on GitHub. The 0.9.5 preflight fixed LM Studio alias discovery and checked model context in the native app. Local package checks passed. Spoken VoiceOver remains open. Developer ID, notarization and macOS 13 installation testing are deferred for prebuilt downloads. [Local acceptance](docs/RELEASE_READINESS.md)
+**1.0.0** builds from source and was verified on the owner's Mac using disposable profiles. Setup selected a local Qwen model, Chat produced a real reply, and Agent applied an exact approved edit and verified it in offline Alpine. The reply and execution receipt survived restart. A schema 014 backup was restored to schema 015 without replaying interrupted work. The owner reported VoiceOver works. Developer ID, notarization and macOS 13 installation testing remain deferred for prebuilt downloads. [Local acceptance](docs/RELEASE_READINESS.md)
 
 Visual explanations are available in the 0.9.5 working build. The native app displayed a built-in example, streamed a schema-valid scene from a synthetic local provider, and restored the response after restart. Native PNG save and cancellation passed for the sample. Motion Canvas and Manim are source export targets. [Visual explanations](docs/VISUAL_EXPLANATIONS.md)
 

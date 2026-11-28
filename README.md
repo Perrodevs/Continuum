@@ -94,7 +94,7 @@ cargo test --locked --manifest-path src-tauri/Cargo.toml
 npm run tauri -- build --bundles app
 ```
 
-The app bundle is intended for local development. Guest execution requires the verified runtime artifacts documented in [Sandbox setup](docs/SANDBOX_SETUP.md). Distribution signing and notarization remain planned. Local database and backup files under `~/Library/Application Support/dev.posho.continuum/` belong outside Git.
+The 1.0.0 app is built locally from source on Apple Silicon. Guest execution requires the verified runtime artifacts documented in [Sandbox setup](docs/SANDBOX_SETUP.md). Prebuilt downloads remain outside this release. Local database and backup files under `~/Library/Application Support/dev.posho.continuum/` belong outside Git. [1.0.0 validation](docs/PRODUCTION_PREFLIGHT.md#100-stable-source-build)
 
 ## Project Genesis
 

@@ -89,10 +89,16 @@ All 11 `integrated_runtime_` tests ran separately, serially, in 129.41 seconds o
 
 The clean build stamped the reviewed revision into the ad hoc signed arm64 app. Its 11,891,074-byte engineering DMG passed its checksum, payload, embedded-helper and Mach-O deployment-target checks. A disposable copy matched the mounted bundle. SHA-256 was `c7c268d8209fff1a2650d84cb852250a940b530e0ce9ea8356736db895410d3d`. Gatekeeper rejected the DMG with `source=no usable signature`. This verifies the engineering artifact and leaves distribution signing, notarization and clean installation unverified.
 
-## Remaining local acceptance
+## 1.0.0 stable source build
 
-1. **Local build and upgrade.** Rebuild the reviewed source and exercise native launch, first reply, upgrade and recovery on the owner's Mac with disposable profiles. Record the tested OS. [Build from source](INSTALLATION.md#build-from-source-on-apple-silicon)
-2. **Spoken accessibility.** Check VoiceOver announcements and focus in Setup, Chat, errors and the approval dialog. The native metadata review used the keyboard and accessibility tree.
-3. **Version.** Notify the owner before updating metadata. Verify the exact local build. Sharing the source publicly remains a separate decision. [Operator actions](../PENDING_USER_ACTIONS.md) · [Acceptance checklist](RELEASE_READINESS.md)
+Source `693e0e1d7f4b7ba6b1239ba0b245d5596ffac668`. On Apple M5 Pro with macOS 27.0, the clean checkout installed the npm lockfile with `npm ci`. All 210 standard Rust, 40 frontend and 13 packaging tests passed. The standard Rust run left 31 opt-in tests ignored. Formatting, strict Clippy and the optimized arm64 build passed. All 11 real offline guest scenarios passed separately in 132.35 seconds. All four pinned Alpine artifacts retained their SHA-256 digests.
+
+The app bundle verified the source commit, version 1.0.0, Apple Silicon architecture and helper entitlements. The local engineering DMG passed payload and checksum checks. It was 11,890,219 bytes with SHA-256 `6ea3da4fc637edea27916526e16e67771082e4da4f9158a399ec882f7dd6562f`.
+
+The native validation bundle used a fresh isolated app identifier. Setup found Qwen3.5 9B loaded by LM Studio at 8,192 tokens. The first Chat reply was `Continuum local 1.0.0 ready.`. The first Agent proposal contained a literal backslash and n in place of the newline, and review left it unapplied. A second plan with the exact file content directive produced the correct diff. The operator approved the file separately, applied it, reviewed the two input hashes, and approved one offline `python3 -m unittest` run. One independent test passed with exit 0 in 2,365 ms including guest cleanup. The original test file stayed byte-identical.
+
+On restart, Chat reopened its reply and Agent showed the task as fully verified with the original execution receipt. The native backup UI validated and restored a synthetic schema 014 backup. Its schema 015 primary passed integrity and foreign-key checks and kept the original partial reply marked interrupted. The automatic safety copy contained exactly the same one command receipt and Chat reply as before restart. The old backup checksum stayed unchanged.
+
+The owner reported that VoiceOver works. The prior independent evidence covers keyboard, focus and the accessibility tree. Spoken announcements were not recorded for each screen. [Acceptance checklist](RELEASE_READINESS.md) · [Build from source](INSTALLATION.md#build-from-source-on-apple-silicon)
 
 Developer ID, notarization and clean installation at the declared macOS floor apply to a future prebuilt download. The local DMGs and their Gatekeeper results above remain engineering evidence. [Distribution workflow](MACOS_DISTRIBUTION.md)
