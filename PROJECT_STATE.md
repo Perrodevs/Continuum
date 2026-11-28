@@ -1,6 +1,6 @@
 # Project state · Continuum
 
-Current version: 0.8.2 Alpha · Lexicon, Presence & Reliability. Tagline: Persistent Intelligence. Developer: PoshoDEV. See the current milestone at the end of this log.
+Current version: 0.8.3 Alpha · Native Validation & Stability. Tagline: Persistent Intelligence. Developer: PoshoDEV. See the current milestone at the end of this log.
 
 ## Previous milestone · 0.2.0
 
@@ -355,3 +355,11 @@ The validated Automatic Memory branch synchronized privately at `3d4de9f8cd4e3bd
 Lexicon offers four local modes. Presence shows evidence from the existing Chat, Voice, Agent and approved offline Runtime paths. Display settings reuse the SQLite settings store. Memory migration 015 blocks re-creation from retired source messages and strengthens external disclosure checks without changing original conversations or tool approval boundaries. A dedicated signed Presence Validation application checks its identifier and data path before launch. The Setup Wizard and Simple/Advanced settings are design work for a separate milestone. [Presence](docs/PRESENCE_ENGINE.md) · [Memory audit](docs/MEMORY_RELIABILITY_003.md) · [Setup plan](docs/SETUP_EXPERIENCE_PLAN.md)
 
 Verification passed with 166 Rust tests, 22 frontend tests, formatting, strict Clippy, Gitleaks and a signed macOS arm64 production build. The real calculator VM verified that an invalid approval emitted no operation signal and that preparation and completion signals matched committed records. The dedicated native app verified appearance persistence, a model-free memory receipt and isolated restart. Physical microphone access and playback in this build are pending. macOS resource admission declined preview under pressure and the Qwen3.5 repeat was deferred. The normal database was never opened during validation. [Native audit](docs/NATIVE_RELIABILITY_082.md) · [Pending actions](PENDING_USER_ACTIONS.md)
+
+
+## 0.8.3 Alpha · Native Validation & Stability
+
+Development started from `72a64fd` on `feature/native-stability`. Independent reviews covered Voice, automatic memory, and Presence and resource activity. The signed development bundle uses `dev.posho.continuum.nativevalidation`. Schema 015 is retained. The physical microphone exercise and the Qwen3.5 memory repeat require separate evidence. [Native validation](docs/NATIVE_VALIDATION_083.md) · [Pending actions](PENDING_USER_ACTIONS.md)
+
+
+Status **PARTIAL**. The native app launched and restored a fictional source-linked memory and Clean shutdown checkpoint after restarting. The operator reached the capture resource guard. Hands-on microphone and playback checks move to final validation at the operator’s request. Two independent synthetic audio tests passed. The Qwen3.5 9B memory repeat requires normal memory pressure. The full pass returned 171 Rust and 22 frontend tests, formatting, strict Clippy, Gitleaks, two locally signed arm64 bundles and schema 015 integrity with verified migration and restoration fixtures. Core commit `2d32ede`; 0.8.3 remains local. [Evidence](docs/NATIVE_VALIDATION_083.md)

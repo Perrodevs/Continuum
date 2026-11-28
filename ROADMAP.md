@@ -49,6 +49,7 @@ Coordinated edits, task dependencies, bounded manual replanning, backend diagnos
 | 0.8.0 | Voice Engine |
 | 0.8.1 | Automatic Memory Engine |
 | 0.8.2 | Lexicon, Presence & Reliability |
+| 0.8.3 | Native Validation & Stability |
 | 0.9.0 | Cross Platform & Beta |
 | 0.9.1 | Security & Stability · Project Genesis — Final Validation |
 | 1.0.0 | Stable Release |
@@ -112,3 +113,11 @@ Prioritize auditable persistence, local privacy, scoped retrieval and recovery. 
 ## 0.8.2 · Lexicon, Presence & Reliability
 
 Local ASCII visuals and authoritative activity display. Memory source retirement and external disclosure regression coverage. Design for Simple and Advanced settings plus a first-run wizard is prepared for a separate milestone. Orbit Pets and Genesis work remain separate. [Setup experience plan](docs/SETUP_EXPERIENCE_PLAN.md)
+
+
+## 0.8.3 · Native Validation & Stability
+
+Validate voice, memory and Presence in a signed disposable profile. The native evidence distinguishes synthetic audio, observed application behavior, and hands-on microphone checks. The setup plan specifies Simple and Advanced modes and first-run guidance for a later milestone. [Native validation](docs/NATIVE_VALIDATION_083.md) · [Setup plan](docs/SETUP_EXPERIENCE_PLAN.md)
+
+
+Carry physical microphone consent, bilingual capture and editing, voice-to-Chat, playback and active-session teardown into 0.9.1 Project Genesis — Final Validation. Record pressure admission, actual audio, operator consent and storage isolation independently.

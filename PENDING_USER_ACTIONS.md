@@ -51,3 +51,12 @@ Memory Validation 002 confirmed two backend reopen cycles, two native process re
 The separate **Continuum Presence Validation** app is prepared for a supervised microphone check. The signed bundle identifier is `dev.posho.continuum.presencevalidation`. Only launch or resume that disposable profile for validation. The existing local Whisper file was verified again. When macOS resource admission allows Voice, use **Start recording**, respond to the native microphone confirmation and speak a harmless test phrase. Stop and verify the listening indicator, actual meter, editable transcript and unsent Chat draft. Cancellation, microphone denial and shutdown with an active capture require a separate physical check.
 
 Native synthesis and the Qwen3.5 9B memory repeat remain deferred while macOS reports elevated pressure. No new download, settings change or shutdown of unrelated applications is required. [Native review](docs/NATIVE_RELIABILITY_082.md) · [Memory audit](docs/MEMORY_RELIABILITY_003.md)
+
+## 0.8.3 Native Validation & Stability
+
+The operator attempted Start recording. It stopped at the macOS memory-pressure safeguard before the app requested permission. A separate native playback preview met the same safeguard. The operator deferred hands-on microphone and playback validation until the application’s final validation. Resume in **Project Genesis — Final Validation (0.9.1)** once macOS admission permits voice. No user action is needed for 0.8.3.
+
+Use the signed **Continuum Native Validation** application, identifier `dev.posho.continuum.nativevalidation`, for the physical microphone exercise. In Voice Settings enable Voice, choose English or Spanish, open Voice Mode in Chat, and choose **Start recording**. Respond to the macOS consent dialog and use the fictional phrases in the [validation protocol](docs/NATIVE_VALIDATION_083.md#deferred-microphone-protocol). Check the real meter, stop, edit the transcript, and leave it as an unsent draft. Denial and recovery, cancellation, and stopping the helper on quit each need a separate observation. The procedure runs only when the application's normal macOS resource admission allows it.
+
+
+The Qwen3.5 9B memory repeat also needs normal memory pressure and enough headroom for the estimated model footprint. Preserve the existing 50-turn independent evaluation and run one model at a time. The current 15-case deterministic memory matrix stays separate from that provider evaluation.

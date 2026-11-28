@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.3 Alpha · Native Validation & Stability
+
+- Stop audio work during application shutdown and bind the native helper to its parent process. Limit ordinary Stop Recording to the listening phase.
+- Require project Chat read permission for explicit memory operations and keep unqualified remember and forget requests in the active scope.
+- Recheck consent and source eligibility before optional model suggestions. Allow explicit confirmation of an exact model suggestion to make it eligible for recall.
+- Refresh Terminal output on lifecycle events and poll only while an active operation is visible. Rehydrate appearance after restore and settle Presence when persisting a planning failure also fails.
+- Add a dedicated signed native validation profile and extend the setup implementation plan. Keep schema 015.
+
 ## 0.8.2 Alpha · Lexicon, Presence & Reliability
 
 - Added Singularity, Infinity, Wave and Void with a bounded local ASCII renderer, configurable speed, reduced motion and automatic suspension while hidden.

@@ -194,3 +194,12 @@ The 50-turn Memory Validation 002 session used a 3,072-token app window and prod
 ## 0.8.2 Lexicon
 
 The ASCII renderer computes one fixed 60 × 22 frame at most every 50 ms. The pure frame generator measured 0.038–0.062 ms median per frame across four modes and 500 warm samples on this Apple Silicon host. The measured p95 range was 0.054–0.101 ms. An independent Node batch yielded medians of 0.040–0.063 ms. These measurements exclude DOM updates, rendering and GPU energy. The front end avoids duplicate frame writes and pauses offscreen, hidden or unfocused. System reduced motion disables animation. [Conditions](LEXICON_ENGINE.md) · [Native audit](NATIVE_RELIABILITY_082.md)
+
+
+## Native stability · 0.8.3 Alpha
+
+On the 24 GiB Apple Silicon Mac, macOS reported Warning (native level 2) throughout sampled work. Used swap ranged from approximately 2,215 to 2,311 MiB. LM Studio reported an existing idle Qwen2.5-Coder instance at 4.68 GB and gave a low-confidence 7.79 GiB load estimate for Qwen3.5 9B at 4,096 tokens. The model was not loaded for this pass. These observations establish the active resource guard and do not identify the root cause of system-wide pressure.
+
+The signed disposable process appeared about 141 ms after starting the guarded launcher, including its preflight. This is process discovery rather than WebView readiness. One eight-second idle sample used 0.14 CPU seconds (about 1.7% of a single core), with parent-process resident memory from 98.7 to 96.1 MiB. WebKit, GPU and a native animation-only comparison were not measured. Source inspection showed that the previous Terminal scheduled 2.5 history requests per second even when idle or closed. The current implementation refreshes on lifecycle events and polls only during active visible streaming.
+
+The direct signed English helper probe under a network-deny rule took 0.88 s and reached 45.8 MiB maximum RSS. The bilingual signed integration emitted 38,410 and 54,202 frames at 22,050 Hz. The offline recognizer processed 2,566 ms of synthesized English in 715 ms (1/8 word errors) and 3,317 ms of Spanish in 665 ms (2/11). Cancellation took 27 and 28 ms including the harness's initial 25 ms delay. These are synthetic observations. The native microphone and preview were blocked by current resource admission.
