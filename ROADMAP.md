@@ -6,8 +6,8 @@ The current work is stabilization and release preparation. The [master roadmap](
 
 | Order | Scope | Next acceptance |
 | --- | --- | --- |
-| 1 | Stability and existing functionality | Preserve separate unsent drafts. Complete exact native Agent file approval, offline test and recovery with one reviewed task. |
-| 2 | Memory and privacy | Repeat conflict, supersession, deletion, no resurrection, scope and disclosure checks with fictional data. Include restart, backup and compaction. |
+| 1 | Stability and existing functionality | Repeat the verified draft, provider focus and exact Agent flows on the eventual release candidate. Expand explicit verification to more ordinary task shapes when evidence identifies a gap. |
+| 2 | Memory and privacy | Carry the verified supersession and no-resurrection scenario forward. Expand scope and disclosure checks with fictional data across restart, backup and compaction. |
 | 3 | Tools and integrations | Verify local discovery, execution, permission denial, revocation and receipts end to end. Keep live GitHub optional pending its separately authorized scope. |
 | 4 | Setup and accessibility | Validate first launch on a clean host, provider-offline and no-model recovery, model guidance, keyboard navigation and spoken VoiceOver. |
 | 5 | Resource and regression evidence | Measure idle cost, startup, first reply, cancellation, memory pressure and VM cleanup. Verify schema upgrades and restore from backups in disposable profiles. |

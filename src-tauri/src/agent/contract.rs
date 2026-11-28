@@ -67,6 +67,9 @@ pub(super) fn review_schema(
         if let Some(path) = required.files.first() {
             for action in actions.iter_mut() {
                 action["properties"]["path"]["enum"] = json!([path]);
+                if let (false, Some(content)) = (verification_correction, &required.exact_content) {
+                    action["properties"]["content"]["enum"] = json!([content]);
+                }
             }
             if !verification_correction {
                 contract["properties"]["actions"]["items"] = actions[0].clone();

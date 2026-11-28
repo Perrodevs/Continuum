@@ -11,7 +11,8 @@ export type VoiceSettings = {
 export type Inventory = {
   permission: "authorized" | "undetermined" | "denied" | "restricted" | "unavailable";
   recognition: "runtime_missing" | "model_missing" | "ready_to_verify";
-  detail: string | null; devices: { id: string; name: string }[];
+  speech_level: number;
+  detail: string | null; devices: { id: string; name: string; is_default: boolean }[];
   voices: { id: string; name: string; language: string }[];
 };
 export type Phase = "idle" | "requesting_permission" | "listening" | "transcribing" | "thinking" | "speaking" | "interrupted" | "error";

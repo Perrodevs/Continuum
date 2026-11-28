@@ -4,6 +4,7 @@ import { api, providers, type ModelConfig, type Provider } from "./api";
 import mark from "./mark.svg";
 import type { SetupInventory, SetupModel, SetupProvider } from "./setupApi";
 import { modelSelection, setupStep, steps } from "./setupWizardFlow";
+import { voiceModeAvailable } from "./featureAvailability";
 import "./setupWizard.css";
 
 type Props = {
@@ -154,7 +155,7 @@ export default function SetupWizard({ config, progress, initialStep, saveProgres
   const title = finished ? "Setup complete" : [
     "Welcome to Continuum",
     "Choose a local model",
-    "Make it yours",
+    "Choose what to remember",
     "Review your setup",
   ][step];
 
@@ -175,15 +176,19 @@ export default function SetupWizard({ config, progress, initialStep, saveProgres
         {error && <p className="error-text" role="alert">{error}</p>}
         {message && <p className="success" role="status">{message}</p>}
         {finished ? <>
-          <p>Continuum is ready to open. You can revisit setup or change your preferences from Settings.</p>
-          {!config.model && <p className="subtle">Choose a model when you are ready to generate replies.</p>}
+          <p>{config.model ? "Open Chat and write your first message." : "You can open Chat now and choose a model when you’re ready for AI replies."}</p>
+          <p className="subtle">You can revisit setup from Settings.</p>
         </> : step === 0 ? <>
-          <p>Chat, work on projects, and keep useful context on this computer. Continuum connects to a local model app for AI replies and stores your conversations here.</p>
-          <p className="subtle">A connected model is required for AI replies. You can use Chat history and save memories without one. Voice dictation, automatic memory, and developer features are optional.</p>
+          <p>Continuum is an AI workspace for your Mac. It connects to a local AI model for replies and saves your conversations on this computer.</p>
+          <dl className="setup-wizard-readout">
+            <dt>Chat</dt><dd>Ask a question, draft a message, or work through an idea.</dd>
+            <dt>Memory Core</dt><dd>Review the facts and preferences Continuum can remember across chats.</dd>
+            <dt>Agent</dt><dd>In Advanced mode, add a project folder, plan work and review proposed operations.</dd>
+          </dl>
         </> : step === 1 ? <>
-          <p>Start LM Studio or Ollama and enable its local server. Choose a discovered model to use in Continuum.</p>
+          <p>LM Studio and Ollama run AI models on your Mac. Choose the app you use, start its local server, then select the model you want Continuum to use for replies.</p>
           <div className="card stack">
-            <label>Local provider
+            <label>Local model app (provider)
               <select value={provider} onChange={(event) => {
                 const next = event.target.value as Provider;
                 setProvider(next);
@@ -196,7 +201,7 @@ export default function SetupWizard({ config, progress, initialStep, saveProgres
             </label>
             <div className="setup-wizard-options">
               <button type="button" className="button" onClick={() => void scan()} disabled={busy || scanning}>
-                {scanning ? "Checking local providers…" : "Check again"}
+                {scanning ? "Looking for models…" : "Check for models"}
               </button>
               {scanning && <span className="subtle" role="status">Looking for installed apps and models.</span>}
             </div>
@@ -216,8 +221,11 @@ export default function SetupWizard({ config, progress, initialStep, saveProgres
               {found.model_list_complete ? "The server reports no models. Add a model in your provider app." : "This server did not provide a complete model list. Check its model screen."}
             </p>}
             {found && <details>
-              <summary>How to install a model</summary>
-              <p className="subtle">Choose a model in {providers[provider]}, review its download size and license there, then check again here.</p>
+              <summary>Help with {providers[provider]}</summary>
+              <p className="subtle">{provider === "lm_studio"
+                ? "In LM Studio, download a chat model and start the local server from its Developer tab."
+                : provider === "ollama" ? "Start Ollama and add a model that supports chat."
+                  : "Start the app serving your saved local endpoint and make sure it lists a chat model."} Review the download size and license in your provider, then check for models here.</p>
               <p className="path">{found.management_url}</p>
               <button type="button" className="button" onClick={() => void perform(async () => {
                 await navigator.clipboard.writeText(found.management_url);
@@ -238,7 +246,7 @@ export default function SetupWizard({ config, progress, initialStep, saveProgres
           </div>
           <p className="subtle">Selecting a model saves your choice. Downloads and installation are managed separately.</p>
         </> : step === 2 ? <>
-          <p>You can keep both features off and turn them on any time.</p>
+          <p>Choose whether Continuum should automatically save useful facts and preferences across conversations.</p>
           <div className="card stack">
             <strong>Automatic memory</strong>
             <p className="subtle">Let Continuum keep useful facts over time. You can inspect, edit, or delete saved records in Memory Core. Asking Continuum to remember something still works with this setting off.</p>
@@ -251,17 +259,18 @@ export default function SetupWizard({ config, progress, initialStep, saveProgres
               <button type="button" className="button self-start" disabled={busy || memory === memoryDraft} onClick={saveMemory}>Save memory preference</button>
             </>}
           </div>
-          <div className="card stack">
+          {voiceModeAvailable && <div className="card stack">
             <strong>Voice and optional components</strong>
             <p className="subtle">System Health shows what is ready, what needs a download, and the exact approval required for each action.</p>
             <button type="button" className="button self-start" disabled={busy} onClick={openDependencies}>Review optional components</button>
-          </div>
+          </div>}
         </> : <>
           <dl className="card setup-wizard-readout">
             <dt>Chat model</dt><dd>{config.model ? `${config.model} · ${providers[config.provider]}` : "Choose one later in Chat."}</dd>
-            <dt>Optional features</dt><dd>Memory and voice preferences are available from Settings.</dd>
+            <dt>Saved memory</dt><dd>Review and control what Continuum remembers in Memory Core.</dd>
+            {voiceModeAvailable && <><dt>Voice</dt><dd>Review dictation and spoken reply preferences in Voice Settings.</dd></>}
           </dl>
-          <p className="subtle">You can switch to Advanced mode in Settings to work with projects, tools, and developer features.</p>
+          <p className="subtle">To add a project folder or use Agent, switch to Advanced in Settings.</p>
         </>}
       </div>
       <div className="setup-wizard-footer">

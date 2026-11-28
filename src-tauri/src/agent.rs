@@ -535,6 +535,8 @@ fn planning_feedback(error: &str) -> Option<&'static str> {
             Some("Return valid JSON only, with every string escaped correctly."),
         "The file and action stage violated the plan schema." | "The file stage must create exactly the requested workspace file." =>
             Some("Keep the validated outline. Supply only the actions object using the supplied schema and exact file target."),
+        "The proposed bytes differ from the explicit exact file content." =>
+            Some("Copy the exact JSON string for the file content, including every escape and the final newline."),
         "The model proposed a command that conflicts with the explicit requirement." | "The plan contains a duplicate command." =>
             Some("Remove conflicting and duplicate actions. The application attaches user-requested commands."),
         "Provider rejected the structured output format." =>
@@ -1928,6 +1930,17 @@ fn commit_plan(db: &Database, run: i64, operation: &str, raw: &str) -> Result<()
             return Err("Verification corrections require versioned precision edits.".into());
         }
         let item = change(&access, action)?;
+        if let Some(expected) = required
+            .exact_content
+            .as_deref()
+            .filter(|_| required.files.first() == Some(&item.path))
+        {
+            if item.after.as_deref() != Some(expected) {
+                return Err(
+                    "The proposed bytes differ from the explicit exact file content.".into(),
+                );
+            }
+        }
         if item.kind == "file"
             && required.commands.iter().any(|cmd| {
                 cmd.executable == "tsc"
@@ -2665,6 +2678,54 @@ mod tests {
         .await;
         assert_eq!(result.unwrap_err(), "Database operation failed.");
         assert_eq!(*phases.borrow(), ["analyzing", "failed"]);
+    }
+
+    #[test]
+    fn explicit_exact_content_rejects_extra_newline_and_verifies_the_reviewed_bytes() {
+        let f = fixture();
+        let config = configure();
+        let objective = Objective {
+            text: "Propose exactly one create_file for trail.md.\nExact file content: \"# Trail Mix\\n\""
+                .into(),
+            max_operations: 1,
+            timeout_seconds: 30,
+            corrections: 1,
+            native_reads: false,
+            previous_run: None,
+            max_iterations: 4,
+        };
+        let (run, operation, workspace) = begin(&f.db, f.session, &objective, &config).unwrap();
+        let _ = test_prompt(&f, run, workspace, &config, &objective);
+        let response = |content: &str| {
+            json!({
+                "summary": "Propose one heading",
+                "steps": [{"title": "Create the note", "criteria": "Match the requested content"}],
+                "actions": [{"tool": "create_file", "path": "trail.md", "content": content, "reason": "Write the heading"}]
+            })
+            .to_string()
+        };
+        assert_eq!(
+            commit_plan(&f.db, run, &operation, &response("# Trail Mix\n\n")).unwrap_err(),
+            "The proposed bytes differ from the explicit exact file content."
+        );
+        assert!(list(&f.db, f.session).unwrap()[0].proposals.is_empty());
+        assert!(!f.project.join("trail.md").exists());
+        commit_plan(&f.db, run, &operation, &response("# Trail Mix\n")).unwrap();
+
+        let row = list(&f.db, f.session).unwrap().remove(0);
+        let proposal = &row.proposals[0];
+        enable_act(&f, run);
+        assert!(apply(&f.db, proposal.id, &proposal.digest).is_err());
+        decide(&f.db, proposal.id, &proposal.digest, "approve").unwrap();
+        apply(&f.db, proposal.id, &proposal.digest).unwrap();
+        assert_eq!(
+            std::fs::read(f.project.join("trail.md")).unwrap(),
+            b"# Trail Mix\n"
+        );
+        let report = || crate::verification::report(&f.db.lock().unwrap(), run).unwrap();
+        assert!(report().review_ready);
+        std::fs::write(f.project.join("trail.md"), b"# Trail Mix\n\n").unwrap();
+        assert!(!report().review_ready);
     }
 
     #[test]

@@ -13,6 +13,12 @@ This history records engineering milestones. Versions without a verified publica
 - Reconcile the 0.9.3 working baseline and current release checklist with the native functional validation. Distinguish installed functionality, partial evidence, and proposed capabilities.
 - Improve first-run model selection, clarify local server status, and simplify navigation in the 0.9.3 working build.
 
+### Fixed
+
+- Preserve separate unsent drafts across Chat conversations and recover rejected sends in the conversation that received the attempt. Verified in a disposable native app profile and in automated draft regressions.
+- Refresh local provider availability when the window regains focus, including Models and System Health, and display the last checked time.
+- Enforce explicitly declared exact file content on Agent creation proposals and verification. The native workflow passed separate file and command approvals, an offline byte-comparison test, and restart recovery.
+
 ### Removed
 
 - Temporarily hide Voice Mode and Voice Settings in the desktop experience. Audio components, preferences, and tests remain available for future qualification.

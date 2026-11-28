@@ -1,5 +1,9 @@
 # GitHub workflow
 
+Keep the default branch `main` current with reviewed, verified source after owner authorization. Confirm the destination and private visibility, inspect the incoming history and tracked files, run Gitleaks and tests, and verify the remote commit and stable tag afterward. Publish candidate or release artifacts only under separate authorization. Prefer a fast-forward when the reviewed history already descends from remote `main`.
+
+## Historical publication
+
 Continuum 0.2.1 Alpha is authorized for private publication under the verified GitHub account `Perrodevs`. The requested destination is `Perrodevs/Continuum`, with `main` as the default branch and `v0.2.1-alpha` pointing to the initial source commit. At preflight, the authenticated connector could not find a repository at that destination.
 
 The first commit is limited to an explicit local inventory of application source, migrations, tests, dependency manifests and lockfiles, the app icon, and project documentation. The ignore rules exclude credentials, databases and sidecars, backups, diagnostic and recovery data, model files, and build output. Before pushing, confirm that authenticated GitHub metadata reports PRIVATE. Check the branch and tag against local Git after pushing.

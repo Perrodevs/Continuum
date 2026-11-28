@@ -494,9 +494,22 @@ fn evaluate(db: &Connection, run: i64, include_review: bool) -> Result<Report> {
             scope.status = "failed";
         } else if files.iter().any(|(_, state, _)| state != "applied") {
             scope.status = "awaiting_approval";
-        } else if files.iter().any(|(path, _, hash)| {
-            fs::text(&access.dir, path).ok().flatten().map(digest) != *hash || hash.is_none()
-        }) {
+        } else if let (Some(expected), Some(target)) =
+            (&required.exact_content, required.files.first())
+        {
+            let expected = digest(expected);
+            if !files
+                .iter()
+                .any(|(path, _, hash)| path == target && hash.as_ref() == Some(&expected))
+            {
+                scope.status = "failed";
+            }
+        }
+        if scope.status == "passed"
+            && files.iter().any(|(path, _, hash)| {
+                fs::text(&access.dir, path).ok().flatten().map(digest) != *hash || hash.is_none()
+            })
+        {
             scope.status = "stale";
         }
         checks.push(scope);

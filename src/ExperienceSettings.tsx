@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode, type RefObject } from "react";
 import { api } from "./api";
 import type { ExperienceMode } from "./setupApi";
+import { voiceModeAvailable } from "./featureAvailability";
 
 export function ExperienceControls({ mode, busy, choose, openSetup, openHealth, selectRef }: {
   selectRef: RefObject<HTMLSelectElement | null>; mode: ExperienceMode; busy: boolean; choose: (mode: ExperienceMode) => void;
@@ -14,7 +15,7 @@ export function ExperienceControls({ mode, busy, choose, openSetup, openHealth, 
       <option value="advanced">Advanced</option>
     </select></label>
     <p className="subtle">{mode === "simple"
-      ? "Chat, history, memory and voice. Switch to Advanced for workspaces, Agent and tools."
+      ? `Chat, history and memory${voiceModeAvailable ? ", with optional voice" : ""}. Switch to Advanced to work with project folders, Agent and developer tools.`
       : "All developer tools and settings. Switching modes keeps your chats, preferences and projects."}</p>
     <div className="inline-actions wrap-actions">
       <button className="button" onClick={openSetup}>Open Setup Wizard</button>
@@ -24,7 +25,7 @@ export function ExperienceControls({ mode, busy, choose, openSetup, openHealth, 
 }
 
 export function SimpleSettings({ controls, openModel, openVoice, openMemory }: {
-  controls: ReactNode; openModel: () => void; openVoice: () => void; openMemory: () => void;
+  controls: ReactNode; openModel: () => void; openVoice?: () => void; openMemory: () => void;
 }) {
   return <section className="panel setup-mode-settings" aria-labelledby="simple-settings-heading">
     <h1 id="simple-settings-heading" tabIndex={-1}>Settings</h1>
@@ -32,8 +33,8 @@ export function SimpleSettings({ controls, openModel, openVoice, openMemory }: {
     {controls}
     <div className="card stack setup-mode-actions">
       <button className="button" onClick={openModel}>Choose a model</button>
-      <button className="button" onClick={openVoice}>Voice settings</button>
-      <button className="button" onClick={openMemory}>Manage memory</button>
+      {openVoice && <button className="button" onClick={openVoice}>Voice Settings</button>}
+      <button className="button" onClick={openMemory}>Open Memory Core</button>
     </div>
   </section>;
 }
@@ -67,8 +68,8 @@ export function SimpleMemory({ changed }: { changed: () => void }) {
   }
 
   return <section className="panel setup-mode-settings" aria-labelledby="simple-memory-heading">
-    <h1 id="simple-memory-heading" tabIndex={-1}>Personal memory</h1>
-    <p className="panel-description subtle">Continuum can recall facts you choose to keep. You can ask it to remember something in Chat.</p>
+    <h1 id="simple-memory-heading" tabIndex={-1}>Memory Core</h1>
+    <p className="panel-description subtle">Review facts and preferences saved on this Mac and choose what Continuum can recall. Try asking it to remember something in Chat.</p>
     <section className="card stack">
       <label className="check-label"><input type="checkbox" checked={enabled ?? false} disabled={enabled === null || busy}
         onChange={(event) => {

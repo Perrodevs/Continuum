@@ -1,6 +1,6 @@
 import type { ModelConfig, Provider } from "./api";
 
-export const steps = ["Welcome", "Local model", "Optional features", "Finish"] as const;
+export const steps = ["Welcome", "Local model", "Memory", "Finish"] as const;
 
 export function setupStep(step: number) {
   return Number.isInteger(step) ? Math.max(0, Math.min(step, steps.length - 1)) : 0;

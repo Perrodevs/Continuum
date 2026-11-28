@@ -16,9 +16,9 @@ function Panel({ title, description, children }: { title: string; description: s
   return <section className="panel"><h1>{title}</h1><p className="subtle panel-description">{description}</p>{children}</section>;
 }
 
-export function ModelsPanel({ config, setConfig, report, setConnection, selected, refresh }: {
+export function ModelsPanel({ config, setConfig, report, discover, selected, refresh }: {
   config: ModelConfig; setConfig: (config: ModelConfig) => void; report: Report; selected: number | null; refresh: () => void;
-  setConnection: (state: "online" | "offline" | "checking") => void;
+  discover: typeof api.discoverModels;
 }) {
   const [draft, setDraft] = useState(config);
   const [models, setModels] = useState<string[]>([]);
@@ -26,6 +26,13 @@ export function ModelsPanel({ config, setConfig, report, setConnection, selected
   const [metadata, setMetadata] = useState<ModelMetadata | null>(null);
   const [tokenizer, setTokenizer] = useState("");
   const [confirmTokenizer, setConfirmTokenizer] = useState(false);
+  const [focusRevision, setFocusRevision] = useState(0);
+
+  useEffect(() => {
+    const refreshOnFocus = () => setFocusRevision((value) => value + 1);
+    window.addEventListener("focus", refreshOnFocus);
+    return () => window.removeEventListener("focus", refreshOnFocus);
+  }, []);
 
   useEffect(() => {
     let current=true;
@@ -43,19 +50,16 @@ export function ModelsPanel({ config, setConfig, report, setConnection, selected
     let cancelled = false;
     setModels([]);
     setResult("Checking connection…");
-    if (config.provider === draft.provider && (config.endpoint ?? null) === (draft.endpoint ?? null)) setConnection("checking");
-    void api.discoverModels(draft.provider, draft.endpoint).then((results) => {
+    void discover(draft.provider, draft.endpoint).then((results) => {
       if (cancelled) return;
       setModels(results);
-      setResult(results.length ? `Connected · ${results.length} discovered` : "Connected · no models installed");
-      if (config.provider === draft.provider && (config.endpoint ?? null) === (draft.endpoint ?? null)) setConnection("online");
+      setResult(results.length ? `Server online · ${results.length} models listed` : "Server online · no models listed");
     }).catch((reason) => {
       if (cancelled) return;
-      setResult(String(reason));
-      if (config.provider === draft.provider && (config.endpoint ?? null) === (draft.endpoint ?? null)) setConnection("offline");
+      setResult(`Couldn’t reach ${providers[draft.provider]}. Check that its local server is running. ${String(reason)}`);
     });
     return () => { cancelled = true; };
-  }, [draft.provider, draft.endpoint, attempt, config.provider, config.endpoint, setConnection]);
+  }, [draft.provider, draft.endpoint, attempt, discover, focusRevision]);
   useEffect(() => {
     setMetadata(null);
     if (!draft.model) return;
@@ -69,7 +73,7 @@ export function ModelsPanel({ config, setConfig, report, setConnection, selected
     setSaving(true);
     void api.saveConfig(draft, selected).then(() => { setConfig(draft); setSaved(true); refresh(); }).catch(report).finally(() => setSaving(false));
   }
-  return <Panel title="Models" description="Discover models served by a local provider.">
+  return <Panel title="Models" description="Choose the app that runs your models, then select which model Continuum should use. Start the local server in LM Studio or Ollama first.">
     <div className="provider-grid">
       {(Object.keys(providers) as Provider[]).map((provider) => <button key={provider} className={"provider-card " + (draft.provider === provider ? "selected" : "")} aria-pressed={draft.provider === provider}
         onClick={() => { setSaved(false); setDraft((previous) => ({ ...previous, provider, model: provider === config.provider ? config.model : "" })); }}>
@@ -92,26 +96,32 @@ export function ModelsPanel({ config, setConfig, report, setConnection, selected
           setSaved(false); setDraft({ ...draft, context_limit: Math.min(1_048_576, (metadata.loaded_context ?? metadata.maximum)!) });
         }}>Use detected limit</button>}
       </div>}
-      {draft.model && <div className="toolbar wrap-actions">
-        <span className="subtle">{tokenLabel(tokenizer)}</span>
-        <div className="inline-actions wrap-actions">
-          <button type="button" className="button" onClick={() => void (async () => {
-            try {
-              const path=await open({ multiple:false,filters:[{ name:"Tokenizer JSON",extensions:["json"] }] });
-              if (typeof path==="string") { await api.importTokenizer(draft,path); setAttempt((value)=>value+1); }
-            } catch (reason) { report(reason); }
-          })()}>Import tokenizer.json</button>
-          {tokenizer !== "estimated" && <button type="button" className="button" onClick={() => {
-            if (!confirmTokenizer) { setConfirmTokenizer(true); return; }
-            void api.clearTokenizer(draft).then(() => setAttempt((value)=>value+1)).catch(report);
-          }}>{confirmTokenizer ? "Confirm remove tokenizer" : "Use estimates"}</button>}
+      <details className="model-tuning" onInvalidCapture={(event) => { event.currentTarget.open = true; }}>
+        <summary>Context and tokenizer settings</summary>
+        <div className="stack">
+          {draft.model && <div className="toolbar wrap-actions">
+            <span className="subtle">{tokenLabel(tokenizer)}</span>
+            <div className="inline-actions wrap-actions">
+              <button type="button" className="button" onClick={() => void (async () => {
+                try {
+                  const path=await open({ multiple:false,filters:[{ name:"Tokenizer JSON",extensions:["json"] }] });
+                  if (typeof path==="string") { await api.importTokenizer(draft,path); setAttempt((value)=>value+1); }
+                } catch (reason) { report(reason); }
+              })()}>Import tokenizer.json</button>
+              {tokenizer !== "estimated" && <button type="button" className="button" onClick={() => {
+                if (!confirmTokenizer) { setConfirmTokenizer(true); return; }
+                void api.clearTokenizer(draft).then(() => setAttempt((value)=>value+1)).catch(report);
+              }}>{confirmTokenizer ? "Confirm remove tokenizer" : "Use estimates"}</button>}
+            </div>
+          </div>}
+          <label>Context limit<input type="number" value={draft.context_limit || ""} required min={1024} max={1048576}
+            onChange={(event) => { setSaved(false); setDraft({ ...draft, context_limit: Number(event.target.value) }); }} /></label>
+          <label>Output reserve (optional)<input type="number" min={64} max={524288} value={draft.output_limit ?? ""} placeholder="Automatic"
+            onChange={(event) => { setSaved(false); setDraft({ ...draft, output_limit: event.target.value ? Number(event.target.value) : null }); }} /></label>
+          <p className="subtle">Continuum estimates prompt size and uses the lower limit when your provider reports one.</p>
         </div>
-      </div>}
-      <label>Context limit<input type="number" value={draft.context_limit || ""} required min={1024} max={1048576}
-        onChange={(event) => { setSaved(false); setDraft({ ...draft, context_limit: Number(event.target.value) }); }} /></label>
-      <label>Output reserve (optional)<input type="number" min={64} max={524288} value={draft.output_limit ?? ""} placeholder="Automatic"
-        onChange={(event) => { setSaved(false); setDraft({ ...draft, output_limit: event.target.value ? Number(event.target.value) : null }); }} /></label>
-      <div className="toolbar"><span className="subtle">Continuum estimates prompt size and clamps the limit if the provider reports a lower value.</span><button className="button accent" disabled={saving}>{saved ? "Saved" : "Save model"}</button></div>
+      </details>
+      <div className="toolbar"><button className="button accent" disabled={saving}>{saved ? "Saved" : "Save model"}</button></div>
     </form>
     <p className="subtle footnote">Compatible endpoints are local and unauthenticated. Agent Plan uses text only.</p>
   </Panel>;
@@ -154,7 +164,7 @@ export function WorkspacesPanel({ workspaces, selected, setSelected, addWorkspac
       if (version === request.current) setFile({ workspace: current.id, path, name: item.name, content });
     }).catch((reason) => { if (version === request.current) report(reason); });
   }
-  return <Panel title="Workspaces" description="Register local projects for scoped file browsing and project memory.">
+  return <Panel title="Workspaces" description="Add an existing folder on your Mac to browse its files and keep project memory together. You control file access in Permissions.">
     <div className="toolbar action-bar"><span className="subtle">{workspaces.length} registered</span><button className="button accent" onClick={() => void addWorkspace()}><Plus size={16} /> Add folder</button></div>
     {!workspaces.length && <div className="empty-card"><FolderOpen size={24} /><strong>No workspaces yet</strong><p>Add a project folder to start.</p></div>}
     <div className="stack">{workspaces.map((workspace) => <button key={workspace.id} className={"row row-button " + (selected === workspace.id ? "selected" : "")}
@@ -224,7 +234,7 @@ export function MemoryPanel({ workspaces, refresh, report, context, checkpoints,
     } catch (reason) { report(reason); }
   }
   function update() { setRevision((value) => value + 1); refresh(); }
-  return <Panel title="Memory Core" description="Search and curate persistent instructions and project knowledge.">
+  return <Panel title="Memory Core" description="Review what Continuum remembers, inspect where each record came from, and manage personal and project memory.">
     <div className="inline-actions wrap-actions action-bar">
       <button className="button" onClick={context}>L1 Working / L2 Session</button>
       <button className="button accent" aria-current="page">L3 Project / L4 Long-term</button>
@@ -334,7 +344,7 @@ export function CheckpointsPanel({ conversations, selected, initial, refresh, re
   useEffect(() => { if (initial !== null) void api.reviewCheckpoint(initial).then((review) => setDetail({ id: initial, review })).catch(report); }, [initial, report]);
   function load() { void api.checkpoints().then(setItems).catch(report); }
   useEffect(() => { void api.checkpoints().then(setItems).catch(report); }, [report]);
-  return <Panel title="Checkpoints" description="Review saved chat milestones and interrupted generations.">
+  return <Panel title="Checkpoints" description="Review saved chat and task progress, including what was available when work was interrupted.">
     <form className="card stack" onSubmit={(event) => {
       event.preventDefault();
       void api.addCheckpoint(scope, label).then(() => { setLabel(""); load(); refresh(); }).catch(report);

@@ -5,13 +5,31 @@ use serde::{Deserialize, Serialize};
 pub(crate) struct Requirements {
     pub files: Vec<String>,
     pub commands: Vec<Command>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exact_content: Option<String>,
 }
 
 impl Requirements {
     pub fn extract(objective: &str, limit: u8) -> Result<Self> {
         let mut registry = Self::default();
+        const EXACT_PREFIX: &str = "Exact file content:";
+        for line in objective.lines().map(str::trim) {
+            let Some(literal) = line.strip_prefix(EXACT_PREFIX) else {
+                continue;
+            };
+            if registry.exact_content.is_some() {
+                return Err("Specify one exact file content line.".into());
+            }
+            let content: String = serde_json::from_str(literal.trim())
+                .map_err(|_| "Exact file content must be a JSON string on one line.")?;
+            if content.len() > fs::MAX_FILE || content.contains('\0') || fs::sensitive(&content) {
+                return Err("Exact file content exceeds the size or sensitive-data policy.".into());
+            }
+            registry.exact_content = Some(content);
+        }
         for sentence in objective
             .lines()
+            .filter(|line| !line.trim().starts_with(EXACT_PREFIX))
             .flat_map(|line| line.split_inclusive(". "))
         {
             let sentence =
@@ -45,6 +63,9 @@ impl Requirements {
                     registry.commands.push(command);
                 }
             }
+        }
+        if registry.exact_content.is_some() && registry.files.len() != 1 {
+            return Err("Exact file content requires one explicit create_file target.".into());
         }
         if registry.files.len() + registry.commands.len() > usize::from(limit) {
             return Err("Explicit requirements exceed the maximum proposals. Raise the limit or narrow the objective.".into());
@@ -145,6 +166,25 @@ fn first_path(text: &str) -> &str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn exact_content_is_one_bounded_json_string_for_an_explicit_path() {
+        let objective =
+            "Propose exactly one create_file for trail.md.\nExact file content: \"A. B\\r\\n\"";
+        let required = Requirements::extract(objective, 1).unwrap();
+        assert_eq!(required.files, ["trail.md"]);
+        assert_eq!(required.exact_content.as_deref(), Some("A. B\r\n"));
+        assert!(Requirements::extract("Exact file content: \"text\"", 1).is_err());
+        assert!(
+            Requirements::extract(&format!("{objective}\nExact file content: \"other\""), 1)
+                .is_err()
+        );
+        assert!(Requirements::extract(
+            "Propose exactly one create_file for trail.md.\nExact file content: unquoted",
+            1
+        )
+        .is_err());
+    }
 
     #[test]
     fn offline_operations_preserve_exact_arguments_and_reject_extra_syntax() {

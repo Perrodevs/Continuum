@@ -6,7 +6,7 @@
 
 Lexicon adds four local animated ASCII shapes. Presence reflects actual Chat, Voice and approved Agent activity. The title-bar display and animation can be configured in Settings, and the visual respects system reduced motion. [Lexicon](docs/LEXICON_ENGINE.md) · [Presence](docs/PRESENCE_ENGINE.md)
 
-Voice Mode adds opt-in local dictation and voice conversation to Chat. Built-in macOS synthesis produced Spanish and English PCM with a direct network-deny policy. The approved multilingual Whisper Base passed independent offline English and Spanish transcription fixtures. Physical microphone validation remains open. [Voice Engine](docs/VOICE_ENGINE.md) · [Audio privacy](docs/AUDIO_PRIVACY.md)
+Voice Mode is temporarily hidden in the 0.9.3 Alpha interface. The local dictation and playback implementation and saved preferences are retained. Set `voiceModeAvailable` to `true` in `src/featureAvailability.ts` and rebuild to restore the desktop controls. [Voice Engine](docs/VOICE_ENGINE.md) · [Audio privacy](docs/AUDIO_PRIVACY.md)
 
 Automatic Memory supports bilingual remember and forget requests, private scoped recall, explicit persistence receipts and opt-in extraction of durable facts. Model-assisted suggestions require review and SQLite remains authoritative. [Automatic Memory](docs/AUTOMATIC_MEMORY_ENGINE.md) · [Privacy](docs/MEMORY_PRIVACY.md)
 
@@ -25,7 +25,7 @@ Focused validation adds local Node declaration discovery and measured output res
 
 0.9.3 verifies exact Agent output, improves recovery receipts and prepares a repeatable macOS package. Use an installed local provider and model on Apple Silicon. The release checklist tracks physical voice, spoken accessibility and notarized clean installation. Authenticated GitHub is optional. [Release notes](docs/RELEASE_NOTES_093.md) · [Installation](docs/INSTALLATION.md) · [Release readiness](docs/RELEASE_READINESS.md)
 
-New users start in **Simple** with Chat, history and light settings. The Setup Wizard helps select a local model, choose memory preferences and skip optional components. Find it again under Settings. **Advanced** reveals Agent, workspaces, MCP, verification and developer controls, using the same history and storage. [Setup guide](docs/SETUP_EXPERIENCE_PLAN.md) · [Dependencies and installation](docs/SETUP_DEPENDENCIES.md) · [System Health](docs/SYSTEM_HEALTH.md)
+New users start in **Simple** with Chat, history, Memory Core and a guided welcome. The Setup Wizard explains how to choose an app like LM Studio or Ollama, connect its local server, select a model and set memory preferences. Open **System Health** from the server status to check the model connection and local storage. **Advanced** reveals Agent, project folders, verification and an expandable Developer tools group, using the same history and storage. [Setup guide](docs/SETUP_EXPERIENCE_PLAN.md) · [System Health](docs/SYSTEM_HEALTH.md)
 
 0.8.3 tightens audio shutdown, workspace memory isolation and background Terminal activity. Native microphone validation uses a separately signed app and a disposable profile. [Validation evidence](docs/NATIVE_VALIDATION_083.md) · [Setup implementation plan](docs/SETUP_EXPERIENCE_PLAN.md)
 

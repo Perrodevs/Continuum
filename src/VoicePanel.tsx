@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import { AudioLines, Mic, Settings, Square, X } from "lucide-react";
+import { ArrowUpRight, AudioLines, CircleAlert, Headphones, Mic, Settings, Square, X } from "lucide-react";
 import { voiceApi, voiceRequest, type Inventory, type Phase, type Transcript, type VoiceEvent, type VoiceSend, type VoiceSettings } from "./voiceApi";
 import { presence, voicePresence, type PresenceLease } from "./presenceState";
-import { effectiveVoice, phaseLabels, recordingBlock } from "./voiceView";
+import { effectiveVoice, inputDeviceName, phaseLabels, recordingBlock, voiceFeedback, voiceMeter } from "./voiceView";
 
 type Props = {
   model: string; profile: { id: string; name: string } | null; session: number | null;
@@ -16,7 +16,8 @@ export default function VoicePanel({ model, profile, session, chatBusy, settings
   const [config, setConfig] = useState<VoiceSettings | null>(null);
   const [inventory, setInventory] = useState<Inventory | null>(null);
   const [phase, setPhase] = useState<Phase>("idle");
-  const [level, setLevel] = useState(0);
+  const [level, setLevel] = useState<number | null>(null);
+  const [seconds, setSeconds] = useState(0);
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<"dictation" | "conversation">("dictation");
   const [transcript, setTranscript] = useState<Transcript | null>(null);
@@ -87,15 +88,33 @@ export default function VoicePanel({ model, profile, session, chatBusy, settings
     if (document.activeElement === heading.current) transcriptInput.current?.focus();
   }, [busy, transcript]);
 
+  useEffect(() => {
+    if (phase !== "listening") return;
+    const start = performance.now();
+    const timer = window.setInterval(() => setSeconds(Math.min(30, Math.floor((performance.now() - start) / 1000))), 1000);
+    return () => window.clearInterval(timer);
+  }, [phase]);
+
   const blocker = recordingBlock(inventory, config);
   const matchingVoice = config && inventory?.voices.find((voice) => voice.id === effectiveVoice(config, profile?.id ?? null));
+  const recording = phase === "listening" && current.current?.kind === "capture";
+  const canRecord = !blocker && !busy && !chatBusy;
+  const readyToReview = !busy && transcript && phase === "idle";
+  const checking = blocker === "Checking audio availability…";
+  const preparing = busy && phase === "idle";
+  const stageTitle = checking ? "Checking audio…" : preparing ? "Preparing voice…" : phase === "idle" ? "Ready to record" : phaseLabels[phase];
+  const issue = error || (checking || busy ? "" : blocker);
+  const feedback = issue ? voiceFeedback(issue) : null;
+  const reading = voiceMeter(level ?? 0, inventory?.speech_level);
+  const inputName = inputDeviceName(inventory, config?.input_device);
+  const canSendReviewed = !busy && !chatBusy && !!model && !!transcript?.text.trim();
 
   function stop(cancel: boolean) {
     const job = current.current;
     if (!job) return;
     job.stop = true;
     job.activity.inputLevel(0);
-    setLevel(0);
+    setLevel(null);
     if (cancel) job.abort.abort();
     void voiceApi.stop(job.id, cancel).catch((reason) => setError(String(reason)));
   }
@@ -121,7 +140,7 @@ export default function VoicePanel({ model, profile, session, chatBusy, settings
     if (event.type === "state") {
       job.activity.update(voicePresence(event.phase));
       setPhase(event.phase);
-      if (event.phase !== "listening") setLevel(0);
+      if (event.phase !== "listening") setLevel(null);
       if (job.stop && ["listening", "requesting_permission", "speaking"].includes(event.phase)) {
         void voiceApi.stop(job.id, job.abort.signal.aborted).catch(() => {});
       }
@@ -129,7 +148,7 @@ export default function VoicePanel({ model, profile, session, chatBusy, settings
   }
 
   function finish(job: Job) {
-    if (current.current === job) { current.current = null; setBusy(false); setLevel(0); }
+    if (current.current === job) { current.current = null; setBusy(false); setLevel(null); }
   }
 
   function begin(kind: Job["kind"]): Job {
@@ -171,7 +190,7 @@ export default function VoicePanel({ model, profile, session, chatBusy, settings
     current.current = job;
     if (pointer !== undefined) heldPointer.current = { pointer, request: job.id };
     focusReview.current = false;
-    setBusy(true); setPhase("idle"); setError(""); setTranscript(null); setLevel(0);
+    setBusy(true); setPhase("idle"); setError(""); setTranscript(null); setLevel(null); setSeconds(0);
     try {
       const heard = await voiceApi.record(job.id, (event) => events(job, event));
       if (!heard || current.current !== job || job.abort.signal.aborted || target !== currentSession.current) return;
@@ -200,25 +219,91 @@ export default function VoicePanel({ model, profile, session, chatBusy, settings
     } finally { finish(job); }
   }
 
-  return <section className="voice-console" aria-label="Voice Mode">
+  return <section className="voice-console" aria-labelledby="voice-mode-title">
     <header className="voice-heading">
-      <span className="voice-orb" data-state={phase} style={{ "--voice-level": level } as CSSProperties}><AudioLines size={20} aria-hidden="true" /></span>
-      <div><h2 ref={heading} tabIndex={-1}>Voice Mode</h2><small>{model || "Choose a chat model"} · {profile?.name ?? "Default personality"} · {matchingVoice?.name ?? "Voice unavailable"}</small></div>
-      <div className="spacer" />
-      <button type="button" className="icon" aria-label="Voice Settings" onClick={openSettings}><Settings size={16} /></button>
-      <button type="button" className="icon" aria-label="Close Voice Mode" onClick={close}><X size={16} /></button>
+      <span className="voice-symbol"><AudioLines size={18} aria-hidden="true" /></span>
+      <h2 id="voice-mode-title" ref={heading} tabIndex={-1}>Voice Mode</h2>
+      <span className="voice-local">Local audio</span>
+      <div className="voice-header-actions">
+        <button type="button" className="icon" title="Voice Settings" aria-label="Voice Settings" onClick={openSettings}><Settings size={16} /></button>
+        <button type="button" className="icon" title="Close Voice Mode" aria-label="Close Voice Mode" onClick={close}><X size={16} /></button>
+      </div>
     </header>
-    <div className="voice-state">
-      <strong role="status" data-phase={phase}>{busy && phase === "idle" ? "Preparing…" : !busy && transcript && phase === "idle" ? "Transcript ready to review" : phaseLabels[phase]}</strong>
-      <span>Local audio · Half duplex</span>
-      {phase === "listening" && <meter aria-label="Microphone level" min={0} max={1} value={level} />}
+
+    <div className="voice-body">
+      <div className="voice-context">
+        <div className="voice-modes" role="group" aria-label="Recording mode">
+          <button type="button" aria-pressed={mode === "dictation"} disabled={busy} onClick={() => setMode("dictation")}>Dictation</button>
+          <button type="button" aria-pressed={mode === "conversation"} disabled={busy} onClick={() => setMode("conversation")}>Voice conversation</button>
+        </div>
+        <small title={inputName}><Mic size={13} aria-hidden="true" /> <span>{inputName} · {config?.language === "es" ? "Español" : "English"}</span></small>
+      </div>
+
+      {(!readyToReview || feedback) && <div className="voice-stage" data-phase={phase}>
+        {feedback ? <div className="voice-feedback" role="alert">
+          <CircleAlert size={17} aria-hidden="true" />
+          <div><strong>{feedback.title}</strong><p>{feedback.message}</p></div>
+          {feedback.settings && <button type="button" className="soft-button" onClick={openSettings}>Voice Settings <ArrowUpRight size={13} aria-hidden="true" /></button>}
+        </div> : <>
+          <div className="voice-stage-heading">
+            <strong role="status">
+              {recording && <i className="voice-record-dot" aria-hidden="true" />}
+              {stageTitle}
+            </strong>
+            {recording && <span className="voice-timer" aria-label="Recording time">0:{String(seconds).padStart(2, "0")}</span>}
+          </div>
+          {recording ? <>
+            <div className="voice-meter" style={{ "--voice-level": reading.fill, "--voice-guide": reading.guide ?? 0 } as CSSProperties}>
+              <meter className="voice-meter-text" aria-label="Microphone level" min={0} max={1} value={reading.fill}
+                aria-valuetext={level === null ? "Waiting for audio" : level === 0 ? "No signal" : reading.guide === null ? "Input detected" : reading.atGuide ? "At or above speech guide" : "Below speech guide"} />
+              <div className="voice-meter-track" aria-hidden="true"><span className="voice-meter-fill" /></div>
+              {reading.guide !== null && <span className="voice-meter-marker" aria-hidden="true" />}
+            </div>
+            {reading.guide !== null && <p>Speak so the input level reaches the speech guide.</p>}
+          </> : phase === "transcribing" || phase === "thinking" || preparing ? (
+            <div className="voice-progress" role="progressbar" aria-label={phase === "transcribing" ? "Transcribing locally" : phase === "thinking" ? "Waiting for Chat" : "Preparing voice"}><span /></div>
+          ) : phase === "speaking" ? (
+            <p className="voice-playback"><Headphones size={14} aria-hidden="true" /> {matchingVoice?.name ?? "System voice"}</p>
+          ) : <p>{phase === "requesting_permission" ? "Respond to the microphone prompt in macOS."
+            : phase === "interrupted" ? "Start another recording when you’re ready."
+            : mode === "dictation" ? "Review the transcript before adding it to Chat."
+            : config?.auto_submit && model ? "Completed voice turns are sent automatically." : "Review your words before sending a voice turn."}</p>}
+        </>}
+      </div>}
+
+      {transcript && <div className="voice-transcript">
+        <div className="voice-transcript-head">
+          <label htmlFor="voice-transcript-text">Review transcript</label>
+          <span role="status">{busy ? "Voice turn in progress" : "Ready to edit"}</span>
+        </div>
+        <textarea id="voice-transcript-text" ref={transcriptInput} rows={3} maxLength={16_384} value={transcript.text}
+          disabled={busy} onChange={(event) => setTranscript({ ...transcript, text: event.target.value })} />
+        <div className="voice-transcript-footer">
+          <small>{mode === "conversation" && !model ? "Select a Chat model to send a voice turn." : `${(transcript.audio_ms / 1000).toFixed(1)} s recording`}</small>
+          <div className="voice-actions">
+            <button type="button" className={mode === "dictation" || !model ? "button voice-primary" : "button"} disabled={busy || !transcript.text.trim()}
+              onClick={() => { insert(transcript.text); setTranscript(null); }}>Use in Chat {mode === "dictation" && <ArrowUpRight size={14} aria-hidden="true" />}</button>
+            {mode === "conversation" && <button type="button" className="button voice-primary" disabled={!canSendReviewed} onClick={() => void sendReviewed()}>Send and continue <ArrowUpRight size={14} aria-hidden="true" /></button>}
+          </div>
+        </div>
+      </div>}
     </div>
-    <div className="voice-actions">
-      <label>Mode<select value={mode} disabled={busy} onChange={(event) => setMode(event.target.value === "conversation" ? "conversation" : "dictation")}>
-        <option value="dictation">Dictation</option><option value="conversation">Voice conversation</option>
-      </select></label>
+
+    <div className="voice-controls voice-actions">
+      <button type="button" className={"button " + (recording ? "voice-stop" : transcript ? "" : "voice-primary")}
+        aria-disabled={recording ? current.current?.stop === true : !canRecord}
+        onClick={() => {
+          if (recording && !current.current?.stop) {
+            focusReview.current = true; heading.current?.focus(); stop(false);
+          } else if (canRecord) {
+            void record();
+          }
+        }}>
+        {recording ? <Square size={13} aria-hidden="true" /> : <Mic size={15} aria-hidden="true" />}
+        {recording ? "Stop recording" : transcript ? "Record again" : "Start recording"}
+      </button>
       {config?.push_to_talk &&
-        <button type="button" className="button" aria-disabled={!!blocker || busy || chatBusy}
+        <button type="button" className="button" aria-disabled={!canRecord}
             onPointerDown={(event) => {
               if (!event.isPrimary || event.button !== 0 || blocker || chatBusy || current.current) return;
               event.currentTarget.setPointerCapture(event.pointerId);
@@ -247,24 +332,9 @@ export default function VoicePanel({ model, profile, session, chatBusy, settings
               if (keyboardHold.current && current.current?.kind === "capture") stop(true);
               keyboardHold.current = false;
             }}>
-            <Mic size={16} /> Hold to talk
+            Hold to talk
         </button>}
-      <button type="button" className="button" disabled={!!blocker || busy || chatBusy} onClick={() => void record()}><Mic size={16} /> Start recording</button>
-      {phase === "listening" && current.current?.kind === "capture" && <button type="button" className="button" onClick={() => {
-        focusReview.current = true; heading.current?.focus(); stop(false);
-      }}><Square size={13} /> Stop recording</button>}
-      {busy && <button type="button" className="button" onClick={() => stop(true)}><X size={14} /> Cancel</button>}
+      {busy && <button type="button" className="button voice-cancel" onClick={() => stop(true)}>Cancel</button>}
     </div>
-    {blocker && <p className="subtle" role="status">{blocker}</p>}
-    {error && <p className="voice-error" role="alert">{error}</p>}
-    {transcript && <div className="voice-transcript">
-      <label>Review transcript<textarea ref={transcriptInput} rows={2} maxLength={16_384} value={transcript.text}
-        disabled={busy} onChange={(event) => setTranscript({ ...transcript, text: event.target.value })} /></label>
-      <div className="voice-actions">
-        <button type="button" className="button" disabled={busy || !transcript.text.trim()} onClick={() => { insert(transcript.text); setTranscript(null); }}>Use in Chat</button>
-        {mode === "conversation" && <button type="button" className="button" disabled={busy || !model || !transcript.text.trim()} onClick={() => void sendReviewed()}>Send and continue</button>}
-      </div>
-      <small className="subtle">{(transcript.audio_ms / 1000).toFixed(1)} s audio · {transcript.recognition_ms} ms recognition · Transcript stays temporary until sent.</small>
-    </div>}
   </section>;
 }

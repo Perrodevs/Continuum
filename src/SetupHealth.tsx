@@ -8,6 +8,7 @@ import type { SetupInventory, SetupProvider } from "./setupApi";
 import { modelReading, storageReading, type Reading } from "./setupHealthView";
 import { tools } from "./toolApi";
 import { voiceApi } from "./voiceApi";
+import { voiceModeAvailable } from "./featureAvailability";
 import "./setupHealth.css";
 
 type Props = {
@@ -19,20 +20,22 @@ type Props = {
   inspectProviders: () => void | Promise<SetupInventory>;
   configuredConnection?: "unchecked" | "checking" | "online" | "offline";
   configuredModelAvailable?: boolean;
+  providerCheckedAt: number | null;
   openSettings: () => void;
   openSetup: () => void;
-  openVoice: () => void;
+  openVoice?: () => void;
   openMemory: () => void;
   openTools: () => void;
   advancedDetails?: ReactNode;
   children?: ReactNode;
 };
 
-async function readLocal() {
+async function readLocal(advanced: boolean) {
   const [version, storage, integrity, status, automatic, embedding, voice, audio, pressure, integrations] =
     await Promise.allSettled([
       getVersion(), api.storageState(), api.lastIntegrity(), api.status(), api.automaticMemory(), api.embeddingModel(),
-      voiceApi.settings(), voiceApi.inventory(), goals.resources(), tools.integrations(),
+      voiceModeAvailable ? voiceApi.settings() : undefined, voiceModeAvailable ? voiceApi.inventory() : undefined,
+      goals.resources(), advanced ? tools.integrations() : undefined,
     ]);
   return {
     version: fulfilled(version), storage: fulfilled(storage), integrity: fulfilled(integrity),
@@ -85,7 +88,7 @@ function HealthRow({ title, icon: Icon, reading, action, announce, children }: {
 
 export default function SetupHealth({
   advanced, config, inventory, inspectingProviders, inventoryFailed, inspectProviders, configuredConnection,
-  configuredModelAvailable, openSettings, openSetup, openVoice, openMemory, openTools, advancedDetails, children,
+  configuredModelAvailable, providerCheckedAt, openSettings, openSetup, openVoice, openMemory, openTools, advancedDetails, children,
 }: Props) {
   const [local, setLocal] = useState<Local>();
   const [loading, setLoading] = useState(true);
@@ -101,14 +104,14 @@ export default function SetupHealth({
   const refresh = useCallback(() => {
     const request = ++localRequest.current;
     setLoading(true);
-    void readLocal().then((result) => {
+    void readLocal(advanced).then((result) => {
       if (localRequest.current === request) {
         setLocal(result);
         setUpdated(new Date());
         setLoading(false);
       }
     });
-  }, []);
+  }, [advanced]);
 
   useEffect(() => {
     heading.current?.focus();
@@ -135,18 +138,18 @@ export default function SetupHealth({
   }
 
   const configuredEndpoint = config.provider === "compatible" || !!config.endpoint?.trim();
-  const provider = configuredEndpoint ? undefined : inventory?.providers.find(({ id }) => id === config.provider);
-  const providerStatus: Reading = provider ? providerNote(provider)
-    : configuredConnection === "online"
+  const provider = configuredEndpoint || configuredConnection !== "online" ? undefined
+    : inventory?.providers.find(({ id, server }) => id === config.provider && server === "reachable");
+  const providerStatus: Reading = configuredConnection === "online"
       ? { status: "ready", label: "Server connected", detail: "The configured provider answered the model-list request." }
     : configuredConnection === "offline"
       ? { status: "action", label: "Server offline", detail: "Start your local provider or review its connection in setup." }
-    : { status: "unknown", label: inspectingProviders ? "Checking providers…" : "Provider not checked",
+    : { status: "unknown", label: inspectingProviders || configuredConnection === "checking" ? "Checking providers…" : "Provider not checked",
         detail: inventoryFailed ? "Continuum could not run provider discovery. Try again."
           : "Check whether your local model provider is running." };
 
   const model = provider?.models.find(({ id, runtime_id }) => id === config.model || runtime_id === config.model);
-  const modelStatus = modelReading(config.model, provider, configuredModelAvailable);
+  const modelStatus = modelReading(config.model, configuredModelAvailable === false ? undefined : provider, configuredModelAvailable);
   const memoryStatus: Reading = local?.automatic === undefined || local.status === undefined
     ? unknown
     : {
@@ -202,19 +205,20 @@ export default function SetupHealth({
     <header className="setup-health-header">
       <div>
         <h1 id="setup-health-title" ref={heading} tabIndex={-1}>System Health</h1>
-        <p>{local?.version ? `Continuum ${local.version}` : "Continuum"} · Local status and setup</p>
+        <p>See what’s ready on this Mac and what needs attention{local?.version ? ` · Continuum ${local.version}` : ""}.</p>
       </div>
       <button type="button" className="button" aria-disabled={loading || undefined} onClick={() => { if (!loading) refresh(); }}>
         <RefreshCw size={14} aria-hidden="true" /> {loading ? "Refreshing…" : "Refresh local status"}
       </button>
     </header>
     <p className="setup-health-updated" role="status">
-      {loading ? "Reading local status." : updated ? `Local status refreshed at ${updated.toLocaleTimeString()}.` : ""}
+      {loading ? "Reading local status." : updated ? `Last checked ${updated.toLocaleTimeString()}` : ""}
     </p>
     <ul className="setup-health-list" aria-label="System checks" aria-busy={loading || undefined}>
       <HealthRow title={providers[config.provider]} icon={Server} reading={providerStatus} announce
         action={{ label: inspectingProviders ? "Checking providers…" : "Check providers", busy: inspectingProviders,
           run: () => { if (!inspectingProviders) void Promise.resolve(inspectProviders()).catch(() => {}); } }}>
+        {providerCheckedAt !== null && <p className="setup-health-detail">Provider last checked {new Date(providerCheckedAt).toLocaleTimeString()}</p>}
         {advanced && inventory && <ul className="setup-health-evidence">
           {inventory.providers.map((item) => <li key={item.id}><strong>{providers[item.id]}</strong> {providerNote(item).detail}</li>)}
         </ul>}
@@ -225,17 +229,17 @@ export default function SetupHealth({
           Loaded context {model.loaded_context?.toLocaleString() ?? "unknown"} · advertised context {model.advertised_context?.toLocaleString() ?? "unknown"}
         </p>}
       </HealthRow>
-      <HealthRow title="Memory" icon={Brain} reading={memoryStatus} action={{ label: "Open Memory", run: openMemory }}>
+      <HealthRow title="Memory Core" icon={Brain} reading={memoryStatus} action={{ label: "Open Memory Core", run: openMemory }}>
         {advanced && local?.embedding !== undefined && <p className="setup-health-detail">
           {local.embedding ? `Optional embedding model configured: ${local.embedding}. Availability is checked during use.`
             : "No optional embedding model configured."}
         </p>}
       </HealthRow>
-      <HealthRow title="Voice" icon={AudioLines} reading={voiceStatus} action={{ label: "Voice Settings", run: openVoice }}>
+      {openVoice && <HealthRow title="Voice" icon={AudioLines} reading={voiceStatus} action={{ label: "Voice Settings", run: openVoice }}>
         {advanced && audio && <p className="setup-health-detail">
           {audio.voices.length} playback voices · {audio.devices.length} input devices
         </p>}
-      </HealthRow>
+      </HealthRow>}
       <HealthRow title="Storage and database" icon={Database}
         reading={storageReading(local?.storage, local?.integrity, storageLabel(local?.integrity ?? null))}
         action={{ label: "Open Settings", run: openSettings }}>
@@ -250,17 +254,19 @@ export default function SetupHealth({
           {inventory.hardware.architecture} · {inventory.hardware.logical_cpus ?? "unknown"} logical CPUs · {inboxBytes(resource?.swap_used_bytes)} swap used
         </p>}
       </HealthRow>
-      <HealthRow title="Sandbox" icon={Box} reading={runtimeStatus} announce action={{
-        label: checkingRuntime ? "Checking Sandbox…" : "Check Sandbox",
-        busy: checkingRuntime, run: () => { void checkRuntime(); },
-      }}>
-        {advanced && runtime && <p className="setup-health-detail">
-          {runtime.backend} · {runtime.guest} · network {runtime.network} · {runtime.profiles.filter(({ available }) => available).length} available profiles
-        </p>}
-      </HealthRow>
-      <HealthRow title="MCP integrations" icon={Plug} reading={mcpStatus}
-        action={advanced ? { label: "Plugin Manager", run: openTools } : undefined}
-      />
+      {advanced && <>
+        <HealthRow title="Sandbox" icon={Box} reading={runtimeStatus} announce action={{
+          label: checkingRuntime ? "Checking Sandbox…" : "Check Sandbox",
+          busy: checkingRuntime, run: () => { void checkRuntime(); },
+        }}>
+          {runtime && <p className="setup-health-detail">
+            {runtime.backend} · {runtime.guest} · network {runtime.network} · {runtime.profiles.filter(({ available }) => available).length} available profiles
+          </p>}
+        </HealthRow>
+        <HealthRow title="MCP integrations" icon={Plug} reading={mcpStatus}
+          action={{ label: "Plugin Manager", run: openTools }}
+        />
+      </>}
     </ul>
     {children}
     {advanced && advancedDetails && <div className="setup-health-advanced">

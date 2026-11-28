@@ -72,6 +72,15 @@ func permission() -> String {
     }
 }
 
+func defaultInputDevice() -> AudioDeviceID? {
+    var address = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDefaultInputDevice,
+        mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+    var device = AudioDeviceID(0)
+    var size = UInt32(MemoryLayout<AudioDeviceID>.size)
+    let status = AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size, &device)
+    return status == noErr && device != 0 ? device : nil
+}
+
 // Only the built-in compact voices qualified for local synthesis are offered.
 let supportedVoices = ["com.apple.voice.compact.en-US.Samantha", "com.apple.voice.compact.es-ES.Monica"]
 
@@ -189,8 +198,11 @@ final class Speech: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
 
         let mode = CommandLine.arguments.dropFirst().first
         if mode == "inventory" {
+            let defaultDevice = defaultInputDevice()
             emit("inventory", ["permission": permission(),
-                "devices": devices().map { ["id": $0.uid, "name": $0.name] },
+                "devices": devices().map { device -> [String: Any] in
+                    ["id": device.uid, "name": device.name, "is_default": device.id == defaultDevice]
+                },
                 "voices": voices().map { ["id": $0.identifier, "name": $0.name, "language": $0.language] }])
             return
         }

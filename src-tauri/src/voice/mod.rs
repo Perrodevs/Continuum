@@ -25,6 +25,8 @@ use whisper::Recognizer;
 use zeroize::Zeroizing;
 
 const MAX_PCM: usize = 32_000 * 30;
+const SPEECH_RMS: f32 = 0.012;
+const METER_GAIN: f32 = 3.0;
 const SHARED_SLOT: i64 = -2;
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize)]
@@ -41,6 +43,8 @@ pub enum Permission {
 pub struct Device {
     id: String,
     name: String,
+    #[serde(default)]
+    is_default: bool,
 }
 #[derive(Deserialize, Serialize)]
 pub struct Voice {
@@ -56,6 +60,7 @@ pub struct Inventory {
     voices: Vec<Voice>,
     recognition: whisper::SetupStatus,
     detail: Option<String>,
+    speech_level: f32,
 }
 
 pub async fn inventory(data: &Path) -> Inventory {
@@ -67,6 +72,7 @@ pub async fn inventory(data: &Path) -> Inventory {
             voices,
             recognition,
             detail: None,
+            speech_level: SPEECH_RMS * METER_GAIN,
         },
         Err(error) => Inventory {
             permission: Permission::Unavailable,
@@ -74,6 +80,7 @@ pub async fn inventory(data: &Path) -> Inventory {
             voices: vec![],
             recognition,
             detail: Some(error),
+            speech_level: SPEECH_RMS * METER_GAIN,
         },
     }
 }
@@ -418,7 +425,7 @@ impl Audio {
             })
             .sum();
         let rms = (squared / count as f32).sqrt();
-        if rms >= 0.012 {
+        if rms >= SPEECH_RMS {
             self.heard = true;
             self.silent_bytes = 0;
         } else if self.heard {
@@ -431,7 +438,7 @@ impl Audio {
             || (settings.vad
                 && self.heard
                 && self.silent_bytes >= settings.vad_silence_ms as usize * 32);
-        Ok(((rms * 3.0).min(1.0), complete))
+        Ok(((rms * METER_GAIN).min(1.0), complete))
     }
 }
 
@@ -543,8 +550,14 @@ fn finish_capture(
     if cancelled || (stopped && !started) {
         return Ok(None);
     }
-    if !audio.heard || audio.duration_ms() < 100 {
-        return Err("No speech was detected. Check the selected microphone and try again.".into());
+    if audio.bytes.is_empty() {
+        return Err("The microphone delivered no audio samples.".into());
+    }
+    if audio.duration_ms() < 100 {
+        return Err("The recording was too short to transcribe.".into());
+    }
+    if !audio.heard {
+        return Err("The microphone signal was too low to detect speech.".into());
     }
     Ok(Some(audio))
 }
@@ -590,7 +603,26 @@ mod tests {
         assert!(finish_capture(Audio::new(), true, false, true)
             .unwrap()
             .is_none());
-        assert!(finish_capture(Audio::new(), true, true, false).is_err());
+        let settings = Settings::default();
+        let error = |pcm: &[u8]| {
+            let mut audio = Audio::new();
+            if !pcm.is_empty() {
+                audio.push(pcm, &settings).unwrap();
+            }
+            finish_capture(audio, true, true, false).err().unwrap()
+        };
+        assert_eq!(error(&[]), "The microphone delivered no audio samples.");
+        assert_eq!(
+            error(&[0; 3198]),
+            "The recording was too short to transcribe."
+        );
+        assert_eq!(
+            error(&[137, 1].repeat(1600)),
+            "The microphone signal was too low to detect speech."
+        );
+        let mut audio = Audio::new();
+        audio.push(&[138, 1].repeat(1600), &settings).unwrap();
+        assert!(finish_capture(audio, true, true, false).unwrap().is_some());
     }
 
     #[test]
