@@ -1,9 +1,24 @@
 # Testing Continuum
 
+## Validation strategy
+
+| Layer | Execution and evidence |
+| --- | --- |
+| Rust and frontend | Automated fixture tests cover state, approval boundaries, typed presentation, context budgeting, database migration and data integrity. Run scope-specific regressions first and a complete release suite for the candidate. |
+| Development VM | Automated opt-in suites use pinned artifacts and disposable projects. Record actual exits, test counts, timeouts, cleanup, and interrupted recovery. Run guests serially and keep results separate from native UI observations. |
+| Local model and provider | Use installed models, one heavy workload at a time, and synthetic objectives. Record model, adapter, effective context, completion state and reported usage separately from estimates. Verify expected behavior independently. |
+| Native macOS | Drive the exact candidate through the real UI in a disposable profile. Record steps and terminal or persistence receipts for first chat, two drafts, memory, exact file approval, offline command, and restart. |
+| Security and privacy | Use synthetic secrets and content to check scope, export, disclosure, revocation, cancellation and replay prevention. Real credentials and normal user profiles remain outside validation. |
+| Hardware and accessibility | Keyboard and access-tree checks can be automated or observed. Spoken VoiceOver and physical audio require operator observations. Audio qualification is deferred while Voice is hidden. |
+| Distribution | Verify the exact build digest, signature, entitlements, notarization and clean installation on supported hardware. The authorized owner supplies Developer ID and controls publication. |
+
+[Latest functional results](NATIVE_FUNCTIONAL_VALIDATION_093.md) · [Acceptance matrix](RELEASE_READINESS.md)
+
 ## Automated checks
 
 ```sh
 npm ci
+npm test
 npm run build
 cargo fmt --manifest-path src-tauri/Cargo.toml -- --check
 cargo test --locked --manifest-path src-tauri/Cargo.toml

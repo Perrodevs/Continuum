@@ -33,3 +33,12 @@ Separate the model plan, workspace grant, exact-operation approval and Apply act
 Keep command admission closed while discovery reports only unavailable or unverified candidates. A future disposable guest should receive only a bounded workspace snapshot and explicit arguments. Prefer exporting verifiable artifacts over mounting the host home directory.
 
 Stage all selected files before publication. Treat each file as a separate durable phase and check the full set after publication. Review partial sets in place and require fresh approvals for reversals.
+
+## 0.9.3 release preparation and product direction
+
+- Prioritize memory reliability, trustworthy tool execution and first-run usability. Each increment carries reproducible evidence, documented limitations and a changelog entry.
+- Keep a 0.9.3 working baseline. Record 0.9.4–0.9.6 and 1.x–2.0 as proposed milestones. The owner decides version advancement and publication after the applicable acceptance criteria pass.
+- Keep Voice hidden pending separate qualification. Keep recall, export and external disclosure as independent decisions.
+- Extend the Rust tool registry and journal for integrations. Define capabilities and scopes per connector and establish read-only acceptance before exposing mutations.
+
+[Master roadmap](../MASTER_ROADMAP.md) · [Integration architecture](../INTEGRATION_ARCHITECTURE.md) · [Release strategy](../RELEASE_STRATEGY.md)

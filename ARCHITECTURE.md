@@ -13,6 +13,42 @@ Continuum is a Tauri 2 desktop application with React, TypeScript, Rust and SQLi
 
 A generation reserves the single active slot, detects model metadata when available and optionally obtains semantic rankings. A transaction records the user turn, builds the bounded prompt, writes the assistant row and records the context breakdown. Streaming text is periodically persisted. Final status, usage and checkpoint are written together. WAL and synchronous FULL protect committed SQLite state. Backup restoration holds the same generation lock and uses a validated staging database and safety copy.
 
+## Current module boundaries · 0.9.3
+
+| Area | Runtime boundary |
+| --- | --- |
+| Automatic memory and context | Rust separates scoped recall, source-linked receipts, supersession and retirement. Context composition keeps the original history and derives bounded prompts. SQLite schema 015 includes source retirement. Export and external disclosure need separate policy checks. |
+| Agent and verification | Plan produces structured proposals. Exact reviewed hashes, approval scope, workspace access and VM admission gate Act. Verification derives status from mandatory execution and file receipts. An interrupted operation is inspected before recovery. |
+| Goal Mode and routing | Four sequential advisory roles share scoped evidence, generation admission, local provider capability checks and checkpoint storage. The operator can attach evidence from a separately reviewed Agent run. |
+| Integrations and providers | Local inference adapters own model metadata and streaming. The tool registry owns discovery and operation scope. Authenticated GitHub presets bind Keychain references by audience. General remote inference and broader integrations are planned separately. |
+| Voice, Personality, Lexicon and Presence | Native audio has capture, transcription and playback services. Its desktop surface is hidden in the current working build. Personality is presentation and scoped prompt context. Lexicon and Presence render local visuals and actual lifecycle state with reduced-motion and background controls. |
+| Resources | Rust bounds inference and guest admission. The VM receives reviewed snapshots, uses pinned offline profiles and records cleanup. Frontend indicators render actual state and remain outside approval authority. |
+
+[Current evidence](docs/NATIVE_FUNCTIONAL_VALIDATION_093.md) · [Memory](docs/MEMORY_PRIVACY.md) · [Goal Mode](docs/GOAL_MODE.md) · [Verification](docs/VERIFICATION_ENGINE.md) · [Resource management](docs/RESOURCE_MANAGEMENT.md)
+
+### Runtime relationships
+
+```mermaid
+flowchart LR
+  User --> Desktop["Continuum Desktop"]
+  Desktop --> IPC["Typed Tauri IPC"]
+  IPC --> Chat["Chat and Personality"]
+  IPC --> Memory["Memory and Context"]
+  IPC --> Agent["Agent and Goal Mode"]
+  Chat --> Inference["Provider adapters"]
+  Agent --> Inference
+  Inference --> Providers["LM Studio, Ollama, local compatible"]
+  Chat --> Memory
+  Agent --> Review["Permissions and Verification"]
+  Review --> Guest["Offline VM"]
+  Review --> Tools["Integration registry"]
+  Tools --> Connectors["MCP and scoped GitHub presets"]
+  Chat --> Store[("SQLite")]
+  Memory --> Store
+  Review --> Evidence["Journal and Checkpoints"]
+  Evidence --> Store
+```
+
 Migration 003 adds typed memory metadata, related IDs, tasks and tracked files, source-linked compactions, context telemetry, checkpoint checksums, and dismissed recovery markers. Legacy checkpoints remain browseable but cannot be verified for restore.
 
 [Memory](docs/MEMORY_ARCHITECTURE.md) · [Continuity](docs/CONTINUITY_ENGINE.md) · [Recovery](docs/RECOVERY.md)
@@ -53,7 +89,7 @@ Execution profiles define validated command shapes and pinned boot inputs. Schem
 
 ## Final validation
 
-Schema 8 remains current. The native UI presents profile availability separately from loading and status errors. Terminal refreshes recent durable records without overlapping scheduled polls and disregards stale replies. Native approval boundaries and the offline runtime are covered by the final verification matrix. [Validation](docs/FINAL_VALIDATION.md)
+This 0.3.2 validation used schema 008. The native UI presents profile availability separately from loading and status errors. Terminal refreshes recent durable records without overlapping scheduled polls and disregards stale replies. Native approval boundaries and the offline runtime are covered by the historical verification matrix. [Validation](docs/FINAL_VALIDATION.md)
 
 ## Continuity Engine · 0.4.0 Alpha
 

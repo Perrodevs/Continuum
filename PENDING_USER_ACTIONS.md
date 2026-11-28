@@ -1,5 +1,11 @@
 # Acciones pendientes · Continuum
 
+## Estado vigente
+
+Voice Mode permanece desactivado por decisión del usuario. Los protocolos históricos de micrófono quedan como referencia para una futura reactivación autorizada. La próxima revisión de accesibilidad oral y la instalación limpia notarizada requieren una Mac disponible y una identidad Developer ID autorizada, respectivamente. La validación autenticada de GitHub es opcional y se mantiene diferida. [Estrategia](RELEASE_STRATEGY.md) · [Criterios](docs/RELEASE_READINESS.md)
+
+## Registro histórico
+
 La revisión nativa de Continuity se completó en el perfil desechable. Se verificaron el diagnóstico de fallo, la recuperación, el inspector de contexto, los fragmentos, el diff y la restauración de un respaldo. La revisión humana sigue siendo necesaria para confirmar la cobertura de objetivos expresados en texto libre. El validador comprueba el comando Node TAP cuando se pide con la sintaxis reconocida.
 
 La rama `feature/continuity-engine` queda local. Su publicación y el inicio de Genesis 002 requieren autorizaciones separadas. No hay una acción física de macOS pendiente para estas comprobaciones.

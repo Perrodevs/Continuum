@@ -1,6 +1,24 @@
 # Project state · Continuum
 
-Current version: 0.9.3 Alpha · Final Validation & Release Preparation. Tagline: Persistent Intelligence. Developer: PoshoDEV. See the current milestone at the end of this log.
+**Current version · 0.9.3 Alpha, schema 015, status PARTIAL.** Persistent Intelligence. Developer PoshoDEV.
+
+## Current baseline and priorities
+
+Planning branch `feature/master-roadmap` starts at `0a7bac49f29c33d600b89bb45e38bc113196c7be` from `feature/final-validation-release-prep`. At audit, the worktree also contained uncommitted first-run UX and Voice changes. The native First Look evidence covers that working build. GitHub reported the repository private and the remote `main` and `v0.2.1-alpha` references matched local values. The package, Rust and Tauri metadata agree on 0.9.3. The source's current schema is 015.
+
+| State | Capabilities and evidence |
+| --- | --- |
+| Implemented | Native Setup Wizard, Simple and Advanced, local model selection, Chat and checkpoints. The native run completed clean setup, saved a fictional memory with source, retrieved it across chats, checked workspace permissions, and reopened stored history. |
+| Partial | Drafts can be lost across chats. Provider status needs refresh after an observed disconnect. Agent executed an approved offline unit test and retained the receipt after restart. Its native exact-file task remained incomplete. Memory has provenance, scopes, opt-in capture and retirement controls. A broader current independent deletion, conflict and disclosure pass is pending. |
+| Partial integrations | Loopback MCP, bundled tools, and credential-scoped GitHub read presets exist. Native reference discovery, refresh and revocation passed. No authorized live GitHub run was performed. Generic remote MCP OAuth, arbitrary stdio and generalized REST connectors remain planned. |
+| Disabled | Voice Mode is hidden in the current worktree by `voiceModeAvailable`. Audio code and settings remain available for future separate qualification. One physical mic capture was reported by the owner. Full bilingual, denial, playback and recovery scopes are open. |
+| Experimental | Goal Mode has four supervised advisory stages and bounded local routing. Genesis observations are specific to their fixtures and models. Lexicon and Presence are optional local UI features. Direct MLX and llama.cpp adapters and authenticated remote inference remain planned. |
+
+The earlier native First Look run passed 25 frontend tests, 183 filtered Rust tests and 11 real guest scenarios. It also confirmed SQLite integrity, foreign keys and no replay in its disposable profile. The planning pass reviewed that evidence and verified documentation links and Git state. Current 1.0 preparation prioritizes reliable memory, completed tool flows, and onboarding. Release readiness remains open on draft loss, exact native Agent acceptance, spoken accessibility and signed, notarized clean installation. The active version remains 0.9.3.
+
+[Native validation](docs/NATIVE_FUNCTIONAL_VALIDATION_093.md) · [Known issues](KNOWN_ISSUES.md) · [Release readiness](docs/RELEASE_READINESS.md) · [Master roadmap](MASTER_ROADMAP.md)
+
+## Historical project state
 
 ## Previous milestone · 0.2.0
 

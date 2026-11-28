@@ -1,5 +1,24 @@
 # Roadmap
 
+## Active priorities · 0.9.3 Alpha
+
+The current work is stabilization and release preparation. The [master roadmap](MASTER_ROADMAP.md) holds the proposed 1.0–2.0 sequence. Track evidence and unresolved work through the [issue registry](KNOWN_ISSUES.md) and [release matrix](docs/RELEASE_READINESS.md).
+
+| Order | Scope | Next acceptance |
+| --- | --- | --- |
+| 1 | Stability and existing functionality | Preserve separate unsent drafts. Complete exact native Agent file approval, offline test and recovery with one reviewed task. |
+| 2 | Memory and privacy | Repeat conflict, supersession, deletion, no resurrection, scope and disclosure checks with fictional data. Include restart, backup and compaction. |
+| 3 | Tools and integrations | Verify local discovery, execution, permission denial, revocation and receipts end to end. Keep live GitHub optional pending its separately authorized scope. |
+| 4 | Setup and accessibility | Validate first launch on a clean host, provider-offline and no-model recovery, model guidance, keyboard navigation and spoken VoiceOver. |
+| 5 | Resource and regression evidence | Measure idle cost, startup, first reply, cancellation, memory pressure and VM cleanup. Verify schema upgrades and restore from backups in disposable profiles. |
+| 6 | Distribution | Verify Developer ID, notarization, Gatekeeper and clean install on supported Apple Silicon targets. Collect acceptance before advancing the version. |
+
+Voice stays disabled. The next proposed pre-release labels are 0.9.4 Product Reliability, 0.9.5 Integration Foundation and an optional 0.9.6 model/runtime experiment. They remain at planning stage. Connector expansion, advanced orchestration, automation and ecosystem products remain future design work. [Pre-release sequence](MASTER_ROADMAP.md#proposed-pre-10-sequence) · [Release strategy](RELEASE_STRATEGY.md) · [Future capabilities](FUTURE_FEATURES.md)
+
+## Historical milestones and plans
+
+The sections below preserve milestones and their original gates. The active priorities above reflect the latest audit.
+
 ## 0.2.0 Alpha · Persistent Intelligence
 
 Structured memory, local keyword and optional semantic retrieval, context budgeting and evidence-linked compaction, task snapshots, verified recovery, model metadata and validated SQLite restore.
@@ -8,7 +27,7 @@ Structured memory, local keyword and optional semantic retrieval, context budget
 
 Tokenizer import and conservative prompt budgets, journal, checked backup manifests, recovery window independent of SQLite and tested 10,000-message sessions.
 
-## Next milestone · Agent Core foundation
+### Early plan · Agent Core foundation
 
 - Complete interactive macOS verification and exercise restore and recovery with disposable workspace data.
 - Expand provider-specific tokenizer and chat-template parity. Exercise failpoints at each physical recovery publication step.

@@ -1,5 +1,22 @@
 # Changelog
 
+This history records engineering milestones. Versions without a verified publication date have no date here. Entries are organized using the categories from [Keep a Changelog](https://keepachangelog.com/en/2.0.0/).
+
+## [Unreleased]
+
+### Added
+
+- Document the proposed 1.0–2.0 product sequence, connector authorization, memory and agent boundaries, release strategy and evidence-based issue registry.
+
+### Changed
+
+- Reconcile the 0.9.3 working baseline and current release checklist with the native functional validation. Distinguish installed functionality, partial evidence, and proposed capabilities.
+- Improve first-run model selection, clarify local server status, and simplify navigation in the 0.9.3 working build.
+
+### Removed
+
+- Temporarily hide Voice Mode and Voice Settings in the desktop experience. Audio components, preferences, and tests remain available for future qualification.
+
 ## 0.9.3 Alpha · Final Validation & Release Preparation
 
 - Validate exact Agent output with an isolated passing fixture and a missing-final-newline failure control.
@@ -143,7 +160,8 @@ Persist per-stage retry charges across related planning runs, reserve capacity f
 - Added local, read-only command input manifests with exact proposal and file hashes, explicit selection and size limits.
 - Recheck transitive task evidence before applying dependent changes or verifying a parent.
 - Added Sandbox Manager, persisted resource settings and one permission-bound, disposable in-memory workspace copy.
-- Added a standalone Apple Virtualization host and boot diagnostic. A signed developer helper now boots an offline Alpine guest and verifies fixed workloads. Production terminal execution remains blocked.
+- Execution Preflight added a standalone host and boot diagnostic. The subsequent Runtime Integration milestone connected signed Apple Virtualization, offline Python, individual approvals, live output, and recovery evidence through schema 007.
+- Runtime Expansion added offline Node and TypeScript profiles, Python syntax checks, verified minimum test counts and approved report publication. Migration 008 preserves existing history. Direct guest-file export and the offline Rust toolchain remained outside verified coverage.
 
 ## 0.3.1 Alpha · Execution Engine
 
@@ -184,11 +202,3 @@ Persist per-stage retry charges across related planning runs, reserve capacity f
 - Added local provider discovery, streaming chat, cancellation, regeneration, persistent conversation management and planning sessions.
 - Added SQLite migrations, full-text memory search, optional pins, integrity verification and backup.
 - Added scoped workspace browsing, revocable read access, audit history and generation checkpoints.
-
-## 0.3.2 Alpha · Runtime Integration
-
-Added offline Python unittest execution on Apple Silicon using the embedded locally signed Swift helper, reviewed snapshots, single-use approvals, live terminal output, SQLite migration 007, verification checkpoints and crash receipts. The calculator passed nine actual guest tests. Artifact export and native interaction verification remain open.
-
-## Runtime Expansion
-
-Added offline Node.js and TypeScript profiles, Python syntax validation, minimum test-count verification, scoped project detection, report review and publication, and one bounded correction for recognized planning failures. SQLite migration 008 preserves existing history.

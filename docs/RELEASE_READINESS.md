@@ -1,8 +1,21 @@
 # Continuum 1.0 release candidate checklist
 
-**0.9.3 verdict · NOT READY.** Operator-supervised voice, spoken accessibility and notarized distribution still gate the RC. Authenticated GitHub REST/MCP is optional and tracked separately.
+**0.9.3 verdict · NOT READY.** Draft loss, complete exact native Agent acceptance, spoken accessibility and notarized distribution are open. Voice is disabled in the current working build. Full physical validation gates its future inclusion. Authenticated GitHub REST/MCP is optional.
 
-| Mandatory gate | Evidence required |
+| Priority | Current evidence and remaining acceptance |
+| --- | --- |
+| Critical · Setup and Chat | A clean local profile completed setup and got a real response. Fix independent drafts and test clean released installation with no provider already configured. |
+| Critical · Memory and privacy | Explicit memory, provenance, cross-chat retrieval, SQLite integrity and backup verification passed on a disposable profile. Repeat supersession, deletion without resurrection, scope and disclosure controls with independent expectations. |
+| Critical · Agent and tools | One native offline test and restart receipt passed. The exact file failed byte comparison. Complete the full combined workflow and confirm permission denial, revocation and recovery. |
+| Critical · Upgrade and distribution | Prior disposable migrations and schema 015 checks have evidence. Require verified restoration for the exact candidate, Developer ID, notarization, Gatekeeper and clean install at the declared macOS floor. |
+| Important · Accessibility and resource reliability | Keyboard and accessibility-tree evidence exists. Spoken VoiceOver in critical flows remains open. Record baseline startup, idle and cancellation budgets on representative hardware. |
+| Optional · Voice, authenticated GitHub and experiments | Voice stays hidden pending separate full native qualification. GitHub needs independent authorized REST and MCP reads. Benchmark and advisory Goal Mode evidence stays scoped to its fixtures. |
+
+[Latest functional validation](NATIVE_FUNCTIONAL_VALIDATION_093.md) · [Issue registry](../KNOWN_ISSUES.md) · [Release strategy](../RELEASE_STRATEGY.md)
+
+## Historical release gates
+
+| Earlier gate | Evidence required at that stage |
 | --- | --- |
 | Core UX | Clean signed native profile, resumable setup, both modes, retained chat and memory, and recovery without replay. |
 | Security and privacy | Synthetic boundary regressions, trusted provider metadata, explicit separate approvals, no external attack testing and documented residual risks. |
