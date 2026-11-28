@@ -241,13 +241,18 @@ pub fn open_copy(folder: &Path, name: &str) -> Result<Connection> {
     if kind(name).is_none() {
         return Err("Select a backup from Continuum’s history.".into());
     }
-    let origin = folder.join(name);
-    if !fs::symlink_metadata(&origin).is_ok_and(|metadata| metadata.is_file()) {
+    let origin = folder
+        .canonicalize()
+        .map_err(|_| "Backup folder is unavailable.")?
+        .join(name);
+    if !db::checked_file(&origin)? {
         return Err("Backup file is unavailable.".into());
     }
     for suffix in ["-wal", "-shm", "-journal"] {
-        if origin.with_file_name(format!("{name}{suffix}")).exists() {
-            return Err("Backup is not a standalone database.".into());
+        match fs::symlink_metadata(origin.with_file_name(format!("{name}{suffix}"))) {
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Ok(_) => return Err("Backup is not a standalone database.".into()),
+            Err(_) => return Err("Cannot verify the backup’s standalone files.".into()),
         }
     }
     let manifest = read_manifest(&origin)?;
@@ -260,8 +265,11 @@ pub fn open_copy(folder: &Path, name: &str) -> Result<Connection> {
             return Err("Backup checksum verification failed.".into());
         }
     }
-    let read =
-        Connection::open_with_flags(&origin, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(sql)?;
+    let read = Connection::open_with_flags(
+        &origin,
+        OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NOFOLLOW,
+    )
+    .map_err(sql)?;
     let version = db::schema_version(&read)?;
     if !(1..=db::SCHEMA).contains(&version) || manifest.is_some_and(|meta| meta.schema != version) {
         return Err("Unsupported or inconsistent backup schema.".into());
@@ -391,6 +399,40 @@ mod tests {
             .unwrap_err()
             .contains("checksum"));
         assert_eq!(latest_verified(folder.path()).unwrap(), None);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn rejects_linked_backups_and_dangling_sidecars_before_restoration() {
+        let folder = tempfile::tempdir().unwrap();
+        let db = Database::open(Path::new(":memory:")).unwrap();
+        crate::memory::save(&db, None, None, "Archived fixture", false).unwrap();
+        let backup = manual(&db, folder.path()).unwrap();
+        let name = backup.file_name().unwrap().to_str().unwrap();
+        validate(folder.path(), name).unwrap();
+        crate::memory::save(&db, None, None, "Keep current fixture", false).unwrap();
+
+        let target = folder.path().join("absent.sqlite3");
+        let sidecar = backup.with_file_name(format!("{name}-wal"));
+        std::os::unix::fs::symlink(&target, &sidecar).unwrap();
+        assert!(restore(&db, folder.path(), name, true, None)
+            .unwrap_err()
+            .contains("standalone"));
+        assert!(!target.exists());
+        fs::remove_file(&sidecar).unwrap();
+
+        let linked_copy = folder.path().join("shared.sqlite3");
+        fs::hard_link(&backup, &linked_copy).unwrap();
+        assert!(validate(folder.path(), name)
+            .unwrap_err()
+            .contains("hard links"));
+        assert_eq!(
+            crate::memory::list(&db, None, "Keep current")
+                .unwrap()
+                .len(),
+            1
+        );
+        assert_eq!(list(folder.path()).unwrap().len(), 1);
     }
 
     #[test]

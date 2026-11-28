@@ -41,6 +41,14 @@ The companion passed a loopback lost-reply and reconnect regression, and the sim
 
 The installed Vite default already included Safari 16. The build now pins that target so dependency updates cannot raise it implicitly. The backend's macOS product-version check agreed with `sw_vers` on the macOS 27.0 validation host. A browser fixture supplied Ventura inventory to the actual Setup Wizard and showed the requirements for both unavailable providers. The wizard advanced without a model and enabled model selection after the fixture provided a reachable server. This checks the UX branch. Native Ventura and a full provider installation on it remain unverified. Rust (208), frontend (40) and packaging (5) passed, as did formatting, strict Clippy and the arm64 production build with local ad hoc signing.
 
+## Native upgrade and old-backup restoration
+
+An ad hoc signed arm64 validation bundle opened a fresh profile seeded with schema 014 from the checked-in migration files. The profile contained a fictional conversation, a partial streaming reply, one memory with its source receipt and a running generation journal entry. Startup created a schema 014 safety copy and upgraded the primary to 015. The native recovery screen marked the reply interrupted. Opening the conversation showed both original messages. Memory Core showed the stored memory.
+
+The native backup panel validated the 014 copy, then restored it after separate confirmation. Restart preserved the partial text, memory and receipt. Independent SQLite checks on the primary and both safety copies found consistent FTS indexes, successful physical integrity checks and zero foreign-key violations. The primary contained one interrupted generation and its recovery checkpoint. Both backup manifests matched the snapshots' sizes, schemas and SHA-256 digests. The synthetic primary and its backups stayed outside Git.
+
+A separate regression reproduced that a dangling WAL link was previously accepted. With the fix, that backup and a shared hard-link backup were rejected before changing the live test database. Repeat the native upgrade and restore with the final notarized artifact on the target OS.
+
 ## Remaining production evidence
 
 1. **Signing and notarization.** This Mac has zero valid Developer ID Application signing identities. The team owner must provide a usable identity in the signing Mac's Keychain and provision a local notary profile. Review the exact signed DMG digest before authorizing submission. Verify the accepted ticket, stapling and Gatekeeper with the final artifact. [Apple Developer ID](https://developer.apple.com/help/account/certificates/create-developer-id-certificates) · [Apple notarization](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)

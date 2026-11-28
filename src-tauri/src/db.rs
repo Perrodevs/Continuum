@@ -123,7 +123,7 @@ fn resolve_database_parent(path: &Path) -> Result<std::path::PathBuf> {
         .join(name))
 }
 
-fn checked_file(path: &Path) -> Result<bool> {
+pub(crate) fn checked_file(path: &Path) -> Result<bool> {
     match std::fs::symlink_metadata(path) {
         Ok(metadata) if metadata.is_file() => {
             #[cfg(unix)]
