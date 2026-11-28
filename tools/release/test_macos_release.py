@@ -2,6 +2,7 @@ import importlib.util
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import call, patch
 
 
 spec = importlib.util.spec_from_file_location(
@@ -48,6 +49,43 @@ class ReleaseChecks(unittest.TestCase):
             app.symlink_to("/Applications/Continuum.app")
             with self.assertRaisesRegex(ValueError, "real Continuum.app"):
                 release.verify_image_layout(root)
+
+    def test_delivery_requires_exact_bytes_and_checks_ticket_without_an_upload(self):
+        with tempfile.TemporaryDirectory() as directory:
+            dmg = Path(directory) / "fixture.dmg"
+            dmg.write_bytes(b"synthetic delivery")
+            expected = release.sha256(dmg)
+            build = Path(directory) / "build"
+            with patch.object(release, "verify_signature") as signature, \
+                    patch.object(release, "command") as command, \
+                    patch.object(release, "verify_image") as image, \
+                    patch("builtins.print") as output:
+                with self.assertRaisesRegex(ValueError, "final DMG SHA-256"):
+                    release.verify_delivery(dmg, build, "TEAMID1234", "0" * 64)
+                signature.assert_not_called()
+                command.assert_not_called()
+                image.assert_not_called()
+                release.verify_delivery(dmg, build, "TEAMID1234", expected)
+                signature.assert_called_once_with(dmg, "TEAMID1234")
+                self.assertEqual(command.call_args_list, [
+                    call("/usr/bin/xcrun", "stapler", "validate", dmg),
+                    call("/usr/sbin/spctl", "--assess", "--type", "open", "--context",
+                         "context:primary-signature", "-vv", dmg),
+                ])
+                image.assert_called_once_with(dmg, build, "TEAMID1234")
+                self.assertIn(expected, output.call_args.args[0])
+            with patch.object(release, "verify_stapled"), patch.object(release, "verify_image",
+                    side_effect=lambda *_: dmg.write_bytes(b"changed on disk")):
+                with self.assertRaisesRegex(ValueError, "final DMG SHA-256"):
+                    release.verify_delivery(dmg, build, "TEAMID1234", expected)
+
+    def test_codesign_team_requirement_is_passed_as_inline_source(self):
+        with patch.object(release, "command") as command:
+            release.verify_signature(Path("app"), "TEAMID1234", deep=True)
+            command.assert_called_once_with(
+                "/usr/bin/codesign", "--verify", "--strict", "--deep", "-R",
+                "=" + release.team_requirement("TEAMID1234"), Path("app"),
+            )
 
 
 if __name__ == "__main__":

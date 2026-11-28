@@ -8,11 +8,14 @@ This history records engineering milestones. Versions without a verified publica
 
 - Render bounded visual explanations in Chat with Motion, Konva and Proton. Include a sample that runs without a model and source exports for Motion Canvas and Manim.
 - Add an optional Telegram companion with native Keychain pairing, private status replies and local opt-in for cancellation of a Chat response.
+- Export the current visual step as a standalone PNG through the native save dialog. Existing files are preserved.
+- Verify a reviewed macOS delivery image by final digest, Developer ID team, stapled ticket, Gatekeeper assessment and read-only payload inspection.
 
 ### Fixed
 
 - Include valid loaded LM Studio chat aliases in model discovery. Refresh the provider’s reported context in Models when switching back to the app and display a lower effective limit when reported.
 - Check application versions across package and lockfile metadata before staging. Require the disk image to contain exactly the verified app directory and its Applications link.
+- Pass the Developer ID team requirement to `codesign` as inline source so it is evaluated against the signature.
 
 ## [0.9.5 Alpha] · Integration Foundation
 

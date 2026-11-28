@@ -8,7 +8,9 @@ Integration Foundation extends the verified 0.9.4 source at `dbc9742`. The packa
 
 The current target is **production 1.0.0**. The 0.9.5 preflight fixed LM Studio alias discovery and checked model context in the native app. The strict local package checks passed and Gatekeeper rejected the ad hoc DMG. Developer ID, notarization, clean installation and spoken VoiceOver remain open. [Production preflight](docs/PRODUCTION_PREFLIGHT.md)
 
-Visual explanations are available in the 0.9.5 working build. The native app displayed a built-in example, streamed a schema-valid scene from a synthetic local provider, and restored the response after restart. Motion Canvas and Manim are source export targets. The production version and delivery gates are unchanged. [Visual explanations](docs/VISUAL_EXPLANATIONS.md)
+Visual explanations are available in the 0.9.5 working build. The native app displayed a built-in example, streamed a schema-valid scene from a synthetic local provider, and restored the response after restart. Native PNG save and cancellation passed for the sample. Motion Canvas and Manim are source export targets. [Visual explanations](docs/VISUAL_EXPLANATIONS.md)
+
+The local delivery verifier now checks the approved final digest, Developer ID team, stapled ticket, Gatekeeper and the mounted payload. The team requirement was compiled with the macOS tools and the unsigned local image was rejected at signature verification. Positive acceptance remains dependent on the signed, notarized artifact. [macOS distribution](docs/MACOS_DISTRIBUTION.md)
 
 The optional Telegram companion has a locally activated single-account interface for `/status` and opt-in `/stopchat`. Synthetic protocol and authorization tests passed. Live pairing and delivery remain pending. [Telegram companion](docs/TELEGRAM_COMPANION.md) · [Upstream research](docs/UPSTREAM_RESEARCH.md)
 

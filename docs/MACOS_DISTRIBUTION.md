@@ -25,6 +25,15 @@ python3 tools/release/macos-release.py notarize "$REVIEWED_DMG" \
 
 The upload command verifies team scope and payload, requires the reviewed digest, accepts only Apple's `Accepted` response, staples and validates the ticket, runs Gatekeeper and writes a fresh `.notarized.sha256` sidecar. The operator supplies the preconfigured Keychain profile and tests installation separately. [Account enrollment](https://developer.apple.com/help/account/membership/program-enrollment/) · [Signing requirements](https://developer.apple.com/documentation/technotes/tn3127-inside-code-signing-requirements/)
 
+Use the independently reviewed **final** digest after stapling to verify the artifact in a separate read-only pass:
+
+```sh
+python3 tools/release/macos-release.py verify-delivery "$REVIEWED_DMG" \
+  --build-dir "$release/build" --team "$TEAM_ID" --expected-sha256 "$FINAL_SHA256"
+```
+
+The verifier checks the exact bytes before and after inspection, evaluates the Developer ID team requirement, validates the existing ticket, runs Gatekeeper and checks the mounted app and embedded helpers. It runs without notarization credentials or changes to the image.
+
 ## Build and inspect
 
 1. On the authorized signing Mac, have the team owner provide a valid **Developer ID Application** identity and its private key in Keychain. Pass the full certificate name as `APPLE_SIGNING_IDENTITY`. The same setting signs the helpers at build time and the app during Tauri bundling. Use the full name starting with `Developer ID Application: `, so the embedded helper takes the release signing path. Run from a clean checkout in a shell without Tauri's automatic notarization variables.

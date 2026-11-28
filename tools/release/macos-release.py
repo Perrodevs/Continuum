@@ -86,7 +86,7 @@ def verify_signature(path, team=None, deep=False):
     if deep:
         args.append("--deep")
     if team:
-        args.extend(["-R", team_requirement(team)])
+        args.extend(["-R", "=" + team_requirement(team)])
     command(*args, path)
 
 
@@ -192,12 +192,31 @@ def stage(args):
     print(dmg)
 
 
+def require_digest(dmg, expected, message):
+    if not re.fullmatch(r"[a-f0-9]{64}", expected) or sha256(dmg) != expected:
+        raise ValueError(message)
+
+
+def verify_stapled(dmg, team):
+    verify_signature(dmg, team)
+    command("/usr/bin/xcrun", "stapler", "validate", dmg)
+    command("/usr/sbin/spctl", "--assess", "--type", "open", "--context",
+            "context:primary-signature", "-vv", dmg)
+
+
+def verify_delivery(dmg, build_dir, team, expected):
+    message = "The image does not match the reviewed final DMG SHA-256."
+    require_digest(dmg, expected, message)
+    verify_stapled(dmg, team)
+    verify_image(dmg, build_dir, team)
+    require_digest(dmg, expected, message)
+    print(f"Delivery checks passed for {dmg.name}\nSHA-256: {expected}")
+
+
 def notarize(args):
     verify_signature(args.dmg, args.team)
     verify_image(args.dmg, args.build_dir, args.team)
-    if not re.fullmatch(r"[a-f0-9]{64}", args.confirm_upload_sha256) or (
-            sha256(args.dmg) != args.confirm_upload_sha256):
-        raise ValueError("Upload requires the exact reviewed DMG SHA-256.")
+    require_digest(args.dmg, args.confirm_upload_sha256, "Upload requires the exact reviewed DMG SHA-256.")
     result = json.loads(command(
         "/usr/bin/xcrun", "notarytool", "submit", args.dmg, "--keychain-profile",
         args.keychain_profile, "--wait", "--output-format", "json", capture=True,
@@ -206,10 +225,7 @@ def notarize(args):
     if result.get("status") != "Accepted":
         raise ValueError("Apple did not accept the submission. Review the submission log.")
     command("/usr/bin/xcrun", "stapler", "staple", args.dmg)
-    command("/usr/bin/xcrun", "stapler", "validate", args.dmg)
-    verify_signature(args.dmg, args.team)
-    command("/usr/sbin/spctl", "--assess", "--type", "open", "--context",
-            "context:primary-signature", "-vv", args.dmg)
+    verify_stapled(args.dmg, args.team)
     write_checksum(args.dmg, args.dmg.with_suffix(".notarized.sha256"))
 
 
@@ -228,7 +244,11 @@ def main():
     notary.add_argument("--team", required=True)
     notary.add_argument("--keychain-profile", required=True)
     notary.add_argument("--confirm-upload-sha256", required=True)
-    for action in (stager, notary):
+    verifier = commands.add_parser("verify-delivery", help="Verify a signed and stapled DMG without submitting it.")
+    verifier.add_argument("dmg", type=Path)
+    verifier.add_argument("--team", required=True)
+    verifier.add_argument("--expected-sha256", required=True)
+    for action in (stager, notary, verifier):
         action.add_argument("--build-dir", type=Path, required=True)
     args = parser.parse_args()
     if args.mode in ("build", "stage") and bool(args.identity) != bool(args.team):
@@ -240,9 +260,11 @@ def main():
         elif args.mode == "stage":
             args.app = args.app.resolve(strict=True)
             stage(args)
-        else:
+        elif args.mode == "notarize":
             args.dmg = args.dmg.resolve(strict=True)
             notarize(args)
+        else:
+            verify_delivery(args.dmg.resolve(strict=True), args.build_dir, args.team, args.expected_sha256)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         if isinstance(error, subprocess.CalledProcessError):
             parser.exit(1, f"{Path(error.cmd[0]).name} failed with code {error.returncode}.\n")
