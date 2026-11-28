@@ -1,6 +1,29 @@
 # macOS distribution
 
-Continuum 0.9.2 Alpha builds for Apple Silicon with a declared macOS 13.0 minimum. The local ad hoc build is for engineering validation. The current Mac has an Apple Development identity and zero valid Developer ID Application or Developer ID Installer identities. Developer Program membership and a usable notarization profile have yet to be established.
+Continuum 0.9.3 Alpha builds for Apple Silicon with a declared macOS 13.0 minimum. The local ad hoc build is for engineering validation. The current Mac has an Apple Development identity and zero valid Developer ID Application or Developer ID Installer identities. Developer Program membership and a usable notarization profile have yet to be established.
+
+## Local automation
+
+Run from the project root with Xcode, Node.js, Rust and Python 3.11 or later. Review the dependency lockfiles and use the repository's standard setup and test commands. The script strips Tauri's automatic certificate-import and notarization variables from its build subprocess. An App upload is a separate action. Package checks cover the exact arm64 app, audio helper, and VM helper bytes embedded in the main executable.
+
+```sh
+python3 tools/release/macos-release.py build
+release=src-tauri/target/aarch64-apple-darwin/release
+python3 tools/release/macos-release.py stage "$release/bundle/macos/Continuum.app" \
+  /absolute/existing/parent/new-local-validation-dir --build-dir "$release/build"
+```
+
+The destination must be new and outside this repository. The script checks the image, mounts it read-only, verifies the bundled app and writes `SHA256SUMS.txt`. Keep the image within engineering validation. This ad hoc package will fail distribution Gatekeeper checks.
+
+When the Apple team authorizes distribution, pass `--identity "$APPLE_SIGNING_IDENTITY" --team "$TEAM_ID"` to both commands. Provide the human-readable certificate name including the Team ID suffix. Use a different new output path. Confirm the resulting pre-notarization SHA-256 and get explicit approval before running:
+
+```sh
+python3 tools/release/macos-release.py notarize "$REVIEWED_DMG" \
+  --build-dir "$release/build" --team "$TEAM_ID" --keychain-profile "$NOTARY_PROFILE" \
+  --confirm-upload-sha256 "$REVIEWED_SHA256"
+```
+
+The upload command verifies team scope and payload, requires the reviewed digest, accepts only Apple's `Accepted` response, staples and validates the ticket, runs Gatekeeper and writes a fresh `.notarized.sha256` sidecar. The operator supplies the preconfigured Keychain profile and tests installation separately. [Account enrollment](https://developer.apple.com/help/account/membership/program-enrollment/) · [Signing requirements](https://developer.apple.com/documentation/technotes/tn3127-inside-code-signing-requirements/)
 
 ## Build and inspect
 

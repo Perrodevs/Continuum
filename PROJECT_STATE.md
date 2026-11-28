@@ -1,6 +1,6 @@
 # Project state · Continuum
 
-Current version: 0.9.2 Alpha · Release Blocker Closure. Tagline: Persistent Intelligence. Developer: PoshoDEV. See the current milestone at the end of this log.
+Current version: 0.9.3 Alpha · Final Validation & Release Preparation. Tagline: Persistent Intelligence. Developer: PoshoDEV. See the current milestone at the end of this log.
 
 ## Previous milestone · 0.2.0
 
@@ -384,3 +384,7 @@ Implementation commit `c1c8001`. GitHub visibility was confirmed private. Branch
 ## 0.9.2 Alpha · Release Blocker Closure
 
 **Status PARTIAL. NOT READY for 1.0 RC.** Branch `feature/release-blocker-closure` extends `7b177aa`. Implementation `003729e` improves early Voice cancellation, permission refresh and focus handling. Expired execution approvals now retire with a reason and require a newly reviewed copy. The native disposable Agent run completed an exact file approval and apply, cancelled a separate command grant, then recorded one passing offline test on new approval and recovered both receipts after restart. Independent review identified the omitted final newline. Regression verification passed 190 Rust tests, 27 frontend tests, ten real VM scenarios, formatting, strict Clippy, Gitleaks and strict local arm64 signatures. SQLite 015 passed disposable upgrades from every supported legacy schema and the native integrity check. The gate is still open for physical input and playback, spoken VoiceOver, authenticated REST and MCP, Developer ID and notarized clean installation. No release, tag or push. [Release evidence](docs/RELEASE_BLOCKER_VALIDATION.md) · [Distribution protocol](docs/MACOS_DISTRIBUTION.md)
+
+## 0.9.3 Alpha · Final Validation & Release Preparation
+
+Status **PARTIAL. NOT READY for 1.0 RC.** Local `feature/final-validation-release-prep` starts at `7194519`. The new signed disposable profile is `dev.posho.continuum.releasevalidation`. The previous Agent receipt and exact bytes were independently rechecked in their original profile and workspace. The improved isolated evaluator rejected the missing LF and passed the exact fixture. Current regression verification passed 192 Rust, 27 frontend, 11 real guest scenarios across two runs and five local-provider and audio checks. SQLite remains schema 015. A repeatable local arm64 staging image is ready for internal engineering checks. Physical voice, spoken VoiceOver and notarized distribution remain acceptance gates. Live GitHub is optional and blocked pending separate authorization. [Final validation](docs/FINAL_VALIDATION_093.md) · [Operator checklist](FINAL_USER_VALIDATION_CHECKLIST.md)

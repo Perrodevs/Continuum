@@ -2,7 +2,7 @@
 
 # Continuum
 
-**Persistent Intelligence** · PoshoDEV · **0.9.2 Alpha · Release Blocker Closure**
+**Persistent Intelligence** · PoshoDEV · **0.9.3 Alpha · Final Validation & Release Preparation**
 
 Lexicon adds four local animated ASCII shapes. Presence reflects actual Chat, Voice and approved Agent activity. The title-bar display and animation can be configured in Settings, and the visual respects system reduced motion. [Lexicon](docs/LEXICON_ENGINE.md) · [Presence](docs/PRESENCE_ENGINE.md)
 
@@ -23,7 +23,7 @@ When a strict TypeScript task proposes imports, the planner checks their paths a
 
 Focused validation adds local Node declaration discovery and measured output reservation for TypeScript corrections. Genesis 008 reproduced a compiler error and detected missing declaration links. Both supervised tasks fell short of acceptance. [Context intelligence](docs/CONTEXT_INTELLIGENCE.md) · [Genesis 008](docs/genesis/EXPERIMENT_008.md)
 
-0.9.2 addresses voice cancellation, native review accessibility and command approval expiry. It also prepares the macOS Developer ID workflow and verifies native Agent execution against a disposable project. The release checklist records the remaining distribution, accessibility, voice and authenticated integration gates. [Security assessment](docs/SECURITY_VALIDATION_091.md) · [Installation](docs/INSTALLATION.md) · [Release readiness](docs/RELEASE_READINESS.md)
+0.9.3 verifies exact Agent output, improves recovery receipts and prepares a repeatable macOS package. Use an installed local provider and model on Apple Silicon. The release checklist tracks physical voice, spoken accessibility and notarized clean installation. Authenticated GitHub is optional. [Release notes](docs/RELEASE_NOTES_093.md) · [Installation](docs/INSTALLATION.md) · [Release readiness](docs/RELEASE_READINESS.md)
 
 New users start in **Simple** with Chat, history and light settings. The Setup Wizard helps select a local model, choose memory preferences and skip optional components. Find it again under Settings. **Advanced** reveals Agent, workspaces, MCP, verification and developer controls, using the same history and storage. [Setup guide](docs/SETUP_EXPERIENCE_PLAN.md) · [Dependencies and installation](docs/SETUP_DEPENDENCIES.md) · [System Health](docs/SYSTEM_HEALTH.md)
 

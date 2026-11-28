@@ -231,3 +231,9 @@ The signed final validation process appeared 101 ms after the launcher began. Th
 ## Release Blocker Closure · 0.9.2 Alpha
 
 On the same Mac, LM Studio loaded Qwen3.5 9B at 8,192 tokens in 5.69 s and reported a 5.57 GiB load. The model was unloaded before guest admission. The native one-test Python smoke run took 2,347 ms including VM cleanup. Ten separate guest regression scenarios ran serially in 125.17 s. The validation operator workflow was prepared with macOS pressure level 1. These are measurements of separate workloads. No new physical audio latency or per-process recording resource measurements were made. [Validation](RELEASE_BLOCKER_VALIDATION.md)
+
+## Final Validation & Release Preparation · 0.9.3 Alpha
+
+- Qwen3.5 9B at 8,192 loaded in 5.50 s. LM Studio reported 5.57 GiB. The measured Chat fixture streamed its first visible text at 721 ms and finished in 745 ms. Ollama and its compatible route showed initial text in 287 and 299 ms and reached the output limit after 5.65 and 5.59 s. Their incomplete status remained visible.
+- The exact-output guest controls took 2.462 and 2.477 s including verified cleanup. The existing ten scenarios and the initial assertion-failure control ran in 126.92 s. The targeted two-run fixture then passed in 5.68 s.
+- Synthetic English and Spanish recognition took 711 and 657 ms for 2.566 and 3.317 s input. The separate synthetic voice-to-Chat test reached first text in 374 ms and generated 24,842 local PCM frames at 22.05 kHz. Physical microphone latency and audible playback were not measured.

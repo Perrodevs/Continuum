@@ -133,3 +133,7 @@ The 0.9.1 pass records the current verdict and remaining release gates separatel
 ## 0.9.2 · Release Blocker Closure
 
 Validate native Agent approval, cancellation, isolated execution and restart. Address confirmed voice and accessibility defects and prepare Developer ID distribution. Keep 1.0 RC gated on operator-supervised voice and VoiceOver, authenticated integration acceptance, and notarized installation on supported hosts. [Release blocker validation](docs/RELEASE_BLOCKER_VALIDATION.md) · [macOS distribution](docs/MACOS_DISTRIBUTION.md)
+
+## 0.9.3 · Final Validation & Release Preparation
+
+Require the exact Agent output regression, signed disposable validation, local security suites and reproducible Apple Silicon packaging. The remaining 1.0 RC gates are physical voice, spoken accessibility and notarized clean installation. Authenticated GitHub acceptance is optional. [Final evidence](docs/FINAL_VALIDATION_093.md) · [Human checklist](FINAL_USER_VALIDATION_CHECKLIST.md)

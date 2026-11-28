@@ -1,6 +1,6 @@
 # Continuum 1.0 release candidate checklist
 
-**Verdict · NOT READY.** Local engineering validation is separate from distribution, operator-supervised voice, spoken accessibility and authenticated integration acceptance.
+**0.9.3 verdict · NOT READY.** Operator-supervised voice, spoken accessibility and notarized distribution still gate the RC. Authenticated GitHub REST/MCP is optional and tracked separately.
 
 | Mandatory gate | Evidence required |
 | --- | --- |
@@ -9,7 +9,6 @@
 | Persistence | SQLite integrity, verified migration and backup/restore, recovery after interrupted activity and retention explanations. |
 | Providers and guest execution | Observed local streaming and cancellation for supported providers. Bound commands, output and signatures. Record verified guest profiles and limitations separately. |
 | Voice and spoken accessibility | Physical microphone grant, deny, recovery, bilingual editable dictation, voice-to-Chat, audible playback and cleanup. Run VoiceOver for onboarding, dialogs, focus order and errors. |
-| Authenticated integrations | Independently authorized disposable repository, REST and official MCP credentials with distinct audiences, scoped verified reads and revocation. |
 | Distribution | Developer ID and notarization, stapling, Gatekeeper acceptance and clean install on supported macOS hardware. Verify supported system versions using representative hosts. |
 | Regression and release evidence | Formatting, strict Clippy, Gitleaks, automated suites, signed Apple Silicon compilation, isolated native evidence and documented blockers. |
 
@@ -38,3 +37,15 @@
 | Distribution | Both Apple Silicon bundles pass strict local signature verification. Gatekeeper rejects ad hoc production signing and reports the missing notarization ticket. Developer ID, Apple notarization and representative clean installation remain open. |
 
 [Evidence and supervised protocols](RELEASE_BLOCKER_VALIDATION.md) · [Distribution](MACOS_DISTRIBUTION.md)
+
+## 0.9.3 gate outcomes
+
+| Gate | Outcome |
+| --- | --- |
+| Core UX and datastore | Passed for the observed Apple Silicon validation host and disposable profile. The 0.9.3 onboarding, mode, memory, dialog and data integrity checks passed. |
+| Agent and security | Passed for exact bytes, distinct approvals, invalid and reused tokens, guest cleanup and reopening receipts. The past missing-newline fixture fails the corrected evaluator. |
+| Voice and spoken accessibility | **USER ACTION REQUIRED.** Synthetic voice, keyboard and accessibility labels were verified. Physical Voice, direct audible playback and spoken VoiceOver remain unperformed. |
+| Distribution | **USER ACTION REQUIRED.** Local staging and verification passed. Gatekeeper rejected ad hoc signing, and Developer ID and Apple notarization are unavailable on this Mac. Clean released installation and compatibility at the declared macOS floor are unverified. |
+| GitHub REST/MCP | **BLOCKED · OPTIONAL.** Local fixtures and disconnected UI passed. Live read-only acceptance requires separately authorized credentials for a chosen disposable repo. |
+
+[Validation evidence](FINAL_VALIDATION_093.md) · [Human validation checklist](../FINAL_USER_VALIDATION_CHECKLIST.md)

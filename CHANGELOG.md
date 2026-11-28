@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.3 Alpha · Final Validation & Release Preparation
+
+- Validate exact Agent output with an isolated passing fixture and a missing-final-newline failure control.
+- Settle expired tool approvals, preserve accurate shutdown checkpoints and refresh AutoCompact snapshots after task or evidence changes.
+- Keep the Voice capture owner scoped to the initiating pointer. Improve preparation, transcription review and approval focus.
+- Add a separate native release validation profile, operator checklist and local packaging and explicit notarization commands.
+
 ## 0.9.2 Alpha · Release Blocker Closure
 
 - Preserve a Stop or Cancel delivered before the voice request is registered. Refresh microphone permission after the operation and offer Start recording alongside Hold to talk.
