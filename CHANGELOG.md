@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0 Alpha · Setup Wizard & User Experience
+
+- Add resumable onboarding for local providers, installed models and optional memory and voice.
+- Add persistent Simple and Advanced presentation modes with shared conversations, approvals and recovery.
+- Separate provider installation, reachability, model inventory and model residency with bounded local probes and hardware guidance.
+- Add System Health summaries and a user-reviewed optional offline voice artifact flow. Preserve SQLite schema 015.
+
 ## 0.8.3 Alpha · Native Validation & Stability
 
 - Stop audio work during application shutdown and bind the native helper to its parent process. Limit ordinary Stop Recording to the listening phase.

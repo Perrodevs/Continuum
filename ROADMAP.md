@@ -50,7 +50,7 @@ Coordinated edits, task dependencies, bounded manual replanning, backend diagnos
 | 0.8.1 | Automatic Memory Engine |
 | 0.8.2 | Lexicon, Presence & Reliability |
 | 0.8.3 | Native Validation & Stability |
-| 0.9.0 | Cross Platform & Beta |
+| 0.9.0 | Setup Wizard & User Experience |
 | 0.9.1 | Security & Stability · Project Genesis — Final Validation |
 | 1.0.0 | Stable Release |
 
@@ -100,7 +100,7 @@ Implemented a local-first slice with capability-restricted model routing, four s
 
 Five presets, custom profile editing, local previews, and global, project and conversation scopes are implemented. Agent and Goal preserve structured contracts and use preferences for selected presentation wording. [Personality Engine](docs/PERSONALITY_ENGINE.md)
 
-Genesis 009 is complete and preserved. [Genesis 010 controlled model evaluation](docs/genesis/EXPERIMENT_010_PLAN.md) and the [Test Generation Engine](docs/TEST_GENERATION_ENGINE_PLAN.md) are planned. Voice Engine is 0.8.0 and Automatic Memory Engine is 0.8.1. Lexicon, Presence & Reliability is 0.8.2. Cross Platform Beta stays 0.9.0, Security & Final Validation including deferred authenticated GitHub and native integration stays 0.9.1, and Stable Release stays 1.0.0.
+Genesis 009 is complete and preserved. [Genesis 010 controlled model evaluation](docs/genesis/EXPERIMENT_010_PLAN.md) and the [Test Generation Engine](docs/TEST_GENERATION_ENGINE_PLAN.md) are planned. Voice Engine is 0.8.0 and Automatic Memory Engine is 0.8.1. Lexicon, Presence & Reliability is 0.8.2. 0.9.0 focuses on Setup Wizard and User Experience. Cross-platform release validation remains future work, Security & Final Validation including deferred authenticated GitHub and native integration stays 0.9.1, and Stable Release stays 1.0.0.
 
 ## 0.8.0 · Voice Engine
 
@@ -121,3 +121,8 @@ Validate voice, memory and Presence in a signed disposable profile. The native e
 
 
 Carry physical microphone consent, bilingual capture and editing, voice-to-Chat, playback and active-session teardown into 0.9.1 Project Genesis — Final Validation. Record pressure admission, actual audio, operator consent and storage isolation independently.
+
+
+## 0.9.0 · Setup Wizard & User Experience
+
+Resumable first-run setup, persistent Simple and Advanced modes, local provider and model inventory, hardware guidance, optional voice model management and System Health. 0.9.1 remains the security and final validation milestone. [Setup](docs/SETUP_EXPERIENCE_PLAN.md) · [Technical debt](docs/TECHNICAL_DEBT.md)

@@ -1,6 +1,6 @@
 # Simple settings, Advanced settings and Setup Wizard
 
-This is a design for a future milestone. Build the experience with the existing settings store, model discovery, Voice Engine, memory controls and workspace approval flow.
+The 0.9.0 experience uses the existing settings store, model discovery, Voice Engine, memory controls and workspace approval flow. The original design is retained below as planning evidence. The implementation uses four setup steps.
 
 ## Settings modes
 
@@ -48,4 +48,8 @@ Offer **Open Setup Wizard** in Settings and one dismissible invitation from an e
 | Optional dependencies | Use the existing verified artifact flow and consent UI. Show source, expected size, temporary storage, integrity and permission prompts before commitment. A cancelled or failed prepare can be retried, with the existing setup choice preserved. | A clean profile can skip dependencies, replay a failed verified fetch using a fixture, and launch with a valid artifact. A corrupt artifact is rejected. |
 | Final native pass | Exercise normalized error messages for provider, permission, disk, missing model, recognition and restore failures. Confirm the sidebar stays legible and status remains readable in both modes. | Approved and denied mic paths, interrupted setup, signed isolated restart and screen-reader traversal have explicit evidence. |
 
-This milestone adds planning only. The existing settings and sidebar remain the application entry points.
+## Shipped flow
+
+A new profile sees a dismissible **Set up Continuum** invitation in empty Chat. The wizard opens Welcome, Local model, Optional features and Finish. The user checks for local providers on demand, chooses a detected model explicitly, and can leave optional memory and voice untouched. Progress, completion and invitation state are saved locally and resume through **Settings → Open Setup Wizard**.
+
+**Simple** keeps Chat, history, basic Settings, model selection, a personal memory view and enabled voice controls. **Advanced** retains the complete existing navigation, tools, preferences and diagnostics. Both modes use the same data and enforce the existing approval and recovery boundaries. Setup selections and diagnostics do not install model runtimes or access the microphone. [Dependencies and installation](SETUP_DEPENDENCIES.md) · [Model recommendations](SETUP_MODEL_RECOMMENDATIONS.md) · [System Health](SYSTEM_HEALTH.md)

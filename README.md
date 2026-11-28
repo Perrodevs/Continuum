@@ -2,7 +2,7 @@
 
 # Continuum
 
-**Persistent Intelligence** · PoshoDEV · **0.8.3 Alpha · Native Validation & Stability**
+**Persistent Intelligence** · PoshoDEV · **0.9.0 Alpha · Setup Wizard & User Experience**
 
 Lexicon adds four local animated ASCII shapes. Presence reflects actual Chat, Voice and approved Agent activity. The title-bar display and animation can be configured in Settings, and the visual respects system reduced motion. [Lexicon](docs/LEXICON_ENGINE.md) · [Presence](docs/PRESENCE_ENGINE.md)
 
@@ -22,6 +22,8 @@ Verification Engine requires machine evidence for every mandatory check on the c
 When a strict TypeScript task proposes imports, the planner checks their paths against the workspace before review. It also reserves correction capacity for evidence from the compiler or tests. [Adaptive correction](docs/ADAPTIVE_CORRECTION.md) · [Diagnostic intelligence](docs/DIAGNOSTIC_INTELLIGENCE.md)
 
 Focused validation adds local Node declaration discovery and measured output reservation for TypeScript corrections. Genesis 008 reproduced a compiler error and detected missing declaration links. Both supervised tasks fell short of acceptance. [Context intelligence](docs/CONTEXT_INTELLIGENCE.md) · [Genesis 008](docs/genesis/EXPERIMENT_008.md)
+
+New users start in **Simple** with Chat, history and light settings. The Setup Wizard helps select a local model, choose memory preferences and skip optional components. Find it again under Settings. **Advanced** reveals Agent, workspaces, MCP, verification and developer controls, using the same history and storage. [Setup guide](docs/SETUP_EXPERIENCE_PLAN.md) · [Dependencies and installation](docs/SETUP_DEPENDENCIES.md) · [System Health](docs/SYSTEM_HEALTH.md)
 
 0.8.3 tightens audio shutdown, workspace memory isolation and background Terminal activity. Native microphone validation uses a separately signed app and a disposable profile. [Validation evidence](docs/NATIVE_VALIDATION_083.md) · [Setup implementation plan](docs/SETUP_EXPERIENCE_PLAN.md)
 

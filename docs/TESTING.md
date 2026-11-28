@@ -132,3 +132,7 @@ Qualification in the pinned offline guest validated all five v1.1 withheld evalu
 ## 0.7.0 Personality Engine
 
 The suite passed 146 offline Rust tests, 12 frontend tests and 10 separately run offline guest tests. Personality coverage includes precedence and global following, invalid and over-limit imports, no authority from custom instructions, exact-definition revisions, canceled queued work, bounded context with optional style omission and schema 012 to 013 backup and restore. Native validation and LM Studio receipts are in [Personality Validation 001](PERSONALITY_VALIDATION_001.md).
+
+## Setup and System Health
+
+Run the Rust setup preferences and inventory tests against scratch databases, fake provider responses and controlled artifact fixtures. Run `npm test` for setup state and renderer classification tests. For native checks use only the signed `dev.posho.continuum.setupvalidation` bundle, prepared with `tools/voice/launch-validation.sh`. Cover a new profile, a partially completed wizard after restart, the Simple/Advanced switch, missing models, diagnostics and explicit download review. Physical voice remains deferred to Final Validation.

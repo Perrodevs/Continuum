@@ -60,3 +60,7 @@ Use the signed **Continuum Native Validation** application, identifier `dev.posh
 
 
 The Qwen3.5 9B memory repeat also needs normal memory pressure and enough headroom for the estimated model footprint. Preserve the existing 50-turn independent evaluation and run one model at a time. The current 15-case deterministic memory matrix stays separate from that provider evaluation.
+
+## 0.9.0 Setup Wizard & User Experience
+
+No user action is due for the verified setup flow, restored preferences or mode switching. Optional real Whisper transfer needs someone to review the publisher, license, size and digest and explicitly confirm the download from System Health. Live microphone consent and playback and authenticated GitHub remain deferred under their previous instructions. [Validation](docs/SETUP_VALIDATION_090.md)

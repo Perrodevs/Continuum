@@ -60,3 +60,8 @@ The pinned recognition artifact is verified. Interactive microphone confirmation
 ## Automatic Memory Engine
 
 Expand the reserved bilingual intent set and evaluation for ambiguous or contradictory requirements. Capture uses bounded patterns and exact-source suggestions. Verbatim protection is not a general semantic data loss prevention system. The live alternate-model comparison remains pending. Preserve the existing 0.9.1 integration deferral. [Validation](MEMORY_VALIDATION_002.md) · [Privacy boundaries](MEMORY_PRIVACY.md)
+
+
+## Setup Wizard and System Health
+
+General-purpose model installation is delegated to the verified provider's own manager. In-app download of arbitrary model packages requires an independently pinned manifest, license, digest, size, cancellation and recovery contract per provider. A local model estimate is guidance, not a measured benchmark or a hardware guarantee. Preserve the prior deferral of physical voice and authenticated GitHub validation. [Dependencies](SETUP_DEPENDENCIES.md) · [Recommendations](SETUP_MODEL_RECOMMENDATIONS.md)

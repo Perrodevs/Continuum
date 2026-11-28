@@ -1,6 +1,6 @@
 # Project state · Continuum
 
-Current version: 0.8.3 Alpha · Native Validation & Stability. Tagline: Persistent Intelligence. Developer: PoshoDEV. See the current milestone at the end of this log.
+Current version: 0.9.0 Alpha · Setup Wizard & User Experience. Tagline: Persistent Intelligence. Developer: PoshoDEV. See the current milestone at the end of this log.
 
 ## Previous milestone · 0.2.0
 
@@ -363,3 +363,13 @@ Development started from `72a64fd` on `feature/native-stability`. Independent re
 
 
 Status **PARTIAL**. The native app launched and restored a fictional source-linked memory and Clean shutdown checkpoint after restarting. The operator reached the capture resource guard. Hands-on microphone and playback checks move to final validation at the operator’s request. Two independent synthetic audio tests passed. The Qwen3.5 9B memory repeat requires normal memory pressure. The full pass returned 171 Rust and 22 frontend tests, formatting, strict Clippy, Gitleaks, two locally signed arm64 bundles and schema 015 integrity with verified migration and restoration fixtures. Core commit `2d32ede`; 0.8.3 remains local. [Evidence](docs/NATIVE_VALIDATION_083.md)
+
+
+## 0.9.0 Alpha · Setup Wizard & User Experience
+
+`feature/setup-wizard` is based on validated 0.8.3 commit `a83f5ad`. Setup and presentation preferences use a versioned record in the existing SQLite settings table. New profiles start in Simple. Existing profiles with saved model, conversation, workspace or memory activity keep Advanced. System Health and the setup wizard use read-only local discovery, and the optional voice download requires artifact review. [Setup](docs/SETUP_EXPERIENCE_PLAN.md) · [System Health](docs/SYSTEM_HEALTH.md)
+
+Status **PARTIAL**. Native Setup resumed Optional features after restart, completed without optional installs, saved an LM Studio choice, and preserved a fictional chat and memory in both experience modes. The default automated pass was 180 Rust and 27 frontend tests. A separate VM regression returned eight successful guest tests and verified cleanup. SQLite 015 passed native integrity and foreign-key checks. The two Apple Silicon bundles build and sign locally. Whisper consent review, real local artifact verification and removal passed in the native disposable profile. Isolated cancellation and failure paths passed with fixtures. Its real payload transfer and generalized in-app LLM installation remain outside verified coverage. [Validation](docs/SETUP_VALIDATION_090.md)
+
+
+Implementation commit `c1c8001`. GitHub visibility was confirmed private. Branch `feature/setup-wizard` is local. The GitHub refs for `main` and `v0.2.1-alpha` matched the baseline. Voice and Automatic Memory remain synchronized, while Lexicon, Native Stability and Setup were observed as local-only in this pass.

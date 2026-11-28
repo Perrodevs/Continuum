@@ -58,3 +58,7 @@ Schema 8 remains current. The native UI presents profile availability separately
 ## Continuity Engine · 0.4.0 Alpha
 
 Agent planning uses a deterministic allocation ledger, bounded source references, and schema 009 attempt records. The UI reads durable diagnostics through existing Agent IPC, while providers and sandbox execution retain their existing boundaries. See [0.4.0 architecture notes](docs/ARCHITECTURE.md) and [Agent planning](docs/AGENT_PLANNING.md).
+
+## Setup Wizard and User Experience · 0.9.0 Alpha
+
+`setup_preferences.rs` serializes a versioned presentation preference and resumable setup state into the existing settings table. It does not create a separate store or grant permissions. `setup_inventory.rs` owns normalized local discovery and the optional artifact boundary. The App shell changes which views are visible without changing the underlying conversation, memory, provider configuration or approval models. System Health combines small summaries from existing services and sends heavier checks through explicit requests.
