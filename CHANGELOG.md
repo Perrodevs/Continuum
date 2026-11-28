@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.2 Alpha · Lexicon, Presence & Reliability
+
+- Added Singularity, Infinity, Wave and Void with a bounded local ASCII renderer, configurable speed, reduced motion and automatic suspension while hidden.
+- Added a title-bar Presence display tied to observed Chat, Voice and Agent lifecycle events and exact runtime approvals. Personality influences motion only.
+- Retired deleted memory sources in schema 015 and tightened recognizable paraphrase and indirect disclosure checks. Retained Chat keeps its own lifecycle.
+- Refresh voice inventory on window focus and cancel a held keyboard capture when focus is lost. Prepared a future settings and first-run design.
+
 ## 0.8.1 Alpha · Automatic Memory Engine
 
 - Route supported bilingual personal memory requests to a local database transaction before generation. Explicit remember and forget work without an approved project or selected model.

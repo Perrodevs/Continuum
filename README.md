@@ -2,7 +2,9 @@
 
 # Continuum
 
-**Persistent Intelligence** · PoshoDEV · **0.8.1 Alpha · Automatic Memory Engine**
+**Persistent Intelligence** · PoshoDEV · **0.8.2 Alpha · Lexicon, Presence & Reliability**
+
+Lexicon adds four local animated ASCII shapes. Presence reflects actual Chat, Voice and approved Agent activity. The title-bar display and animation can be configured in Settings, and the visual respects system reduced motion. [Lexicon](docs/LEXICON_ENGINE.md) · [Presence](docs/PRESENCE_ENGINE.md)
 
 Voice Mode adds opt-in local dictation and voice conversation to Chat. Built-in macOS synthesis produced Spanish and English PCM with a direct network-deny policy. The approved multilingual Whisper Base passed independent offline English and Spanish transcription fixtures. Physical microphone validation remains open. [Voice Engine](docs/VOICE_ENGINE.md) · [Audio privacy](docs/AUDIO_PRIVACY.md)
 
