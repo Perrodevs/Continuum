@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type K
 import { Blocks, FlaskConical, FolderSearch, X } from "lucide-react";
 import { tools, type Integration, type Proposal, type Tool, type ToolHistory, type ToolOutput } from "./toolApi";
 import { activeMention, insertMention, mentionedIds } from "./toolMentions";
+import TelegramSettings from "./TelegramSettings";
 
 export function ToolComposer({ session, value, onChange, label, placeholder, rows = 2, maxLength, inputRef, onSubmit, enabled = true }:{
   session:number|null;value:string;onChange:(value:string)=>void;label:string;placeholder:string;rows?:number;
@@ -108,7 +109,8 @@ export function PluginManager() {
     void perform("add",async () => { await tools.add(name,endpoint); setName(""); setEndpoint(""); });
   }
   return <section className="panel stack">
-    <div><h1>Plugin Manager</h1><p className="subtle">Model Context Protocol tools for Continuum</p></div>
+    <div><h1>Plugin Manager</h1><p className="subtle">Local MCP tools and connected services</p></div>
+    <TelegramSettings />
     {error && <p className="error-text" role="alert">{error}</p>}
     <form className="card stack" onSubmit={add}>
       <h2>Add a local MCP endpoint</h2>

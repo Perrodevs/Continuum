@@ -10,6 +10,7 @@
 | Critical · Upgrade and distribution | Prior disposable migrations and schema 015 checks have evidence. Require verified restoration for the exact candidate, Developer ID, notarization, Gatekeeper and clean install at the declared macOS floor. |
 | Important · Accessibility and resource reliability | Keyboard and accessibility-tree evidence exists. Spoken VoiceOver in critical flows remains open. Record baseline startup, idle and cancellation budgets on representative hardware. |
 | Optional · Voice, authenticated GitHub and experiments | Voice stays hidden pending separate full native qualification. GitHub needs independent authorized REST and MCP reads. Benchmark and advisory Goal Mode evidence stays scoped to its fixtures. |
+| Optional · Telegram companion | Native pairing UI and offline authorization tests passed. Keep listening opt-in. Real Telegram delivery and cancellation from a second device still need the owner-approved test. [Telegram companion](TELEGRAM_COMPANION.md) |
 
 [Integration Foundation validation](INTEGRATION_FOUNDATION_095.md) · [Product Reliability validation](PRODUCT_RELIABILITY_094.md) · [Issue registry](../KNOWN_ISSUES.md) · [Release strategy](../RELEASE_STRATEGY.md)
 

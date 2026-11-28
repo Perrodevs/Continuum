@@ -32,6 +32,7 @@ mod setup_inventory;
 mod setup_preferences;
 #[cfg(test)]
 mod stress;
+mod telegram;
 mod tokenizer;
 mod tools;
 mod validation_profile;
@@ -61,6 +62,7 @@ struct AppState {
     sandbox: execution::sandbox::Manager,
     runtime: execution::runtime::Manager,
     tools: tools::Manager,
+    telegram: telegram::Manager,
     data: PathBuf,
     _instance: File,
 }
@@ -863,6 +865,7 @@ async fn restore_backup(
     name: String,
     confirmed: bool,
 ) -> Result<String> {
+    state.telegram.stop()?;
     state.goals.when_idle(|| {
         state.runtime.when_idle(|| {
             let path = state.generation.when_idle(|| {
@@ -1640,6 +1643,76 @@ fn tool_history(state: State<'_, AppState>, session: i64) -> Result<serde_json::
     )
 }
 
+#[tauri::command]
+fn telegram_status(state: State<'_, AppState>) -> Result<telegram::Status> {
+    state.telegram.status()
+}
+
+#[tauri::command]
+async fn telegram_pair(app: tauri::AppHandle, user_id: String) -> Result<()> {
+    let user = user_id
+        .trim()
+        .parse::<i64>()
+        .ok()
+        .filter(|id| *id > 0)
+        .ok_or("Enter your numeric Telegram user ID.")?;
+    let (send, receive) = tokio::sync::oneshot::channel();
+    let handle = app.clone();
+    app.run_on_main_thread(move || {
+        let result = tools::credentials::prompt_secret(
+            "Pair Telegram",
+            &format!("Only direct messages from Telegram user {user} can control Continuum. Enter a token for a dedicated bot from BotFather. The token and user ID will be stored in Keychain. Listening starts separately."),
+        ).and_then(|secret| handle.state::<AppState>().telegram.save(user, secret.trim()));
+        let _ = send.send(result);
+    }).map_err(|_| "Native credential dialog unavailable.")?;
+    receive
+        .await
+        .map_err(|_| "Telegram pairing dialog closed.")?
+}
+
+#[tauri::command]
+fn telegram_start(app: tauri::AppHandle, allow_stop: bool) -> Result<()> {
+    let state = app.state::<AppState>();
+    if !state.db.available()
+        || state
+            .shutdown_state
+            .load(std::sync::atomic::Ordering::Acquire)
+            != 0
+    {
+        return Err("Open a healthy Continuum profile before starting Telegram.".into());
+    }
+    let worker = state.telegram.start(allow_stop)?;
+    tauri::async_runtime::spawn(async move {
+        let state = app.state::<AppState>();
+        state
+            .telegram
+            .run(worker, |command| {
+                if !state.db.available() {
+                    return "Continuum is open. Storage needs local review.";
+                }
+                let stop = command == telegram::Command::StopChat;
+                match state.generation.remote_chat(&state.db, stop) {
+                    Ok(true) if stop => "Cancellation requested for the active Chat reply.",
+                    Ok(true) => "Continuum is open. A Chat reply is running.",
+                    Ok(false) => "Continuum is open. No Chat reply is running.",
+                    Err(_) => "Chat status is unavailable. Check Continuum on your Mac.",
+                }
+            })
+            .await;
+    });
+    Ok(())
+}
+
+#[tauri::command]
+fn telegram_stop(state: State<'_, AppState>) -> Result<()> {
+    state.telegram.stop()
+}
+
+#[tauri::command]
+fn telegram_forget(state: State<'_, AppState>) -> Result<()> {
+    state.telegram.forget()
+}
+
 #[cfg(test)]
 #[test]
 fn integrity_reports_for_older_schemas_are_not_displayed_as_current() {
@@ -1689,6 +1762,11 @@ fn main() {
             let db = recovery::open(&data);
             let mut providers = ProviderManager::new()?;
             providers.use_local_tokenizers(data.join("tokenizers"));
+            let credential_service = validation_profile::credential_service(
+                &app.config().identifier,
+                &original_data,
+                &data,
+            );
             app.manage(AppState {
                 db,
                 providers,
@@ -1700,13 +1778,8 @@ fn main() {
                 shutdown_state: Default::default(),
                 sandbox: Default::default(),
                 runtime: Default::default(),
-                tools: tools::Manager::with_credential_service(
-                    validation_profile::credential_service(
-                        &app.config().identifier,
-                        &original_data,
-                        &data,
-                    ),
-                )?,
+                tools: tools::Manager::with_credential_service(credential_service.clone())?,
+                telegram: telegram::Manager::new(&format!("{credential_service}.telegram")),
                 data,
                 _instance: instance,
             });
@@ -1737,6 +1810,11 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            telegram_status,
+            telegram_pair,
+            telegram_start,
+            telegram_stop,
+            telegram_forget,
             setup_preferences,
             setup_save,
             setup_inventory,
@@ -1900,6 +1978,7 @@ fn main() {
         .run(|app, event| match event {
             tauri::RunEvent::ExitRequested { code, api, .. } => {
                 let state = app.state::<AppState>();
+                let _ = state.telegram.stop();
                 match state
                     .shutdown_state
                     .load(std::sync::atomic::Ordering::Acquire)

@@ -8,6 +8,8 @@ La meta es **1.0.0 de producción**. La compilación actual conserva 0.9.5 Alpha
 2. En una Apple Silicon limpia, comprobar instalación y primer inicio con Gatekeeper activo y el DMG firmado, notarizado y grapado. Incluir una Mac con la versión mínima declarada, macOS 13.0, y registrar el resultado con el SHA-256 final. El proveedor de la prueba también debe admitir el sistema elegido.
 3. Completar VoiceOver hablado sobre configuración inicial, Chat, avisos de error y diálogos de aprobación. Hacerlo con un perfil desechable y datos ficticios.
 
+La prueba real de Telegram queda para cuando quieras hacerla. Requiere un bot dedicado de BotFather, tu propio ID numérico verificado y un perfil desechable. Introduce el token solo en el diálogo nativo de Continuum. El protocolo documenta estado, cancelación, segundo remitente, reinicio y revocación. [Prueba de Telegram](docs/TELEGRAM_COMPANION.md)
+
 Voice Mode permanece desactivado por decisión del usuario. La validación autenticada de GitHub se mantiene diferida. [Estrategia](RELEASE_STRATEGY.md) · [Criterios](docs/RELEASE_READINESS.md) · [Firma y notarización](docs/MACOS_DISTRIBUTION.md)
 
 ## Registro histórico

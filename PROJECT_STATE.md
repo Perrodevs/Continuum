@@ -10,6 +10,8 @@ The current target is **production 1.0.0**. The 0.9.5 preflight fixed LM Studio 
 
 Visual explanations are available in the 0.9.5 working build. The native app displayed a built-in example, streamed a schema-valid scene from a synthetic local provider, and restored the response after restart. Motion Canvas and Manim are source export targets. The production version and delivery gates are unchanged. [Visual explanations](docs/VISUAL_EXPLANATIONS.md)
 
+The optional Telegram companion has a locally activated single-account interface for `/status` and opt-in `/stopchat`. Synthetic protocol and authorization tests passed. Live pairing and delivery remain pending. [Telegram companion](docs/TELEGRAM_COMPANION.md) · [Upstream research](docs/UPSTREAM_RESEARCH.md)
+
 | State | Capabilities and evidence |
 | --- | --- |
 | Implemented | Native Setup Wizard, Simple and Advanced, local model selection, Chat and checkpoints. The native run completed clean setup, saved a fictional memory with source, retrieved it across chats, checked workspace permissions, and reopened stored history. |

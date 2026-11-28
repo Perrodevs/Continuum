@@ -55,17 +55,21 @@ impl Keychain {
     }
 }
 
-#[cfg(target_os = "macos")]
 pub fn prompt(resource: &str, endpoint: &str) -> Result<Zeroizing<String>> {
+    prompt_secret("Connect GitHub", &format!(
+        "Repository {resource} at {endpoint}. Enter a fine-grained GitHub token with only Contents: Read. This native dialog stores the token in Keychain."
+    ))
+}
+
+#[cfg(target_os = "macos")]
+pub fn prompt_secret(title: &str, description: &str) -> Result<Zeroizing<String>> {
     use objc2::{MainThreadMarker, MainThreadOnly};
     use objc2_app_kit::{NSAlert, NSAlertFirstButtonReturn, NSSecureTextField};
     use objc2_foundation::{NSPoint, NSRect, NSSize, NSString};
     let main = MainThreadMarker::new().ok_or("Credential dialog must run on the main thread.")?;
     let alert = NSAlert::new(main);
-    alert.setMessageText(&NSString::from_str("Connect GitHub"));
-    alert.setInformativeText(&NSString::from_str(&format!(
-        "Repository {resource} at {endpoint}. Enter a fine-grained GitHub token with only Contents: Read. This native dialog stores the token in Keychain.",
-    )));
+    alert.setMessageText(&NSString::from_str(title));
+    alert.setInformativeText(&NSString::from_str(description));
     let field = NSSecureTextField::initWithFrame(
         NSSecureTextField::alloc(main),
         NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(340.0, 26.0)),
@@ -74,7 +78,7 @@ pub fn prompt(resource: &str, endpoint: &str) -> Result<Zeroizing<String>> {
     alert.addButtonWithTitle(&NSString::from_str("Save in Keychain"));
     alert.addButtonWithTitle(&NSString::from_str("Cancel"));
     if alert.runModal() != NSAlertFirstButtonReturn {
-        return Err("GitHub authorization was cancelled.".into());
+        return Err("Credential setup was cancelled.".into());
     }
     let value = Zeroizing::new(field.stringValue().to_string());
     field.setStringValue(&NSString::from_str(""));
@@ -82,8 +86,8 @@ pub fn prompt(resource: &str, endpoint: &str) -> Result<Zeroizing<String>> {
 }
 
 #[cfg(not(target_os = "macos"))]
-pub fn prompt(_resource: &str, _endpoint: &str) -> Result<Zeroizing<String>> {
-    Err("GitHub authorization requires macOS Keychain.".into())
+pub fn prompt_secret(_title: &str, _description: &str) -> Result<Zeroizing<String>> {
+    Err("Integration authorization requires macOS Keychain.".into())
 }
 
 #[cfg(all(test, target_os = "macos"))]

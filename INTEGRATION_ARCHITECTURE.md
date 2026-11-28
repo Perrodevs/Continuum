@@ -25,7 +25,8 @@ The frontend presents connector status and exact review. It receives public meta
 | GitHub | Qualify existing authorized repository metadata, branch and commit reads first. Add PRs, issues and code review in bounded increments. Comments and writes require destination-specific review. |
 | MCP | Harden catalog validation and scoped discovery. Qualify generic remote authorization separately from loopback and bundled stdio. Add transport support only after lifecycle, authority and cancellation checks pass. |
 | REST APIs | Register explicit methods and endpoints per connector. Bound redirects and requests and reject unchecked destinations. Qualify response‐schema, auth-failure and pagination behavior with fixtures. |
-| Discord, Telegram, Slack | Start with approved destinations and notification previews. Qualify room/account scopes, duplicate delivery and unexpected recipient handling before enabling sends or external conversations. |
+| Telegram | Optional companion with one paired account, locally started polling, fixed responses and a separate opt-in to cancel Chat. Synthetic protocol and boundary tests are in place. Live delivery awaits operator validation. [Telegram companion](docs/TELEGRAM_COMPANION.md) |
+| Discord and Slack | Start with approved destinations and notification previews. Qualify room/account scopes, duplicate delivery and unexpected recipient handling before enabling sends or external conversations. |
 | Google Drive, Calendar, Gmail | Start with narrowly scoped reads. Review exact recipients, files or events for writes. Test permission loss and deletion semantics before management operations. |
 | Spotify and Notion | Start with read-only metadata. Gate playback control and edits on account scope, distinct capabilities and reviewable evidence. |
 

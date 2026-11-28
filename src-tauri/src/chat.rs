@@ -172,6 +172,38 @@ impl Generation {
         }
         Ok(())
     }
+
+    pub(crate) fn remote_chat(&self, db: &Database, stop: bool) -> Result<bool> {
+        let running = self.0.lock().map_err(|_| "Generation lock failed.")?;
+        let Some((id, cancel)) = running.as_ref().filter(|(_, token)| !token.is_cancelled()) else {
+            return Ok(false);
+        };
+        let mut connection = db.lock()?;
+        let is_chat = connection
+            .query_row(
+                "SELECT mode='chat' FROM conversations WHERE id=?1",
+                [id],
+                |row| row.get::<_, bool>(0),
+            )
+            .optional()
+            .map_err(sql)?
+            == Some(true);
+        if is_chat && stop {
+            let transaction = connection.transaction().map_err(sql)?;
+            let operation = crate::journal::pending(
+                &transaction,
+                None,
+                None,
+                "telegram.stop_chat_requested",
+                "paired account and local opt-in",
+            )?;
+            crate::journal::start(&transaction, &operation)?;
+            crate::journal::finish(&transaction, &operation, "completed", false, None)?;
+            transaction.commit().map_err(sql)?;
+            cancel.cancel();
+        }
+        Ok(is_chat)
+    }
 }
 
 #[derive(Serialize)]
@@ -661,6 +693,31 @@ mod tests {
             .contains("answer is incomplete"));
         output.length = false;
         assert_eq!(output.completion().unwrap(), "complete");
+    }
+
+    #[test]
+    fn telegram_can_request_chat_cancellation_but_cannot_touch_agent_generation() {
+        let db = Database::open(std::path::Path::new(":memory:")).unwrap();
+        let generation = Generation::default();
+        let agent = create(&db, "agent", None).unwrap();
+        let (active, cancellation) = generation.start(agent).unwrap();
+        assert!(!generation.remote_chat(&db, true).unwrap());
+        assert!(!cancellation.is_cancelled());
+        drop(active);
+
+        let chat = create(&db, "chat", None).unwrap();
+        let (_active, cancellation) = generation.start(chat).unwrap();
+        assert!(generation.remote_chat(&db, false).unwrap());
+        assert!(!cancellation.is_cancelled());
+        assert!(generation.remote_chat(&db, true).unwrap());
+        assert!(cancellation.is_cancelled());
+        assert!(!generation.remote_chat(&db, true).unwrap());
+        let count: usize = db.lock().unwrap().query_row(
+            "SELECT count(*) FROM operation_journal WHERE operation='telegram.stop_chat_requested' AND session_id IS NULL AND state='completed'",
+            [],
+            |row| row.get(0),
+        ).unwrap();
+        assert_eq!(count, 1);
     }
 
     #[test]
