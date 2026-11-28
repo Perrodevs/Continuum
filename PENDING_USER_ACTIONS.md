@@ -73,3 +73,9 @@ The operator deferred the microphone exercise. Reopen the signed **Continuum Fin
 Authenticated GitHub REST and MCP require a freshly authorized disposable repository and credentials restricted to read operations and their exact transport audience. Do not request, create or enter them before authorization. Public installation also needs authorized Developer ID signing and notarization. [Release readiness](docs/RELEASE_READINESS.md)
 
 The complete end-to-end native Agent approval and guest flow, and compatibility on additional supported macOS versions, remain separate from the passing backend and existing guest regression scenarios.
+
+## 0.9.2 Release Blocker Closure
+
+The dedicated signed **Continuum Final Validation** window is prepared for hands-on voice testing. The recognizer is installed, macOS permission was undetermined, memory pressure was normal in the last test, and automatic sending and playback were off. The owner can perform grant and denial directly in macOS. Editable English and Spanish dictation, audible playback and spoken VoiceOver require observed operator evidence. [Native protocols](docs/RELEASE_BLOCKER_VALIDATION.md)
+
+GitHub live validation remains blocked by authorization for a disposable repository and short-lived read-only credentials for each exact HTTPS audience. Use the application's secure credential dialog only after separate authorization. Distribution remains blocked by the absence of a valid Developer ID Application signing identity, a confirmed authorized Apple developer team and an authenticated notarytool profile. Authorize Apple submission separately and exercise the stapled candidate on a clean supported Mac. [Distribution requirements](docs/MACOS_DISTRIBUTION.md)

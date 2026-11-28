@@ -2,7 +2,7 @@
 
 # Continuum
 
-**Persistent Intelligence** · PoshoDEV · **0.9.1 Alpha · Security, Compatibility & Final Validation**
+**Persistent Intelligence** · PoshoDEV · **0.9.2 Alpha · Release Blocker Closure**
 
 Lexicon adds four local animated ASCII shapes. Presence reflects actual Chat, Voice and approved Agent activity. The title-bar display and animation can be configured in Settings, and the visual respects system reduced motion. [Lexicon](docs/LEXICON_ENGINE.md) · [Presence](docs/PRESENCE_ENGINE.md)
 
@@ -23,7 +23,7 @@ When a strict TypeScript task proposes imports, the planner checks their paths a
 
 Focused validation adds local Node declaration discovery and measured output reservation for TypeScript corrections. Genesis 008 reproduced a compiler error and detected missing declaration links. Both supervised tasks fell short of acceptance. [Context intelligence](docs/CONTEXT_INTELLIGENCE.md) · [Genesis 008](docs/genesis/EXPERIMENT_008.md)
 
-0.9.1 hardens local provider selection, backup and recovery, workspace previews, and validation-profile credential isolation. The release checklist records the remaining distribution, accessibility, voice, and authenticated integration gates. [Security assessment](docs/SECURITY_VALIDATION_091.md) · [Installation](docs/INSTALLATION.md) · [Release readiness](docs/RELEASE_READINESS.md)
+0.9.2 addresses voice cancellation, native review accessibility and command approval expiry. It also prepares the macOS Developer ID workflow and verifies native Agent execution against a disposable project. The release checklist records the remaining distribution, accessibility, voice and authenticated integration gates. [Security assessment](docs/SECURITY_VALIDATION_091.md) · [Installation](docs/INSTALLATION.md) · [Release readiness](docs/RELEASE_READINESS.md)
 
 New users start in **Simple** with Chat, history and light settings. The Setup Wizard helps select a local model, choose memory preferences and skip optional components. Find it again under Settings. **Advanced** reveals Agent, workspaces, MCP, verification and developer controls, using the same history and storage. [Setup guide](docs/SETUP_EXPERIENCE_PLAN.md) · [Dependencies and installation](docs/SETUP_DEPENDENCIES.md) · [System Health](docs/SYSTEM_HEALTH.md)
 

@@ -27,3 +27,14 @@
 | Distribution | arm64 local builds and strict ad hoc signature verification passed. Gatekeeper rejected public execution assessment, and Developer ID, notarization and clean-install support remain open. |
 
 [Observed results](FINAL_VALIDATION_091.md)
+
+## 0.9.2 gate outcomes
+
+| Gate | Outcome |
+| --- | --- |
+| Native Agent approval | The disposable native run reviewed and individually approved a file, cancelled an unused command approval, executed one reviewed Python test in the offline VM, and recovered the receipts after restart. The independent comparison found the requested final newline missing. |
+| Voice and accessibility | Early cancellation and permission UI fixes have synthetic coverage. Native review verified keyboard focus return and approval status. Physical bilingual dictation, audible playback and spoken VoiceOver remain separate acceptance gates. |
+| Authenticated GitHub | BLOCKED. The operator has not authorized a token or repository for live REST or MCP acceptance. |
+| Distribution | Both Apple Silicon bundles pass strict local signature verification. Gatekeeper rejects ad hoc production signing and reports the missing notarization ticket. Developer ID, Apple notarization and representative clean installation remain open. |
+
+[Evidence and supervised protocols](RELEASE_BLOCKER_VALIDATION.md) · [Distribution](MACOS_DISTRIBUTION.md)

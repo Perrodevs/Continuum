@@ -129,3 +129,7 @@ Resumable first-run setup, persistent Simple and Advanced modes, local provider 
 
 
 The 0.9.1 pass records the current verdict and remaining release gates separately. Preserve owner-supervised voice, spoken accessibility, authorized REST and MCP, and installation acceptance as outstanding when evidence is unavailable. [Release readiness](docs/RELEASE_READINESS.md)
+
+## 0.9.2 · Release Blocker Closure
+
+Validate native Agent approval, cancellation, isolated execution and restart. Address confirmed voice and accessibility defects and prepare Developer ID distribution. Keep 1.0 RC gated on operator-supervised voice and VoiceOver, authenticated integration acceptance, and notarized installation on supported hosts. [Release blocker validation](docs/RELEASE_BLOCKER_VALIDATION.md) · [macOS distribution](docs/MACOS_DISTRIBUTION.md)

@@ -70,3 +70,7 @@ General-purpose model installation is delegated to the verified provider's own m
 ## Release candidate acceptance remaining after 0.9.1
 
 Keep physical bilingual voice capture and spoken accessibility separate from synthetic audio and access-tree checks. Authenticated GitHub REST and official MCP need fresh repository-specific approval and distinct credential audiences. Distribution needs Developer ID, notarization, a stapled ticket and Gatekeeper validation on a clean target. Ordinary quit gives active audio and download workers a bounded cleanup interval. After abrupt termination, explicit retry clears matching abandoned download staging files. [Readiness checklist](RELEASE_READINESS.md)
+
+## 0.9.2 remaining gates
+
+Native Agent checks now cover a real file approval, separately cancelled and used command approvals, offline verification and no replay on restart. Expiration and invalid or reused approval controls remain automated. The synthetic smoke test verified the marker text but accepted a missing final newline. Exact natural-language requirements need a registered deterministic check for a full verification claim. Preserve this evidence alongside the open Voice, VoiceOver, authenticated integration and distribution acceptance. [Release blocker validation](RELEASE_BLOCKER_VALIDATION.md)

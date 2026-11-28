@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.2 Alpha · Release Blocker Closure
+
+- Preserve a Stop or Cancel delivered before the voice request is registered. Refresh microphone permission after the operation and offer Start recording alongside Hold to talk.
+- Return focus to review and voice controls, and expose approval and provider status to assistive technology.
+- Retire expired command approvals with a durable reason. A spent or cancelled input copy now requires a fresh review and approval.
+- Build both native helpers with Hardened Runtime and prepare Developer ID signing before the virtualization helper is embedded. Distribution and physical acceptance remain open.
+
 ## 0.9.1 Alpha · Security, Compatibility & Final Validation
 
 - Require verified local Ollama models before sending conversations or workspace context.

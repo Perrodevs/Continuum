@@ -1,6 +1,6 @@
 # Project state · Continuum
 
-Current version: 0.9.1 Alpha · Security, Compatibility & Final Validation. Tagline: Persistent Intelligence. Developer: PoshoDEV. See the current milestone at the end of this log.
+Current version: 0.9.2 Alpha · Release Blocker Closure. Tagline: Persistent Intelligence. Developer: PoshoDEV. See the current milestone at the end of this log.
 
 ## Previous milestone · 0.2.0
 
@@ -380,3 +380,7 @@ Implementation commit `c1c8001`. GitHub visibility was confirmed private. Branch
 `feature/security-final-validation` extends verified baseline `fa58a7b`. Review work covers security and privacy, SQLite recovery, local provider compatibility and native accessibility and distribution. The designated profile is `dev.posho.continuum.finalvalidation`. There is no schema migration. The normal profile, published refs and Genesis evidence are preserved. [Security assessment](docs/SECURITY_VALIDATION_091.md) · [Release readiness](docs/RELEASE_READINESS.md)
 
 **Status PARTIAL. NOT READY for 1.0 RC.** Implementation commit `961c240` hardens local inference, credential scope, workspace reads and SQLite recovery. The local milestone passed 187 default Rust tests, 27 frontend tests, 10 separate real VM scenarios, formatting, strict Clippy, Gitleaks and production and validation builds with strict local signature checks. Live LM Studio and Ollama tests passed within their documented scope. Native validation on the dedicated profile covered setup restart, mode switching, fictional memory deletion, approved workspace reads, dialogue errors and keyboard focus, and speech preview state and interruption. The operator deferred physical microphone validation. Spoken VoiceOver, authenticated GitHub REST/MCP, the complete native Agent approval workflow, distribution signing and notarization, and compatibility on additional macOS versions remain open. The branch and commits stay local. [Final validation](docs/FINAL_VALIDATION_091.md) · [Pending actions](PENDING_USER_ACTIONS.md)
+
+## 0.9.2 Alpha · Release Blocker Closure
+
+**Status PARTIAL. NOT READY for 1.0 RC.** Branch `feature/release-blocker-closure` extends `7b177aa`. Implementation `003729e` improves early Voice cancellation, permission refresh and focus handling. Expired execution approvals now retire with a reason and require a newly reviewed copy. The native disposable Agent run completed an exact file approval and apply, cancelled a separate command grant, then recorded one passing offline test on new approval and recovered both receipts after restart. Independent review identified the omitted final newline. Regression verification passed 190 Rust tests, 27 frontend tests, ten real VM scenarios, formatting, strict Clippy, Gitleaks and strict local arm64 signatures. SQLite 015 passed disposable upgrades from every supported legacy schema and the native integrity check. The gate is still open for physical input and playback, spoken VoiceOver, authenticated REST and MCP, Developer ID and notarized clean installation. No release, tag or push. [Release evidence](docs/RELEASE_BLOCKER_VALIDATION.md) · [Distribution protocol](docs/MACOS_DISTRIBUTION.md)
