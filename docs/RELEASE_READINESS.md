@@ -1,6 +1,6 @@
 # Continuum 1.0 release candidate checklist
 
-**Target · Production 1.0.0. Current source · 0.9.5 Alpha.** Spoken accessibility and notarized distribution are still open. The latest local arm64 DMG passed packaging checks and was rejected by Gatekeeper. This Mac currently lacks a valid Developer ID Application identity. Voice is disabled in the current Alpha. Authenticated GitHub REST/MCP is optional. [Production preflight](PRODUCTION_PREFLIGHT.md)
+**Target · Production 1.0.0. Current source · 0.9.5 Alpha.** Spoken accessibility and notarized distribution are still open. The reviewed source passed all 11 real guest scenarios. Its local arm64 DMG passed packaging checks and was rejected by Gatekeeper. This Mac currently lacks a valid Developer ID Application identity. Voice is disabled in the current Alpha. Authenticated GitHub REST/MCP is optional. [Full local regression](PRODUCTION_PREFLIGHT.md#095-full-local-regression)
 
 | Priority | Current evidence and remaining acceptance |
 | --- | --- |

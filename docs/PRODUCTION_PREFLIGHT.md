@@ -81,6 +81,14 @@ The notarization command copies the signed DMG into a private staging directory 
 
 The read-only delivery verifier can compare an installed app with the reviewed image and require a strict installed signature and Gatekeeper execute assessment. Thirteen packaging tests passed, including byte, executable-bit, symlink and extra-entry controls. An engineering copy extracted from the arm64 image built at `30749e3` matched the source mounted read-only. Appending one byte to the copied Info.plist caused the comparison to name and reject that file. The source image retained SHA-256 `e680a2d70cd9a97626a43c24d25ab09d9906ad4c47f73cba5b1bebdeeb372dc3`. The public distribution command rejected the same engineering DMG at the signature gate even with the exact digest. A positive Gatekeeper assessment and clean first launch require the signed, notarized candidate. [Installed-copy check](MACOS_DISTRIBUTION.md#local-automation)
 
+## 0.9.5 full local regression
+
+The clean source revision `d14aef57ef569c7e2bd03077829320523a57bab6` passed 210 standard Rust tests, 40 frontend tests and 13 packaging tests. The standard Rust run left 31 opt-in tests ignored. Rust formatting, strict Clippy and optimized Apple Silicon compilation passed.
+
+All 11 `integrated_runtime_` tests ran separately, serially, in 129.41 seconds on an Apple M5 Pro with macOS 27.0. The fixtures exercised real offline Alpine ARM64 guests, Python, Node, strict TypeScript, approved report and mutation review, cancellation, timeouts, three parent-crash paths and exact-byte success and failure controls. The four pinned guest artifacts had unchanged SHA-256 hashes after the run. The tests used disposable databases and workspaces.
+
+The clean build stamped the reviewed revision into the ad hoc signed arm64 app. Its 11,891,074-byte engineering DMG passed its checksum, payload, embedded-helper and Mach-O deployment-target checks. A disposable copy matched the mounted bundle. SHA-256 was `c7c268d8209fff1a2650d84cb852250a940b530e0ce9ea8356736db895410d3d`. Gatekeeper rejected the DMG with `source=no usable signature`. This verifies the engineering artifact and leaves distribution signing, notarization and clean installation unverified.
+
 ## Remaining production evidence
 
 1. **Signing and notarization.** This Mac has zero valid Developer ID Application signing identities. The team owner must provide a usable identity in the signing Mac's Keychain and provision a local notary profile. Review the exact signed DMG digest before authorizing submission. Verify the accepted ticket, stapling and Gatekeeper with the final artifact. [Apple Developer ID](https://developer.apple.com/help/account/certificates/create-developer-id-certificates) · [Apple notarization](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)
