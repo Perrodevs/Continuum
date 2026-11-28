@@ -13,6 +13,11 @@ const API: &str = "https://api.telegram.org";
 const MAX_RESPONSE: usize = 128 * 1024;
 const MAX_AGE_SECONDS: i64 = 120;
 const POLL_SECONDS: u64 = 15;
+const NETWORK_ERROR: &str = "Cannot reach Telegram.";
+const INTERRUPTED_REPLY: &str = "Telegram response was interrupted.";
+const TEMPORARY_SERVICE_ERROR: &str = "Telegram is temporarily unavailable.";
+const UNCONFIRMED_DELIVERY: &str =
+    "The last Telegram reply was not confirmed. The command may already have taken effect.";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Command {
@@ -194,10 +199,11 @@ impl Manager {
             biased;
             _ = cancel.cancelled() => Ok(()),
             result = worker.listen(
-                |phase| {
+                |phase, diagnostic| {
                     if let Ok(mut control) = self.control.lock() {
                         if let Some(active) = control.active.as_mut().filter(|active| active.id == id && !active.cancel.is_cancelled()) {
                             active.status.phase = phase;
+                            active.status.diagnostic = diagnostic;
                         }
                     }
                 },
@@ -291,6 +297,13 @@ fn consume_offset(offset: &mut i64, update: &Value) -> bool {
     true
 }
 
+fn transient(error: &str) -> bool {
+    matches!(
+        error,
+        NETWORK_ERROR | INTERRUPTED_REPLY | TEMPORARY_SERVICE_ERROR
+    )
+}
+
 impl Worker {
     async fn request(
         &self,
@@ -310,20 +323,17 @@ impl Worker {
             .timeout(Duration::from_secs(timeout))
             .send()
             .await
-            .map_err(|_| "Cannot reach Telegram.")?;
+            .map_err(|_| NETWORK_ERROR)?;
         match reply.status().as_u16() {
             401 | 403 => return Err("Telegram rejected the bot credential or the destination."),
             409 => return Err("The bot already has a webhook or another polling client."),
             429 => return Err("Telegram rate limit reached. Start listening again later."),
+            500 | 502 | 503 | 504 => return Err(TEMPORARY_SERVICE_ERROR),
             200 => (),
             _ => return Err("Telegram returned an unexpected HTTP status."),
         }
         let mut body = Vec::new();
-        while let Some(chunk) = reply
-            .chunk()
-            .await
-            .map_err(|_| "Telegram response was interrupted.")?
-        {
+        while let Some(chunk) = reply.chunk().await.map_err(|_| INTERRUPTED_REPLY)? {
             if body.len().saturating_add(chunk.len()) > MAX_RESPONSE {
                 return Err("Telegram response exceeded the size limit.");
             }
@@ -364,7 +374,7 @@ impl Worker {
 
     async fn listen(
         &self,
-        phase: impl Fn(&'static str),
+        phase: impl Fn(&'static str, Option<&'static str>),
         handle: impl Fn(Command) -> Option<&'static str>,
     ) -> std::result::Result<(), &'static str> {
         let mut offset = 0;
@@ -373,20 +383,19 @@ impl Worker {
             consume_offset(&mut offset, &update);
         }
         let started = now_seconds();
-        phase("listening");
+        let mut delivery_warning = None;
+        phase("listening", delivery_warning);
         let mut failures = 0;
         loop {
             let updates = match self.updates(offset, POLL_SECONDS, 10).await {
                 Ok(updates) => {
                     failures = 0;
-                    phase("listening");
+                    phase("listening", delivery_warning);
                     updates
                 }
-                Err("Cannot reach Telegram." | "Telegram response was interrupted.")
-                    if failures < 3 =>
-                {
+                Err(error) if transient(error) && failures < 3 => {
                     failures += 1;
-                    phase("reconnecting");
+                    phase("reconnecting", delivery_warning);
                     tokio::time::sleep(Duration::from_secs(1 << failures)).await;
                     continue;
                 }
@@ -402,7 +411,24 @@ impl Worker {
                     let Some(reply) = handle(command) else {
                         return Ok(());
                     };
-                    self.request("sendMessage", json!({ "chat_id": self.account.user, "text": reply, "protect_content": true }), 8).await?;
+                    let result = self
+                        .request(
+                            "sendMessage",
+                            json!({
+                                "chat_id": self.account.user,
+                                "text": reply,
+                                "protect_content": true,
+                            }),
+                            8,
+                        )
+                        .await;
+                    // The command was already dispatched. A lost reply must never cause a resend or redispatch.
+                    delivery_warning = match result {
+                        Ok(_) => None,
+                        Err(error) if transient(error) => Some(UNCONFIRMED_DELIVERY),
+                        Err(error) => return Err(error),
+                    };
+                    phase("listening", delivery_warning);
                     tokio::time::sleep(Duration::from_secs(1)).await;
                 }
             }
@@ -496,7 +522,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn polling_discards_backlog_and_duplicates_and_replies_to_the_paired_account_once() {
+    async fn polling_recovers_from_lost_reply_without_replaying_a_command() {
         use std::{
             io::{BufRead, BufReader, Read, Write},
             net::TcpListener,
@@ -504,7 +530,7 @@ mod tests {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let origin = format!("http://{}", listener.local_addr().unwrap());
         let fixture = std::thread::spawn(move || {
-            for step in 0..4 {
+            for step in 0..7 {
                 let (mut stream, _) = listener.accept().unwrap();
                 stream
                     .set_read_timeout(Some(Duration::from_secs(5)))
@@ -547,12 +573,36 @@ mod tests {
                             json!([
                                 update(6, 400, now - 200, "/stopchat"),
                                 update(7, 401, now, "/stopchat"),
-                                update(8, 400, now, "/status"),
-                                update(8, 400, now, "/status")
+                                update(8, 400, now, "/stopchat"),
+                                update(8, 400, now, "/stopchat")
                             ]),
                         )
                     }
                     2 => {
+                        assert!(route.contains("/sendMessage "));
+                        assert_eq!(body["chat_id"], 400);
+                        assert_eq!(body["text"], "fixture cancelled");
+                        assert_eq!(body["protect_content"], true);
+                        ("502 Bad Gateway", Value::Null)
+                    }
+                    3 => {
+                        assert!(route.contains("/getUpdates "));
+                        assert_eq!(body["offset"], 9);
+                        ("503 Service Unavailable", Value::Null)
+                    }
+                    4 => {
+                        assert!(route.contains("/getUpdates "));
+                        assert_eq!(body["offset"], 9);
+                        let now = now_seconds();
+                        (
+                            "200 OK",
+                            json!([
+                                update(8, 400, now, "/stopchat"),
+                                update(9, 400, now, "/status")
+                            ]),
+                        )
+                    }
+                    5 => {
                         assert!(route.contains("/sendMessage "));
                         assert_eq!(body["chat_id"], 400);
                         assert_eq!(body["text"], "fixture status");
@@ -561,7 +611,7 @@ mod tests {
                     }
                     _ => {
                         assert!(route.contains("/getUpdates "));
-                        assert_eq!(body["offset"], 9);
+                        assert_eq!(body["offset"], 10);
                         ("409 Conflict", Value::Null)
                     }
                 };
@@ -584,18 +634,28 @@ mod tests {
             client: reqwest::Client::builder().no_proxy().build().unwrap(),
             origin,
         };
-        let count = std::cell::Cell::new(0);
-        let result = worker
-            .listen(
-                |_| {},
+        let commands = std::cell::RefCell::new(Vec::new());
+        let statuses = std::cell::RefCell::new(Vec::new());
+        let result = tokio::time::timeout(
+            Duration::from_secs(12),
+            worker.listen(
+                |phase, diagnostic| statuses.borrow_mut().push((phase, diagnostic)),
                 |command| {
-                    assert_eq!(command, Command::Status);
-                    count.set(count.get() + 1);
-                    Some("fixture status")
+                    commands.borrow_mut().push(command);
+                    Some(match command {
+                        Command::StopChat => "fixture cancelled",
+                        Command::Status => "fixture status",
+                        Command::Help => panic!("unexpected command"),
+                    })
                 },
-            )
-            .await;
-        assert_eq!(count.get(), 1);
+            ),
+        )
+        .await
+        .unwrap();
+        assert_eq!(commands.into_inner(), [Command::StopChat, Command::Status]);
+        let statuses = statuses.into_inner();
+        assert!(statuses.contains(&("reconnecting", Some(UNCONFIRMED_DELIVERY))));
+        assert_eq!(statuses.last(), Some(&("listening", None)));
         assert_eq!(
             result,
             Err("The bot already has a webhook or another polling client.")

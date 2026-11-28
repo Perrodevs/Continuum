@@ -33,6 +33,10 @@ The optimized 0.9.5 app launched with a fresh validation identifier. A disposabl
 
 The real LM Studio backend fixture independently returned the requested literal text five times using the existing Qwen3.5 9B model. The standard 207 Rust, 39 frontend and five packaging tests passed, along with formatting, strict Clippy and the ad hoc signed arm64 validation build. [Matched budget and reasoning measurements](PERFORMANCE.md#095-chat-output-budget-follow-up)
 
+## Telegram reliability follow-up
+
+The companion passed a loopback lost-reply and reconnect regression, and the simulated Tauri UI confirmed that a second start defaults to remote cancellation off. The standard 207 Rust, 39 frontend and five packaging tests passed. The arm64 production configuration built and passed local staging. Its 11,807,493-byte DMG had SHA-256 `211e8f8db100e699c8bc36e20195470d3b6ff0680255782c10ae0a6835e79872`. Gatekeeper rejected it with `source=no usable signature`. The image is an engineering artifact and stays outside Git. Live Telegram acceptance remains separate. [Telegram companion](TELEGRAM_COMPANION.md)
+
 ## Remaining production evidence
 
 1. **Signing and notarization.** This Mac has zero valid Developer ID Application signing identities. The team owner must provide a usable identity in the signing Mac's Keychain and provision a local notary profile. Review the exact signed DMG digest before authorizing submission. Verify the accepted ticket, stapling and Gatekeeper with the final artifact. [Apple Developer ID](https://developer.apple.com/help/account/certificates/create-developer-id-certificates) · [Apple notarization](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)

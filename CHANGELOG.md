@@ -18,6 +18,7 @@ This history records engineering milestones. Versions without a verified publica
 - Pass the Developer ID team requirement to `codesign` as inline source so it is evaluated against the signature.
 - Reject an app or helper built for a newer macOS version than the bundle declares.
 - Explain when a reply reaches its output limit after the local provider reported reasoning and before any visible text arrived.
+- Consume Telegram cancellation opt-in on start and keep polling after a transient reply failure without sending the reply or running the command again.
 
 ## [0.9.5 Alpha] · Integration Foundation
 

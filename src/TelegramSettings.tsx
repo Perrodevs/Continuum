@@ -59,7 +59,7 @@ export default function TelegramSettings() {
     <p role="status">{status ? phases[status.phase] : "Status unavailable"}
       {running && <> · Remote cancellation {status.allow_stop ? "allowed" : "off"}</>}
     </p>
-    {status?.diagnostic && <p className="error-text">{status.diagnostic}</p>}
+    {status?.diagnostic && <p role="status" className="error-text">{status.diagnostic}</p>}
     {error && <p role="alert" className="error-text">{error}</p>}
     {notice && <p role="status">{notice}</p>}
     {running ? <button type="button" className="button self-start" disabled={busy || status.phase === "stopping"}
@@ -75,7 +75,10 @@ export default function TelegramSettings() {
           onChange={event => setAllowStop(event.target.checked)} />Allow /stopchat for this run</label>
         <div className="inline-actions wrap-actions">
           <button type="button" className="button" disabled={busy || !status} onClick={() => void action(
-            () => invoke("telegram_start", { allowStop }), "Starting Telegram."
+            async () => {
+              await invoke("telegram_start", { allowStop });
+              setAllowStop(false);
+            }, "Starting Telegram."
           )}>Start listening</button>
           <button type="button" className="button" disabled={busy || !status} onClick={() => void action(
             () => invoke("telegram_forget"), "Local pairing removed."
