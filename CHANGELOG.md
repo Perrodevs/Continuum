@@ -4,6 +4,11 @@ This history records engineering milestones. Versions without a verified publica
 
 ## [Unreleased]
 
+### Fixed
+
+- Include valid loaded LM Studio chat aliases in model discovery. Refresh the provider’s reported context in Models when switching back to the app and display a lower effective limit when reported.
+- Check application versions across package and lockfile metadata before staging. Require the disk image to contain exactly the verified app directory and its Applications link.
+
 ## [0.9.5 Alpha] · Integration Foundation
 
 ### Changed

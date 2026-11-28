@@ -1,6 +1,6 @@
 # Continuum 1.0 release candidate checklist
 
-**0.9.5 Alpha · Release candidate gates open.** Spoken accessibility and notarized distribution are still open. Voice is disabled in the current Alpha. Full physical validation gates its future inclusion. Authenticated GitHub REST/MCP is optional.
+**Target · Production 1.0.0. Current source · 0.9.5 Alpha.** Spoken accessibility and notarized distribution are still open. The latest local arm64 DMG passed packaging checks and was rejected by Gatekeeper. This Mac currently lacks a valid Developer ID Application identity. Voice is disabled in the current Alpha. Authenticated GitHub REST/MCP is optional. [Production preflight](PRODUCTION_PREFLIGHT.md)
 
 | Priority | Current evidence and remaining acceptance |
 | --- | --- |

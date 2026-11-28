@@ -1,0 +1,21 @@
+# Continuum 1.0.0 production preflight
+
+The engineering build remains **0.9.5 Alpha**. This pass started at `2890a98` and checked the macOS delivery process without signing for distribution, contacting the notary service or using the normal profile. The optional 0.9.6 model experiment is outside the current production path.
+
+## Verified on this Mac
+
+| Area | Evidence |
+| --- | --- |
+| Model discovery | The Rust regression checks installed chat keys, multiple valid loaded aliases, deduplication and exclusion of embedding aliases and invalid identifiers. The native disposable profile listed the two chat models installed in LM Studio. Selecting the already-loaded Qwen3.5 9B showed 8,192 loaded tokens. A draft setting of 16,384 showed 8,192 effective tokens. Neither the draft nor an inference request was sent. |
+| Packaging checks | The version validator agrees across npm, Rust, Tauri and both lockfiles. Negative fixtures rejected a mismatched lockfile, an unexpected executable in the image layout, and an app symlink. |
+| Local arm64 DMG | The app and embedded helper checks passed. The generated image mounted read-only and passed layout and checksum checks. It was 11,622,188 bytes with SHA-256 `2ec9def5477fd7374fa487176d97796a0c4a5596fdd78fcf2c6e6e8fea12f680`. Gatekeeper rejected it with `source=no usable signature`, as expected for the local artifact. The DMG stays outside Git. |
+| Native app and database | A separate optimized bundle launched on arm64 macOS 27.0 using a fresh profile. SQLite reported schema 015, `integrity_check = ok` and no foreign-key violations. |
+| Regression | 199 Rust, 37 frontend and two packaging tests passed. The standard Rust run left 31 opt-in scenarios ignored. Rust formatting, strict Clippy, frontend production compilation and the optimized native build passed. Offline guest execution remains covered by the 0.9.5 smoke and 0.9.4 full suite. |
+| Resources | The host has 24 GiB of unified memory. macOS reported elevated pressure and about 1.9 GiB of swap in use during this pass. No new model load, comparative inference benchmark or offline guest run was started. LM Studio reported the running model allocation as 5.98 GB. This is a provider value rather than a measured process footprint. |
+
+## Remaining production evidence
+
+1. **Signing and notarization.** This Mac has zero valid Developer ID Application signing identities. The team owner must provide a usable identity in the signing Mac's Keychain and provision a local notary profile. Review the exact signed DMG digest before authorizing submission. Verify the accepted ticket, stapling and Gatekeeper with the final artifact. [Apple Developer ID](https://developer.apple.com/help/account/certificates/create-developer-id-certificates) · [Apple notarization](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)
+2. **Clean installation and upgrade.** Install the reviewed distribution DMG after signing and notarization. Use a clean Apple Silicon account, a real local provider, and a disposable profile. Repeat on the declared macOS floor or revise the support claim based on verified compatibility.
+3. **Spoken accessibility.** Check VoiceOver announcements and focus in Setup, Chat, errors and the approval dialog. The native metadata review used the keyboard and accessibility tree.
+4. **Version and publication.** Notify the owner before updating metadata. Rebuild and reverify the exact distribution candidate. The artifact publication decision remains separate from maintaining the private source branch. [Operator actions](../PENDING_USER_ACTIONS.md) · [Acceptance checklist](RELEASE_READINESS.md)

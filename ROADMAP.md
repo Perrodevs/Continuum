@@ -13,7 +13,7 @@ The current work is stabilization and release preparation. The [master roadmap](
 | 5 | Resource and regression evidence | Measure idle cost, startup, first reply, cancellation, memory pressure and VM cleanup. Verify schema upgrades and restore from backups in disposable profiles. |
 | 6 | Distribution | Verify Developer ID, notarization, Gatekeeper and clean install on supported Apple Silicon targets before approving a release candidate. |
 
-Voice stays disabled. The proposed 0.9.6 model/runtime experiment is optional. Connector expansion, advanced orchestration, automation and ecosystem products remain future design work. [Pre-release sequence](MASTER_ROADMAP.md#proposed-pre-10-sequence) · [Release strategy](RELEASE_STRATEGY.md) · [Future capabilities](FUTURE_FEATURES.md)
+The current priority is production 1.0.0. Keep the optional 0.9.6 model/runtime experiment outside the release path unless it is needed to close a verified blocker. Voice stays disabled. Connector expansion, advanced orchestration, automation and ecosystem products remain future design work. [Pre-release sequence](MASTER_ROADMAP.md#proposed-pre-10-sequence) · [Release strategy](RELEASE_STRATEGY.md) · [Future capabilities](FUTURE_FEATURES.md)
 
 ## Historical milestones and plans
 

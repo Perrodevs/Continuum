@@ -1,10 +1,10 @@
 # macOS distribution
 
-Continuum 0.9.3 Alpha builds for Apple Silicon with a declared macOS 13.0 minimum. The local ad hoc build is for engineering validation. The current Mac has an Apple Development identity and zero valid Developer ID Application or Developer ID Installer identities. Developer Program membership and a usable notarization profile have yet to be established.
+Continuum builds for Apple Silicon with a declared macOS 13.0 minimum. The 0.9.5 production preflight found an Apple Development identity and zero valid Developer ID Application identities. The local ad hoc build is for engineering validation. Developer Program membership and a usable notarization profile have yet to be established.
 
 ## Local automation
 
-Run from the project root with Xcode, Node.js, Rust and Python 3.11 or later. Review the dependency lockfiles and use the repository's standard setup and test commands. The script strips Tauri's automatic certificate-import and notarization variables from its build subprocess. An App upload is a separate action. Package checks cover the exact arm64 app, audio helper, and VM helper bytes embedded in the main executable.
+Run from the project root with Xcode, Node.js, Rust and Python 3.11 or later. Review the dependency lockfiles and use the repository's standard setup and test commands. The script checks the Tauri, npm and Rust versions, including both lockfiles, before any command. It strips Tauri's automatic certificate-import and notarization variables from its build subprocess. An upload is a separate action. Package checks cover the exact arm64 app, audio helper, and VM helper bytes embedded in the main executable.
 
 ```sh
 python3 tools/release/macos-release.py build
@@ -13,7 +13,7 @@ python3 tools/release/macos-release.py stage "$release/bundle/macos/Continuum.ap
   /absolute/existing/parent/new-local-validation-dir --build-dir "$release/build"
 ```
 
-The destination must be new and outside this repository. The script checks the image, mounts it read-only, verifies the bundled app and writes `SHA256SUMS.txt`. Keep the image within engineering validation. This ad hoc package will fail distribution Gatekeeper checks.
+The destination must be new and outside this repository. The script checks the image, mounts it read-only and verifies that it contains just the app directory and its Applications link before writing `SHA256SUMS.txt`. Keep the ad hoc image within engineering validation. It fails distribution Gatekeeper checks. Run `python3 -m unittest discover -s tools/release -p 'test_*.py'` for the packaging regressions.
 
 When the Apple team authorizes distribution, pass `--identity "$APPLE_SIGNING_IDENTITY" --team "$TEAM_ID"` to both commands. Provide the human-readable certificate name including the Team ID suffix. Use a different new output path. Confirm the resulting pre-notarization SHA-256 and get explicit approval before running:
 

@@ -6,6 +6,8 @@
 
 Integration Foundation extends the verified 0.9.4 source at `dbc9742`. The package, Rust and Tauri metadata agree on 0.9.5. Schema 015 carries forward without a migration. A disposable native profile discovered a local MCP tool, excluded an unsupported definition, revoked an old review, executed one separately approved call and recovered both receipts after restart. [Integration Foundation validation](docs/INTEGRATION_FOUNDATION_095.md) · [Product Reliability validation](docs/PRODUCT_RELIABILITY_094.md)
 
+The current target is **production 1.0.0**. The 0.9.5 preflight fixed LM Studio alias discovery and checked model context in the native app. The strict local package checks passed and Gatekeeper rejected the ad hoc DMG. Developer ID, notarization, clean installation and spoken VoiceOver remain open. [Production preflight](docs/PRODUCTION_PREFLIGHT.md)
+
 | State | Capabilities and evidence |
 | --- | --- |
 | Implemented | Native Setup Wizard, Simple and Advanced, local model selection, Chat and checkpoints. The native run completed clean setup, saved a fictional memory with source, retrieved it across chats, checked workspace permissions, and reopened stored history. |

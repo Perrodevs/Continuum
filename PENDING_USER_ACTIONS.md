@@ -2,7 +2,13 @@
 
 ## Estado vigente
 
-Voice Mode permanece desactivado por decisión del usuario. Los protocolos históricos de micrófono quedan como referencia para una futura reactivación autorizada. La próxima revisión de accesibilidad oral y la instalación limpia notarizada requieren una Mac disponible y una identidad Developer ID autorizada, respectivamente. La validación autenticada de GitHub es opcional y se mantiene diferida. [Estrategia](RELEASE_STRATEGY.md) · [Criterios](docs/RELEASE_READINESS.md)
+La meta es **1.0.0 de producción**. La compilación actual conserva 0.9.5 Alpha mientras se cierran estas validaciones:
+
+1. El titular del equipo de Apple debe habilitar una identidad **Developer ID Application** válida, con su clave privada disponible en el llavero de la Mac de firma, y configurar un perfil local de `notarytool`. El preflight de esta Mac detectó cero identidades válidas de ese tipo. La aprobación para subir el DMG a Apple se vincula al SHA-256 del artefacto revisado.
+2. En una Apple Silicon limpia, comprobar instalación y primer inicio con Gatekeeper activo y el DMG firmado, notarizado y grapado. Incluir una Mac con la versión mínima declarada, macOS 13.0, y registrar el resultado con el SHA-256 final. El proveedor de la prueba también debe admitir el sistema elegido.
+3. Completar VoiceOver hablado sobre configuración inicial, Chat, avisos de error y diálogos de aprobación. Hacerlo con un perfil desechable y datos ficticios.
+
+Voice Mode permanece desactivado por decisión del usuario. La validación autenticada de GitHub se mantiene diferida. [Estrategia](RELEASE_STRATEGY.md) · [Criterios](docs/RELEASE_READINESS.md) · [Firma y notarización](docs/MACOS_DISTRIBUTION.md)
 
 ## Registro histórico
 

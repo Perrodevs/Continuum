@@ -10,6 +10,7 @@ import plistlib
 import re
 import subprocess
 import tempfile
+import tomllib
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -46,6 +47,29 @@ def signing_identity(identity, team):
     identities = command("/usr/bin/security", "find-identity", "-v", "-p", "codesigning", capture=True)
     if f'"{identity}"'.encode() not in identities:
         raise ValueError("No valid matching Developer ID Application identity in this Keychain.")
+
+
+def verify_versions(root=ROOT):
+    package = json.loads((root / "package.json").read_text())
+    npm_lock = json.loads((root / "package-lock.json").read_text())
+    tauri = json.loads((root / "src-tauri/tauri.conf.json").read_text())
+    rust = tomllib.loads((root / "src-tauri/Cargo.toml").read_text())["package"]
+    cargo_lock = tomllib.loads((root / "src-tauri/Cargo.lock").read_text())
+    cargo_versions = [item.get("version") for item in cargo_lock["package"]
+                      if item["name"] == rust["name"] and "source" not in item]
+    versions = {
+        "package.json": package.get("version"),
+        "package-lock.json": npm_lock.get("version"),
+        "package-lock.json root": npm_lock.get("packages", {}).get("", {}).get("version"),
+        "Cargo.toml": rust.get("version"),
+        "Cargo.lock": cargo_versions[0] if len(cargo_versions) == 1 else None,
+    }
+    expected = tauri.get("version")
+    if not isinstance(expected, str) or not expected:
+        raise ValueError("Missing application version in tauri.conf.json.")
+    mismatched = [filename for filename, version in versions.items() if version != expected]
+    if mismatched:
+        raise ValueError("Application version differs from tauri.conf.json in: " + ", ".join(mismatched))
 
 
 def build(identity=None, team=None):
@@ -116,11 +140,21 @@ def verify_image(dmg, build_dir, team=None):
         mountpoint.mkdir()
         command("/usr/bin/hdiutil", "attach", "-readonly", "-nobrowse", "-mountpoint", mountpoint, dmg)
         try:
-            if (mountpoint / "Applications").readlink() != Path("/Applications"):
-                raise ValueError("Expected an Applications link in the DMG.")
+            verify_image_layout(mountpoint)
             inspect_app(mountpoint / "Continuum.app", build_dir, team)
         finally:
             command("/usr/bin/hdiutil", "detach", mountpoint)
+
+
+def verify_image_layout(mountpoint):
+    if {entry.name for entry in mountpoint.iterdir()} != {"Applications", "Continuum.app"}:
+        raise ValueError("Expected only Continuum.app and an Applications link in the DMG.")
+    app = mountpoint / "Continuum.app"
+    if app.is_symlink() or not app.is_dir():
+        raise ValueError("Expected a real Continuum.app directory in the DMG.")
+    link = mountpoint / "Applications"
+    if not link.is_symlink() or link.readlink() != Path("/Applications"):
+        raise ValueError("Expected an Applications link in the DMG.")
 
 
 def sha256(path):
@@ -200,6 +234,7 @@ def main():
     if args.mode in ("build", "stage") and bool(args.identity) != bool(args.team):
         parser.error("--identity and --team must be provided together.")
     try:
+        verify_versions()
         if args.mode == "build":
             build(args.identity, args.team)
         elif args.mode == "stage":

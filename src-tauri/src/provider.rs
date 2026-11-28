@@ -127,8 +127,10 @@ impl ProviderManager {
                 .await,
         )?;
         let body = bounded_registry_body(&mut response).await?;
+        if provider == ProviderKind::LmStudio {
+            return lm_studio_chat_ids(&body);
+        }
         let (list, field) = match provider {
-            ProviderKind::LmStudio => ("models", "key"),
             ProviderKind::Ollama => ("models", "name"),
             _ => ("data", "id"),
         };
@@ -136,7 +138,6 @@ impl ProviderManager {
             .as_array()
             .ok_or("Missing model list.")?
             .iter()
-            .filter(|model| provider != ProviderKind::LmStudio || model["type"] == "llm")
             .filter_map(|model| model[field].as_str())
             .map(str::to_owned)
             .collect::<Vec<_>>();
@@ -717,16 +718,39 @@ impl Adapter {
     }
 }
 
-fn lm_studio_model<'a>(body: &'a Value, id: &str) -> Option<&'a Value> {
-    let models = body["models"].as_array()?;
-    let chat = || models.iter().filter(|model| model["type"] == "llm");
-    chat()
-        .find(|model| {
-            model["loaded_instances"]
-                .as_array()
-                .is_some_and(|instances| instances.iter().any(|instance| instance["id"] == id))
+fn lm_studio_chat_models(body: &Value) -> Option<impl Iterator<Item = &Value> + Clone> {
+    Some(
+        body["models"]
+            .as_array()?
+            .iter()
+            .filter(|model| model["type"] == "llm"),
+    )
+}
+
+fn lm_studio_instances(model: &Value) -> impl Iterator<Item = &Value> {
+    model["loaded_instances"].as_array().into_iter().flatten()
+}
+
+fn lm_studio_chat_ids(body: &Value) -> Result<Vec<String>> {
+    let models = lm_studio_chat_models(body).ok_or("Missing model list.")?;
+    Ok(models
+        .flat_map(|model| {
+            std::iter::once(&model["key"])
+                .chain(lm_studio_instances(model).map(|instance| &instance["id"]))
         })
-        .or_else(|| chat().find(|model| model["key"] == id))
+        .filter_map(Value::as_str)
+        .filter(|id| valid_registry_identifier(id))
+        .map(str::to_owned)
+        .collect::<std::collections::BTreeSet<_>>()
+        .into_iter()
+        .collect())
+}
+
+fn lm_studio_model<'a>(body: &'a Value, id: &str) -> Option<&'a Value> {
+    let mut chat = lm_studio_chat_models(body)?;
+    chat.clone()
+        .find(|model| lm_studio_instances(model).any(|instance| instance["id"] == id))
+        .or_else(|| chat.find(|model| model["key"] == id))
 }
 
 #[cfg(test)]
@@ -782,6 +806,21 @@ fn lm_studio_metadata_matches_the_exact_loaded_alias() {
     );
     assert_eq!(lm_studio_model(&list, "qwen/qwen3.5-9b"), Some(found));
     assert!(lm_studio_model(&list, "missing").is_none());
+}
+
+#[cfg(test)]
+#[test]
+fn lm_studio_discovery_lists_loaded_chat_aliases_and_installed_chat_keys() {
+    let catalog = json!({"models":[
+        {"type":"embedding","key":"emb","loaded_instances":[{"id":"emb-alias"}]},
+        {"type":"llm","key":"cold","loaded_instances":[]},
+        {"type":"llm","key":"base","loaded_instances":[{"id":"base"},{"id":"chat-a"},{"id":"chat-b"},{"id":""},{"id":"invalid\nidentifier"}]}
+    ]});
+    assert_eq!(
+        lm_studio_chat_ids(&catalog).unwrap(),
+        ["base", "chat-a", "chat-b", "cold"]
+    );
+    assert!(lm_studio_chat_ids(&json!({"data":[]})).is_err());
 }
 
 fn local_endpoint(endpoint: Option<&str>) -> Result<String> {

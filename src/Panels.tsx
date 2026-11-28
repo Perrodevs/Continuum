@@ -66,13 +66,16 @@ export function ModelsPanel({ config, setConfig, report, discover, selected, ref
     let current = true;
     void api.metadata(draft).then((info) => { if (current) setMetadata(info); }).catch(() => {});
     return () => { current = false; };
-  }, [draft.provider, draft.model, draft.endpoint, attempt]);
+  }, [draft.provider, draft.model, draft.endpoint, attempt, focusRevision]);
 
   function save(event: FormEvent) {
     event.preventDefault();
     setSaving(true);
     void api.saveConfig(draft, selected).then(() => { setConfig(draft); setSaved(true); refresh(); }).catch(report).finally(() => setSaving(false));
   }
+  const detectedContext = Math.min(1_048_576, metadata?.loaded_context ?? Infinity, metadata?.maximum ?? Infinity);
+  const hasDetectedContext = metadata?.loaded_context != null || metadata?.maximum != null;
+  const effectiveContext = Math.min(draft.context_limit, detectedContext);
   return <Panel title="Models" description="Choose the app that runs your models, then select which model Continuum should use. Start the local server in LM Studio or Ollama first.">
     <div className="provider-grid">
       {(Object.keys(providers) as Provider[]).map((provider) => <button key={provider} className={"provider-card " + (draft.provider === provider ? "selected" : "")} aria-pressed={draft.provider === provider}
@@ -92,8 +95,8 @@ export function ModelsPanel({ config, setConfig, report, discover, selected, ref
       </select></label>
       {metadata && <div className="toolbar">
         <span className="subtle">{metadata.family && `${metadata.family} · `}Model maximum: {metadata.maximum?.toLocaleString() ?? "unknown"} · Loaded: {metadata.loaded_context?.toLocaleString() ?? "unknown"} · Tools: {metadata.tools === null ? "unknown" : metadata.tools ? "advertised" : "unsupported"}</span>
-        {(metadata.loaded_context || metadata.maximum) && <button type="button" className="button" onClick={() => {
-          setSaved(false); setDraft({ ...draft, context_limit: Math.min(1_048_576, (metadata.loaded_context ?? metadata.maximum)!) });
+        {hasDetectedContext && detectedContext >= 1024 && <button type="button" className="button" onClick={() => {
+          setSaved(false); setDraft({ ...draft, context_limit: detectedContext });
         }}>Use detected limit</button>}
       </div>}
       <details className="model-tuning" onInvalidCapture={(event) => { event.currentTarget.open = true; }}>
@@ -118,7 +121,11 @@ export function ModelsPanel({ config, setConfig, report, discover, selected, ref
             onChange={(event) => { setSaved(false); setDraft({ ...draft, context_limit: Number(event.target.value) }); }} /></label>
           <label>Output reserve (optional)<input type="number" min={64} max={524288} value={draft.output_limit ?? ""} placeholder="Automatic"
             onChange={(event) => { setSaved(false); setDraft({ ...draft, output_limit: event.target.value ? Number(event.target.value) : null }); }} /></label>
-          <p className="subtle">Continuum estimates prompt size and uses the lower limit when your provider reports one.</p>
+          <p className="subtle">{hasDetectedContext && effectiveContext < 1024
+            ? "This provider reports a context below Continuum’s minimum. Increase its context or choose another model."
+            : hasDetectedContext && effectiveContext < draft.context_limit
+              ? `Effective context: ${effectiveContext.toLocaleString()} tokens with the provider’s reported limits.`
+              : "Continuum estimates prompt size and uses the lower limit when your provider reports one."}</p>
         </div>
       </details>
       <div className="toolbar"><button className="button accent" disabled={saving}>{saved ? "Saved" : "Save model"}</button></div>
