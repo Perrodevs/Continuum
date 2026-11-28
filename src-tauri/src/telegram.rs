@@ -13,6 +13,8 @@ const API: &str = "https://api.telegram.org";
 const MAX_RESPONSE: usize = 128 * 1024;
 const MAX_AGE_SECONDS: i64 = 120;
 const POLL_SECONDS: u64 = 15;
+const MAX_RECONNECT_RETRIES: u32 = 30;
+const MAX_RECONNECT_DELAY_SECONDS: u64 = 60;
 const NETWORK_ERROR: &str = "Cannot reach Telegram.";
 const INTERRUPTED_REPLY: &str = "Telegram response was interrupted.";
 const TEMPORARY_SERVICE_ERROR: &str = "Telegram is temporarily unavailable.";
@@ -304,6 +306,16 @@ fn transient(error: &str) -> bool {
     )
 }
 
+fn reconnect_delay(error: &str, failures: u32) -> Option<Duration> {
+    (transient(error) && failures < MAX_RECONNECT_RETRIES).then(|| {
+        Duration::from_secs(
+            2_u64
+                .saturating_pow(failures + 1)
+                .min(MAX_RECONNECT_DELAY_SECONDS),
+        )
+    })
+}
+
 impl Worker {
     async fn request(
         &self,
@@ -372,6 +384,29 @@ impl Worker {
         Ok(updates)
     }
 
+    async fn updates_with_reconnect(
+        &self,
+        offset: i64,
+        timeout: u64,
+        limit: usize,
+        reconnecting: impl Fn(),
+    ) -> std::result::Result<Vec<Value>, &'static str> {
+        let mut failures = 0;
+        loop {
+            match self.updates(offset, timeout, limit).await {
+                Ok(updates) => return Ok(updates),
+                Err(error) => {
+                    let Some(delay) = reconnect_delay(error, failures) else {
+                        return Err(error);
+                    };
+                    failures += 1;
+                    reconnecting();
+                    tokio::time::sleep(delay).await;
+                }
+            }
+        }
+    }
+
     async fn listen(
         &self,
         phase: impl Fn(&'static str, Option<&'static str>),
@@ -379,28 +414,22 @@ impl Worker {
     ) -> std::result::Result<(), &'static str> {
         let mut offset = 0;
         // Begin after the last queued update. Do not act on pending messages from a previous run.
-        for update in self.updates(-1, 0, 1).await? {
+        for update in self
+            .updates_with_reconnect(-1, 0, 1, || phase("reconnecting", None))
+            .await?
+        {
             consume_offset(&mut offset, &update);
         }
         let started = now_seconds();
         let mut delivery_warning = None;
         phase("listening", delivery_warning);
-        let mut failures = 0;
         loop {
-            let updates = match self.updates(offset, POLL_SECONDS, 10).await {
-                Ok(updates) => {
-                    failures = 0;
-                    phase("listening", delivery_warning);
-                    updates
-                }
-                Err(error) if transient(error) && failures < 3 => {
-                    failures += 1;
+            let updates = self
+                .updates_with_reconnect(offset, POLL_SECONDS, 10, || {
                     phase("reconnecting", delivery_warning);
-                    tokio::time::sleep(Duration::from_secs(1 << failures)).await;
-                    continue;
-                }
-                Err(error) => return Err(error),
-            };
+                })
+                .await?;
+            phase("listening", delivery_warning);
             for update in updates {
                 if consume_offset(&mut offset, &update) {
                     let Some(command) =
@@ -521,6 +550,24 @@ mod tests {
         assert!(decode(b"0\n1:abcdefghijklmnopqrstuvwxyz").is_err());
     }
 
+    #[test]
+    fn reconnect_waits_are_bounded_and_apply_only_to_temporary_failures() {
+        let delays: Vec<u64> = (0..MAX_RECONNECT_RETRIES)
+            .map(|attempt| reconnect_delay(NETWORK_ERROR, attempt).unwrap().as_secs())
+            .collect();
+        assert_eq!(&delays[..6], &[2, 4, 8, 16, 32, 60]);
+        assert_eq!(delays.iter().sum::<u64>(), 1_562);
+        assert_eq!(reconnect_delay(NETWORK_ERROR, MAX_RECONNECT_RETRIES), None);
+        for error in [
+            "Telegram rejected the bot credential or the destination.",
+            "The bot already has a webhook or another polling client.",
+            "Telegram rate limit reached. Start listening again later.",
+            "Invalid Telegram response.",
+        ] {
+            assert_eq!(reconnect_delay(error, 0), None);
+        }
+    }
+
     #[tokio::test]
     async fn polling_recovers_from_lost_reply_without_replaying_a_command() {
         use std::{
@@ -530,7 +577,7 @@ mod tests {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let origin = format!("http://{}", listener.local_addr().unwrap());
         let fixture = std::thread::spawn(move || {
-            for step in 0..7 {
+            for step in 0..8 {
                 let (mut stream, _) = listener.accept().unwrap();
                 stream
                     .set_read_timeout(Some(Duration::from_secs(5)))
@@ -558,12 +605,17 @@ mod tests {
                         assert!(route.contains("/getUpdates "));
                         assert_eq!(body["offset"], -1);
                         assert_eq!(body["allowed_updates"], json!(["message"]));
+                        ("503 Service Unavailable", Value::Null)
+                    }
+                    1 => {
+                        assert!(route.contains("/getUpdates "));
+                        assert_eq!(body["offset"], -1);
                         (
                             "200 OK",
                             json!([update(5, 400, now_seconds(), "/stopchat")]),
                         )
                     }
-                    1 => {
+                    2 => {
                         assert!(route.contains("/getUpdates "));
                         assert_eq!(body["offset"], 6);
                         std::thread::sleep(Duration::from_secs(1));
@@ -578,19 +630,19 @@ mod tests {
                             ]),
                         )
                     }
-                    2 => {
+                    3 => {
                         assert!(route.contains("/sendMessage "));
                         assert_eq!(body["chat_id"], 400);
                         assert_eq!(body["text"], "fixture cancelled");
                         assert_eq!(body["protect_content"], true);
                         ("502 Bad Gateway", Value::Null)
                     }
-                    3 => {
+                    4 => {
                         assert!(route.contains("/getUpdates "));
                         assert_eq!(body["offset"], 9);
                         ("503 Service Unavailable", Value::Null)
                     }
-                    4 => {
+                    5 => {
                         assert!(route.contains("/getUpdates "));
                         assert_eq!(body["offset"], 9);
                         let now = now_seconds();
@@ -602,7 +654,7 @@ mod tests {
                             ]),
                         )
                     }
-                    5 => {
+                    6 => {
                         assert!(route.contains("/sendMessage "));
                         assert_eq!(body["chat_id"], 400);
                         assert_eq!(body["text"], "fixture status");
@@ -637,7 +689,7 @@ mod tests {
         let commands = std::cell::RefCell::new(Vec::new());
         let statuses = std::cell::RefCell::new(Vec::new());
         let result = tokio::time::timeout(
-            Duration::from_secs(12),
+            Duration::from_secs(15),
             worker.listen(
                 |phase, diagnostic| statuses.borrow_mut().push((phase, diagnostic)),
                 |command| {
@@ -654,6 +706,7 @@ mod tests {
         .unwrap();
         assert_eq!(commands.into_inner(), [Command::StopChat, Command::Status]);
         let statuses = statuses.into_inner();
+        assert_eq!(statuses.first(), Some(&("reconnecting", None)));
         assert!(statuses.contains(&("reconnecting", Some(UNCONFIRMED_DELIVERY))));
         assert_eq!(statuses.last(), Some(&("listening", None)));
         assert_eq!(

@@ -21,8 +21,12 @@ The dedicated bot is the sole polling client for this feature. Starting skips qu
 
 When a transient network or server error prevents confirmation of a reply, the listener keeps polling. It records the update offset before dispatch, so it can continue even when the command already took effect. The local panel warns about unconfirmed delivery until a later reply is confirmed. Check local Chat state or send a new `/status` to clarify the outcome. Invalid credentials, polling conflicts and rate limits still stop the listener for local review.
 
+Temporary failures while connecting or polling enter **Reconnecting**. The listener retries the same offset up to 30 times with a delay starting at two seconds and capped at one minute. The maximum accumulated delay is about 26 minutes, plus request time. A successful poll resets the retry count. **Stop listening** cancels a pending request or a reconnect wait. Messages older than two minutes still expire, including commands sent during an outage. Longer failures require starting a new listener locally.
+
 ## Evidence
 
 Offline Rust tests use a synthetic Telegram transport and disposable data. They check a skipped backlog, wrong sender, duplicate update, revoked listener, cancellation opt-in, and Agent exclusion. An arm64 native build ran with a disposable profile. The card showed a stopped listener, remote cancellation off, and a secure token field in the native prompt. Cancelling the prompt left the listener stopped. Real credentials, Telegram delivery and overnight connectivity await the owner's live test.
 
 A follow-up loopback fixture returned HTTP 502 when acknowledging an authorized cancellation and HTTP 503 on the next poll. The same update then reappeared, followed by a new status command. The fixture observed exactly one cancellation dispatch, one dispatch for the later status, and successful delivery only for the later reply. A browser fixture using the actual React card with Tauri IPC substituted recorded `allowStop=true` for the explicitly approved start and `allowStop=false` after stop and start without a new opt-in.
+
+The extended loopback fixture also returns HTTP 503 on the first backlog query. It checks recovery at the same startup offset and confirms that the earlier queued command still cannot dispatch. A separate regression checks the full delay schedule, retry limit and immediate stop on permanent errors.

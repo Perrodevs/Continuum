@@ -19,6 +19,7 @@ This history records engineering milestones. Versions without a verified publica
 - Reject an app or helper built for a newer macOS version than the bundle declares.
 - Explain when a reply reaches its output limit after the local provider reported reasoning and before any visible text arrived.
 - Consume Telegram cancellation opt-in on start and keep polling after a transient reply failure without sending the reply or running the command again.
+- Reconnect Telegram after temporary startup and polling failures with a bounded backoff at the same update offset.
 - Explain the current provider requirements in Setup on macOS 13 and pin the desktop frontend's Safari 16 build target.
 - Reject backup restores when the candidate has SQLite sidecars, including dangling links, or shares a hard link.
 - Return keyboard focus to the Tool Inspector selector after an exact call is denied, completed or expired, respecting focus moved elsewhere.

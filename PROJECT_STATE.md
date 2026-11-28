@@ -30,7 +30,7 @@ Notarization operates on a private copy verified against the approved DMG digest
 
 The bundled SQLite engine is now 3.54.1 with schema 015. The macOS arm64 dependency audit cleared the reported SQLite vulnerability, and the native validation build opened an existing disposable profile and restored its existing backup. [SQLite update evidence](docs/PRODUCTION_PREFLIGHT.md#bundled-sqlite-advisory)
 
-The optional Telegram companion has a locally activated single-account interface for `/status` and opt-in `/stopchat`. Synthetic protocol and UI checks verified fresh opt-in after stopping and continued polling after a lost reply without replaying the command. Live pairing and delivery remain pending. [Telegram companion](docs/TELEGRAM_COMPANION.md) · [Upstream research](docs/UPSTREAM_RESEARCH.md)
+The optional Telegram companion has a locally activated single-account interface for `/status` and opt-in `/stopchat`. Synthetic protocol and UI checks verified fresh opt-in after stopping, bounded reconnect at startup and during polling, and no replay after a lost reply. Live pairing and delivery remain pending. [Telegram companion](docs/TELEGRAM_COMPANION.md) · [Upstream research](docs/UPSTREAM_RESEARCH.md)
 
 | State | Capabilities and evidence |
 | --- | --- |
