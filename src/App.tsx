@@ -528,7 +528,7 @@ export default function App() {
             <Plus size={13} /><span>Show more history</span></button>}
         </div>}
       </nav>
-      <div className="sidebar-foot" title={`PoshoDEV · ${version} Alpha`}><span>PoshoDEV</span><small>{version} Alpha</small></div>
+      <div className="sidebar-foot" title={`PoshoDEV · ${version}`}><span>PoshoDEV</span><small>{version}</small></div>
     </aside>
     <main className="main" ref={mainView} tabIndex={-1} aria-label={page === "Chat" ? current?.title || "Chat" : undefined}>
       {isChat && <header className="pagebar">

@@ -4,6 +4,8 @@ This history records engineering milestones. Versions without a verified publica
 
 ## [Unreleased]
 
+## [1.0.0] · Stable source build
+
 ### Added
 
 - Render bounded visual explanations in Chat with Motion, Konva and Proton. Include a sample that runs without a model and source exports for Motion Canvas and Manim.

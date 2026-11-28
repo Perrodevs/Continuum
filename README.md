@@ -2,7 +2,7 @@
 
 # Continuum
 
-**Persistent Intelligence** · PoshoDEV · **0.9.5 Alpha · Integration Foundation**
+**Persistent Intelligence** · PoshoDEV · **1.0.0 · Apple Silicon source build**
 
 Chat can display step-by-step visual explanations. Try the built-in example, or ask a local model for an animated diagram. Export the verified scene structure as source for Motion Canvas or Manim. [Visual explanations and upstream projects](docs/VISUAL_EXPLANATIONS.md)
 
