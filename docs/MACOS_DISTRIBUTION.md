@@ -28,12 +28,12 @@ python3 tools/release/macos-release.py notarize "$REVIEWED_DMG" \
   --confirm-upload-sha256 "$REVIEWED_SHA256" --source-commit "$REVIEWED_COMMIT"
 ```
 
-The upload command verifies team scope and payload, requires the reviewed digest, accepts only Apple's `Accepted` response, staples and validates the ticket, runs Gatekeeper and writes a fresh `.notarized.sha256` sidecar. The operator supplies the preconfigured Keychain profile and tests installation separately. [Account enrollment](https://developer.apple.com/help/account/membership/program-enrollment/) · [Signing requirements](https://developer.apple.com/documentation/technotes/tn3127-inside-code-signing-requirements/)
+The upload command takes a private copy of the signed DMG. It checks the approved SHA-256 and verifies the team and payload on that copy before submitting it. A new sibling directory named `<reviewed-stem>-notarized` is reserved before the upload to reject concurrent submissions from the same source path. After Apple's `Accepted` response it checks the submitted digest again, staples the copy, validates the ticket, runs Gatekeeper and rechecks the mounted payload. The reviewed input stays intact. The command prints the final DMG path in the reserved directory. Use that `.notarized.dmg` and its `.notarized.sha256` sidecar for delivery review. The operator supplies the preconfigured Keychain profile and tests installation separately. [Account enrollment](https://developer.apple.com/help/account/membership/program-enrollment/) · [Signing requirements](https://developer.apple.com/documentation/technotes/tn3127-inside-code-signing-requirements/)
 
 Use the independently reviewed **final** digest after stapling to verify the artifact in a separate read-only pass:
 
 ```sh
-python3 tools/release/macos-release.py verify-delivery "$REVIEWED_DMG" \
+python3 tools/release/macos-release.py verify-delivery "$NOTARIZED_DMG" \
   --build-dir "$release/build" --team "$TEAM_ID" --expected-sha256 "$FINAL_SHA256" \
   --source-commit "$REVIEWED_COMMIT"
 ```
@@ -49,7 +49,7 @@ The verifier checks the exact bytes before and after inspection, evaluates the D
 ## Stage, notarize and validate
 
 1. Put only the verified app and an Applications link in a clean staging directory. Create a read-only UDZO DMG with `hdiutil create -format UDZO -volname Continuum -srcfolder <staging> <dmg>`. Sign the image with `codesign --sign "$APPLE_SIGNING_IDENTITY" --identifier dev.posho.continuum.dmg --timestamp <dmg>`. Verify the image signature and open or mount read-only to confirm contents. Developer ID Installer is needed only for a separately chosen installer package.
-2. Have the authorized operator provision a Keychain profile with `xcrun notarytool store-credentials` using Apple's supported account authentication. Once upload is authorized, submit the exact signed DMG with `xcrun notarytool submit <dmg> --keychain-profile <profile> --wait`. Require Apple's `Accepted` status and retain the submission identifier outside public artifacts. Inspect the official log on rejection. Staple and validate with `xcrun stapler staple <dmg>` and `xcrun stapler validate <dmg>`.
+2. Have the authorized operator provision a Keychain profile with `xcrun notarytool store-credentials` using Apple's supported account authentication. Once upload is authorized, use the release script with the reviewed SHA-256. Require Apple's `Accepted` status and retain the submission identifier outside public artifacts. Inspect the official log on rejection. If Apple accepted the submission and a local follow-up step failed, keep the identifier and reviewed input to diagnose the failure before trying another upload.
 3. Run `spctl --assess --type open --context context:primary-signature -vv <dmg>` on the stapled distribution. On a clean macOS account or representative Mac, install from the image with normal Gatekeeper behavior, launch and check `spctl --assess --type execute -vv <installed-app>`. Verify first launch, a clean upgrade with fictional data, Keychain/TCC behavior and an approved guest execution. Include the oldest supported macOS in compatibility testing. If the app is also distributed separately, create and validate its own notarized delivery artifact.
 4. Record the final artifact SHA-256, supported versions, actual results and signature verification. Keep Gatekeeper enabled throughout.
 

@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import plistlib
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import call, patch
 
@@ -81,6 +82,92 @@ class ReleaseChecks(unittest.TestCase):
                     side_effect=lambda *_: dmg.write_bytes(b"changed on disk")):
                 with self.assertRaisesRegex(ValueError, "final DMG SHA-256"):
                     release.verify_delivery(dmg, build, "TEAMID1234", expected, commit)
+
+    def notarization_fixture(self, root):
+        dmg = root / "reviewed.dmg"
+        dmg.write_bytes(b"reviewed fixture bytes")
+        return SimpleNamespace(
+            dmg=dmg, build_dir=root / "build", team="TEAMID1234",
+            source_commit="a" * 40, keychain_profile="test-profile",
+            confirm_upload_sha256=release.sha256(dmg),
+        )
+
+    def test_notarization_uses_a_private_copy_when_the_source_path_changes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            args = self.notarization_fixture(root)
+            reviewed = args.dmg.read_bytes()
+            received = []
+
+            def simulate_apple(_binary, tool, action, submitted, *_, **__):
+                self.assertNotEqual(submitted, args.dmg)
+                self.assertEqual(submitted.parent.stat().st_mode & 0o777, 0o700)
+                self.assertEqual(submitted.read_bytes(), reviewed)
+                received.append((tool, action, submitted))
+                if tool == "notarytool":
+                    with self.assertRaisesRegex(ValueError, "output directory already exists"):
+                        release.notarize(args)
+                    args.dmg.write_bytes(b"another file at the original path")
+                    return b'{"id":"fixture-id","status":"Accepted"}'
+                submitted.write_bytes(reviewed + b" synthetic ticket")
+
+            with patch.object(release, "verify_signature") as signature, \
+                    patch.object(release, "verify_image") as image, \
+                    patch.object(release, "verify_stapled") as stapled, \
+                    patch.object(release, "command", side_effect=simulate_apple), \
+                    patch("builtins.print"):
+                release.notarize(args)
+
+            submitted = received[0][2]
+            self.assertEqual(received, [
+                ("notarytool", "submit", submitted),
+                ("stapler", "staple", submitted),
+            ])
+            signature.assert_called_once_with(submitted, args.team)
+            stapled.assert_called_once_with(submitted, args.team)
+            self.assertEqual(image.call_args_list, [
+                call(submitted, args.build_dir, args.team, args.source_commit),
+                call(submitted, args.build_dir, args.team, args.source_commit),
+            ])
+            self.assertEqual(args.dmg.read_bytes(), b"another file at the original path")
+            final = root / "reviewed-notarized" / "reviewed.notarized.dmg"
+            self.assertEqual(final.read_bytes(), reviewed + b" synthetic ticket")
+            self.assertEqual(final.with_suffix(".sha256").read_text(),
+                             f"{release.sha256(final)}  {final.name}\n")
+            self.assertFalse(submitted.parent.exists())
+
+    def test_notarization_rejects_unreviewed_bytes_and_existing_output_before_upload(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            args = self.notarization_fixture(root)
+            args.dmg.write_bytes(b"changed before snapshot")
+            with patch.object(release, "command") as command:
+                with self.assertRaisesRegex(ValueError, "exact reviewed DMG"):
+                    release.notarize(args)
+                self.assertEqual(list(root.iterdir()), [args.dmg])
+                (root / "reviewed-notarized").symlink_to(root / "absent")
+                with self.assertRaisesRegex(ValueError, "output directory already exists"):
+                    release.notarize(args)
+                command.assert_not_called()
+
+    def test_notarization_stops_before_stapling_if_the_snapshot_changes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            args = self.notarization_fixture(root)
+            reviewed = args.dmg.read_bytes()
+
+            def simulate_changed_snapshot(_binary, _tool, _action, submitted, *_, **__):
+                submitted.write_bytes(b"changed while submitting")
+                return b'{"id":"fixture-id","status":"Accepted"}'
+
+            with patch.object(release, "verify_signature"), patch.object(release, "verify_image"), \
+                    patch.object(release, "command", side_effect=simulate_changed_snapshot) as command, \
+                    patch("builtins.print"):
+                with self.assertRaisesRegex(ValueError, "submitted copy changed before stapling"):
+                    release.notarize(args)
+                command.assert_called_once()
+            self.assertEqual(args.dmg.read_bytes(), reviewed)
+            self.assertEqual(list(root.iterdir()), [args.dmg])
 
     def test_reviewed_commit_requires_matching_clean_checkout(self):
         commit = "a" * 40

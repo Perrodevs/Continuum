@@ -26,6 +26,8 @@ The Tool Inspector returns focus after an exact review closes. The Apple Silicon
 
 The release script embeds the reviewed Git SHA before app signing and compares the mounted app with that SHA. A local production-config build verified the commit match, wrong-commit rejection and signature failure after modifying the commit field in a disposable copy. [Candidate traceability evidence](docs/PRODUCTION_PREFLIGHT.md#source-commit-bound-to-the-macos-bundle)
 
+Notarization operates on a private copy verified against the approved DMG digest. The command preserves the reviewed input and places the verified stapled copy and checksum in a new directory. The local CLI rejected a wrong digest and an unsigned image before service contact. [Notarization input and output evidence](docs/PRODUCTION_PREFLIGHT.md#notarization-input-and-output-isolation)
+
 The bundled SQLite engine is now 3.54.1 with schema 015. The macOS arm64 dependency audit cleared the reported SQLite vulnerability, and the native validation build opened an existing disposable profile and restored its existing backup. [SQLite update evidence](docs/PRODUCTION_PREFLIGHT.md#bundled-sqlite-advisory)
 
 The optional Telegram companion has a locally activated single-account interface for `/status` and opt-in `/stopchat`. Synthetic protocol and UI checks verified fresh opt-in after stopping and continued polling after a lost reply without replaying the command. Live pairing and delivery remain pending. [Telegram companion](docs/TELEGRAM_COMPANION.md) · [Upstream research](docs/UPSTREAM_RESEARCH.md)

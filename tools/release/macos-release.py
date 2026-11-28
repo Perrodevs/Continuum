@@ -2,12 +2,14 @@
 """Build or inspect Continuum locally. Apple submission is a separate action."""
 
 import argparse
+from contextlib import suppress
 import hashlib
 import json
 import os
 from pathlib import Path
 import plistlib
 import re
+import shutil
 import subprocess
 import tempfile
 import tomllib
@@ -261,19 +263,45 @@ def verify_delivery(dmg, build_dir, team, expected, source_commit):
 
 
 def notarize(args):
-    verify_signature(args.dmg, args.team)
-    verify_image(args.dmg, args.build_dir, args.team, args.source_commit)
-    require_digest(args.dmg, args.confirm_upload_sha256, "Upload requires the exact reviewed DMG SHA-256.")
-    result = json.loads(command(
-        "/usr/bin/xcrun", "notarytool", "submit", args.dmg, "--keychain-profile",
-        args.keychain_profile, "--wait", "--output-format", "json", capture=True,
-    ))
-    print(f"Apple submission {result.get('id')}: {result.get('status')}")
-    if result.get("status") != "Accepted":
-        raise ValueError("Apple did not accept the submission. Review the submission log.")
-    command("/usr/bin/xcrun", "stapler", "staple", args.dmg)
-    verify_stapled(args.dmg, args.team)
-    write_checksum(args.dmg, args.dmg.with_suffix(".notarized.sha256"))
+    output = args.dmg.with_name(f"{args.dmg.stem}-notarized")
+    if output.is_relative_to(ROOT):
+        raise ValueError("Keep distribution artifacts outside the repository.")
+    if output.exists() or output.is_symlink():
+        raise ValueError("The notarized output directory already exists.")
+    if not args.dmg.is_file():
+        raise ValueError("Expected a signed DMG file.")
+
+    expected = args.confirm_upload_sha256
+    message = "Upload requires the exact reviewed DMG SHA-256."
+    with tempfile.TemporaryDirectory(prefix=".continuum-notary-", dir=output.parent) as folder:
+        staged = Path(folder) / args.dmg.name
+        shutil.copyfile(args.dmg, staged)
+        require_digest(staged, expected, message)
+        verify_signature(staged, args.team)
+        verify_image(staged, args.build_dir, args.team, args.source_commit)
+        require_digest(staged, expected, message)
+        output.mkdir(mode=0o700)
+        try:
+            result = json.loads(command(
+                "/usr/bin/xcrun", "notarytool", "submit", staged, "--keychain-profile",
+                args.keychain_profile, "--wait", "--output-format", "json", capture=True,
+            ))
+            print(f"Apple submission {result.get('id')}: {result.get('status')}", flush=True)
+            if result.get("status") != "Accepted":
+                raise ValueError("Apple did not accept the submission. Review the submission log.")
+            require_digest(staged, expected, "The submitted copy changed before stapling.")
+            command("/usr/bin/xcrun", "stapler", "staple", staged)
+            verify_stapled(staged, args.team)
+            verify_image(staged, args.build_dir, args.team, args.source_commit)
+
+            final = output / f"{args.dmg.stem}.notarized.dmg"
+            os.link(staged, final)
+            write_checksum(final, final.with_suffix(".sha256"))
+        except BaseException:
+            with suppress(OSError):
+                output.rmdir()
+            raise
+        print(final)
 
 
 def main():

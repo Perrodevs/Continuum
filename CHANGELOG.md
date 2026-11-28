@@ -24,6 +24,7 @@ This history records engineering milestones. Versions without a verified publica
 - Return keyboard focus to the Tool Inspector selector after an exact call is denied, completed or expired, respecting focus moved elsewhere.
 - Seal the reviewed Git commit in macOS build metadata and check it through distribution staging, notarization and delivery.
 - Upgrade bundled SQLite to 3.54.1 to address RUSTSEC-2026-0459 while keeping the existing database schema.
+- Submit the verified private copy of a signed macOS image and preserve the reviewed input when creating the stapled delivery artifact.
 
 ## [0.9.5 Alpha] · Integration Foundation
 
