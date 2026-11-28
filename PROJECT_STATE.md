@@ -1,10 +1,10 @@
 # Project state · Continuum
 
-**Current version · 0.9.3 Alpha, schema 015, status PARTIAL.** Persistent Intelligence. Developer PoshoDEV.
+**Current version · 0.9.4 Alpha, schema 015, open release gates.** Persistent Intelligence. Developer PoshoDEV.
 
 ## Current baseline and priorities
 
-Planning branch `feature/master-roadmap` starts at `0a7bac49f29c33d600b89bb45e38bc113196c7be` from `feature/final-validation-release-prep`. At audit, the worktree also contained uncommitted first-run UX and Voice changes. The native First Look evidence covers that working build. GitHub reported the repository private and the remote `main` and `v0.2.1-alpha` references matched local values. The package, Rust and Tauri metadata agree on 0.9.3. The source's current schema is 015.
+`feature/master-roadmap` extends the verified 0.9.3 source at `5dda94a`. Product Reliability improves setup guidance for providers that are missing, offline or missing usable models, and verifies the memory scope that reaches Chat after restart. The package, Rust and Tauri metadata agree on 0.9.4. Schema 015 carries forward without a migration. [Product Reliability validation](docs/PRODUCT_RELIABILITY_094.md)
 
 | State | Capabilities and evidence |
 | --- | --- |
@@ -15,7 +15,7 @@ Planning branch `feature/master-roadmap` starts at `0a7bac49f29c33d600b89bb45e38
 | Disabled | Voice Mode is hidden in the current worktree by `voiceModeAvailable`. Audio code and settings remain available for future separate qualification. One physical mic capture was reported by the owner. Full bilingual, denial, playback and recovery scopes are open. |
 | Experimental | Goal Mode has four supervised advisory stages and bounded local routing. Genesis observations are specific to their fixtures and models. Lexicon and Presence are optional local UI features. Direct MLX and llama.cpp adapters and authenticated remote inference remain planned. |
 
-The earlier native First Look run passed 25 frontend tests, 183 filtered Rust tests and 11 real guest scenarios. The current stability pass passed 30 frontend tests and 185 filtered Rust tests with Voice excluded, strict Clippy, formatting, and the optimized Apple Silicon validation build. SQLite integrity and foreign keys passed in the disposable profile. Spoken accessibility and a signed, notarized clean installation remain open. The active version remains 0.9.3. [Stability verification](docs/STABILITY_VALIDATION_093.md)
+The earlier native First Look run passed 25 frontend tests, 183 filtered Rust tests and 11 real guest scenarios. The 0.9.3 stability pass passed 30 frontend and 185 filtered Rust tests, strict Clippy, formatting and the optimized Apple Silicon validation build. SQLite integrity and foreign keys passed in the disposable profile. Spoken accessibility and a signed, notarized clean installation remain open. [Stability verification](docs/STABILITY_VALIDATION_093.md)
 
 [Native validation](docs/NATIVE_FUNCTIONAL_VALIDATION_093.md) · [Known issues](KNOWN_ISSUES.md) · [Release readiness](docs/RELEASE_READINESS.md) · [Master roadmap](MASTER_ROADMAP.md)
 

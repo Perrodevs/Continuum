@@ -7,7 +7,8 @@ use crate::{
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
-pub(crate) const CHAT_MEMORY_RULE: &str = "\nOnly Continuum’s application receipts establish memory changes. Do not claim that you saved or deleted memory. Direct unclear requests to Memory Core.";
+pub(crate) const CHAT_MEMORY_RULE: &str = "\nOnly app receipts verify memory changes. Never claim you changed memory. Refer unclear memory requests to Memory Core.";
+pub(crate) const CHAT_TASK_RULE: &str = "\nCreative and exact-text replies are allowed.";
 
 #[derive(Clone, Copy, Deserialize, Serialize)]
 pub struct Thresholds {
@@ -147,6 +148,7 @@ pub fn reconstruct_counted(
         crate::personality::COMMUNICATION_BOUNDARY
     );
     if mode == "chat" {
+        instructions.push_str(CHAT_TASK_RULE);
         instructions.push_str(CHAT_MEMORY_RULE);
     }
     let original_system = if instructions.trim().is_empty() {
@@ -466,6 +468,25 @@ pub fn runs(db: &Connection, session: i64) -> Result<Vec<Run>> {
 mod tests {
     use super::*;
     use std::path::Path;
+
+    #[test]
+    fn chat_guidance_allows_ordinary_text_tasks_and_preserves_the_receipt_boundary() {
+        let db = crate::db::Database::open(Path::new(":memory:")).unwrap();
+        let chat = crate::chat::create(&db, "chat", None).unwrap();
+        let agent = crate::chat::create(&db, "agent", None).unwrap();
+        let conn = db.lock().unwrap();
+        for (session, is_chat) in [(chat, true), (agent, false)] {
+            let request = "Reply with exactly: Blue lantern.";
+            let user = crate::chat::insert_user(&conn, session, request).unwrap();
+            let prompt =
+                reconstruct(&conn, session, user, 4096, None, &Default::default()).unwrap();
+            let system = &prompt.messages[0].content;
+            assert!(system.starts_with(crate::personality::COMMUNICATION_BOUNDARY));
+            assert_eq!(system.contains(CHAT_TASK_RULE), is_chat);
+            assert_eq!(system.contains(CHAT_MEMORY_RULE), is_chat);
+            assert_eq!(prompt.messages.last().unwrap().content, request);
+        }
+    }
 
     #[test]
     fn compacts_with_sources_keeps_history_and_refuses_large_current_prompt() {

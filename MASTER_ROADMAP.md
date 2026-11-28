@@ -8,7 +8,7 @@ Continuum is a local-first desktop assistant that carries useful context across 
 2. Prove tools and integrations end to end. Discovery, authorization, actual execution, evidence, revocation, and recovery each need acceptance.
 3. Let a new user install Continuum, choose a suitable model, get a first reply, and understand the application without coaching.
 
-Current baseline is **0.9.3 Alpha · PARTIAL**. The release candidate requires an explicit decision and the evidence listed in the release strategy. Version labels below are proposed sequencing. Review the [current backlog](ROADMAP.md), [project state](PROJECT_STATE.md), and [release strategy](RELEASE_STRATEGY.md).
+Current engineering baseline is **0.9.4 Alpha · Product Reliability**. The release candidate requires an explicit decision and the evidence listed in the release strategy. Later version labels are proposed sequencing. Review the [current backlog](ROADMAP.md), [project state](PROJECT_STATE.md), and [release strategy](RELEASE_STRATEGY.md).
 
 ## Six product pillars
 
@@ -25,11 +25,11 @@ Current baseline is **0.9.3 Alpha · PARTIAL**. The release candidate requires a
 
 | Candidate | Value, dependency and acceptance |
 | --- | --- |
-| **0.9.4 · Product Reliability** | Close the 0.9.3 defects and qualify first response on a clean installation, provider with no model, long-term memory, cancellation, resource behavior, recovery and permissions. Reuse the current runtime and disposable evidence fixtures. |
+| **0.9.4 · Product Reliability** | Current Alpha. Guided setup recovers from a stopped provider and an empty catalog. Local first reply and restarted memory scope have disposable evidence. Clean installation and spoken accessibility remain release gates. |
 | **0.9.5 · Integration Foundation** | Consolidate the existing MCP registry and discovery, document lifecycle and permissions, and verify bounded local calls, approvals and activity end to end. The proposed 1.1 phase expands external connectors after this foundation is stable. |
 | **0.9.6 · Model & Runtime Expansion** | Optional experiment. Compare existing models and candidate engines, hardware discovery, model inventory and performance with measured resource bounds. Limit changes to experiments unless a supported candidate passes verification and the scope is approved. |
 
-These labels are planning candidates. The release candidate may proceed once its mandatory evidence is sufficient and the owner approves it. The proposed experimental runtime work does not gate the candidate. Stable 1.0 remains a separate publication decision tied to the exact build, release evidence and user documentation.
+Later labels are planning candidates. The release candidate may proceed once its mandatory evidence is sufficient and the owner approves it. Stable 1.0 remains a separate publication decision tied to the exact build, release evidence and user documentation.
 
 ## Proposed sequence
 

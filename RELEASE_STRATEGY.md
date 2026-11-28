@@ -1,6 +1,6 @@
 # Continuum release strategy
 
-**Current assessment · 0.9.3 Alpha is PARTIAL.** Use the [acceptance matrix](docs/RELEASE_READINESS.md) to evaluate readiness. Keep a release candidate and a stable 1.0 publication as separate user decisions.
+**Current assessment · 0.9.4 Alpha has open release gates.** Use the [acceptance matrix](docs/RELEASE_READINESS.md) to evaluate readiness. Keep a release candidate and a stable 1.0 publication as separate user decisions.
 
 ## Release scope
 
@@ -15,7 +15,7 @@
 3. Run migrations and restoration against disposable databases with verified backup. Measure time to start and reach first reply, memory and swap, idle cost, cancellation and cleanup. Record model and VM configurations with each measurement.
 4. Build approved Apple Silicon artifacts with the correct application and helper entitlements. Verify the digest and local signatures. Require an authorized Developer ID, notarization and stapling, then check Gatekeeper and a clean install on each supported macOS baseline. The bundle declares macOS 13.0. Clean installation on the declared minimum remains unverified.
 5. Review README, installation, troubleshooting, privacy and changelog against the candidate behavior. Document which optional features are unavailable. Preserve historical reports and archive only sanitized evidence.
-6. Request the owner's release decision after all critical gates pass. Keep the approved digest, commit, packaging evidence and rollback instructions together. Changes to version, privacy policy, signing/release authorization or repository visibility require their own decision.
+6. Tell the owner before changing any version number. Request the owner's release decision after all critical gates pass. Keep the approved digest, commit, packaging evidence and rollback instructions together. Changes to privacy policy, signing authorization, publication or repository visibility require their own decision.
 
 ## Distribution and rollback
 

@@ -664,6 +664,86 @@ mod tests {
     }
 
     #[test]
+    fn restarted_chat_injects_only_current_memory_and_respects_workspace_revocation() {
+        let fixture = tempfile::tempdir().unwrap();
+        let db_path = fixture.path().join("recall.sqlite3");
+        let first_dir = tempfile::tempdir().unwrap();
+        let second_dir = tempfile::tempdir().unwrap();
+        let db = Database::open(&db_path).unwrap();
+        let first = crate::workspace::register(&db, first_dir.path().to_str().unwrap()).unwrap();
+        let second = crate::workspace::register(&db, second_dir.path().to_str().unwrap()).unwrap();
+        crate::workspace::grant(&db, first, true).unwrap();
+        crate::workspace::grant(&db, second, true).unwrap();
+        crate::automatic_memory::set_enabled(&db, true).unwrap();
+        let config = ModelConfig {
+            model: "fixture-model".into(),
+            ..ModelConfig::default()
+        };
+        let facts = [
+            (
+                None,
+                "I am the creator of fictional Larkstone.",
+                "Larkstone",
+            ),
+            (Some(first), "Our project uses Ironquay.", "Ironquay"),
+            (Some(second), "Our project uses Flintmere.", "Flintmere"),
+        ];
+        for (workspace, fact, _) in facts {
+            let conversation = create(&db, "chat", workspace).unwrap();
+            prepare(&db, conversation, Some(fact.into()), &config).unwrap();
+        }
+        drop(db);
+
+        let db = Database::open(&db_path).unwrap();
+        let mut first_chat = None;
+        for (scope, _, own_fact) in facts {
+            let conversation = create(&db, "chat", scope).unwrap();
+            let prepared = prepare(
+                &db,
+                conversation,
+                Some("Review Larkstone, Ironquay, and Flintmere.".into()),
+                &config,
+            )
+            .unwrap();
+            let reference_text = prepared
+                .prompt
+                .iter()
+                .filter(|message| message.role == "system")
+                .map(|message| message.content.as_str())
+                .collect::<Vec<_>>()
+                .join("\n");
+            for (_, _, fact) in facts {
+                assert_eq!(reference_text.contains(fact), fact == own_fact, "{fact}");
+            }
+            if scope == Some(first) {
+                first_chat = Some(conversation);
+            }
+        }
+
+        {
+            let conn = db.lock().unwrap();
+            for (_, fact, _) in facts {
+                assert!(crate::memory::validate_external_arguments(
+                    &conn,
+                    &serde_json::json!({ "description": fact }),
+                )
+                .is_err());
+            }
+            assert!(crate::memory::validate_external_arguments(
+                &conn,
+                &serde_json::json!({ "description": "Review the fictional sample." }),
+            )
+            .is_ok());
+        }
+
+        crate::workspace::grant(&db, first, false).unwrap();
+        let first_chat = first_chat.unwrap();
+        let saved_messages = messages(&db, first_chat).unwrap().len();
+        assert!(prepare(&db, first_chat, Some("Recall Ironquay.".into()), &config).is_err());
+        assert_eq!(messages(&db, first_chat).unwrap().len(), saved_messages);
+    }
+
+    #[test]
     fn regenerate_keeps_original_responses_and_uses_latest_successful_reply() {
         let db = Database::open(std::path::Path::new(":memory:")).unwrap();
         let id = create(&db, "chat", None).unwrap();

@@ -1,12 +1,26 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { modelSelection, setupStep } from "../src/setupWizardFlow.ts";
+import { modelSelection, providerReadiness, setupStep } from "../src/setupWizardFlow.ts";
 
 test("wizard resumes a saved step and bounds malformed progress", () => {
   assert.equal(setupStep(2), 2);
   assert.equal(setupStep(-1), 0);
   assert.equal(setupStep(200), 3);
   assert.equal(setupStep(1.5), 0);
+});
+
+test("setup distinguishes an offline app, an absent app, and unknown installation", () => {
+  const offline = { server: "unreachable", model_list_complete: false, models: [] };
+  assert.equal(providerReadiness({ ...offline, installed: true }), "server-offline");
+  assert.equal(providerReadiness({ ...offline, installed: false }), "app-not-detected");
+  assert.equal(providerReadiness({ ...offline, installed: null }), "installation-unknown");
+});
+
+test("only a complete online catalog can establish that there are no models", () => {
+  const online = { installed: false, server: "reachable", model_list_complete: false, models: [] };
+  assert.equal(providerReadiness(online), "catalog-incomplete");
+  assert.equal(providerReadiness({ ...online, model_list_complete: true }), "no-models");
+  assert.equal(providerReadiness({ ...online, models: [{ id: "fixture" }] }), "models-found");
 });
 
 test("wizard preserves the configuration of an unchanged model", () => {

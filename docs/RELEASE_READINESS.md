@@ -1,17 +1,17 @@
 # Continuum 1.0 release candidate checklist
 
-**0.9.3 verdict · NOT READY.** Spoken accessibility and notarized distribution are open. The draft, provider, memory restart and exact native Agent flows passed local validation and await candidate regression. Voice is disabled in the current working build. Full physical validation gates its future inclusion. Authenticated GitHub REST/MCP is optional.
+**0.9.4 Alpha · Release candidate gates open.** Spoken accessibility and notarized distribution are still open. Voice is disabled in the current Alpha. Full physical validation gates its future inclusion. Authenticated GitHub REST/MCP is optional.
 
 | Priority | Current evidence and remaining acceptance |
 | --- | --- |
-| Critical · Setup and Chat | A clean local profile completed setup and got a real response. Independent drafts passed in a local native build. Repeat that check and the clean-install path on the candidate with no provider already configured. |
-| Critical · Memory and privacy | Explicit memory, provenance, cross-chat retrieval, supersession, deletion without resurrection, SQLite integrity and backup verification passed in disposable profiles. Expand scope and disclosure coverage. |
+| Critical · Setup and Chat | A fresh disposable native profile recovered from a stopped provider and an empty catalog, completed without a model, then selected an installed model and received a real reply. Repeat with the signed candidate on a host without a configured provider. |
+| Critical · Memory and privacy | Explicit memory, provenance, cross-chat retrieval, supersession, deletion without resurrection, SQLite integrity and backup verification passed in disposable profiles. Restarted Chat prompt scope and the tested external-disclosure boundary have additional regression coverage. |
 | Critical · Agent and tools | The exact file comparison, isolated unittest and restart receipt passed through the native app. Repeat that workflow and permission controls on the release candidate. |
 | Critical · Upgrade and distribution | Prior disposable migrations and schema 015 checks have evidence. Require verified restoration for the exact candidate, Developer ID, notarization, Gatekeeper and clean install at the declared macOS floor. |
 | Important · Accessibility and resource reliability | Keyboard and accessibility-tree evidence exists. Spoken VoiceOver in critical flows remains open. Record baseline startup, idle and cancellation budgets on representative hardware. |
 | Optional · Voice, authenticated GitHub and experiments | Voice stays hidden pending separate full native qualification. GitHub needs independent authorized REST and MCP reads. Benchmark and advisory Goal Mode evidence stays scoped to its fixtures. |
 
-[Stability verification](STABILITY_VALIDATION_093.md) · [Functional validation](NATIVE_FUNCTIONAL_VALIDATION_093.md) · [Issue registry](../KNOWN_ISSUES.md) · [Release strategy](../RELEASE_STRATEGY.md)
+[Product Reliability validation](PRODUCT_RELIABILITY_094.md) · [Stability verification](STABILITY_VALIDATION_093.md) · [Issue registry](../KNOWN_ISSUES.md) · [Release strategy](../RELEASE_STRATEGY.md)
 
 ## Historical release gates
 

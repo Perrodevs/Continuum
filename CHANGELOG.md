@@ -4,6 +4,17 @@ This history records engineering milestones. Versions without a verified publica
 
 ## [Unreleased]
 
+## [0.9.4 Alpha] · Product Reliability
+
+### Changed
+
+- Give first-run setup distinct recovery instructions for missing providers, stopped servers, empty catalogs and incomplete catalogs. Refresh discovery when the setup window regains focus and announce the current state to assistive technology.
+- Clarify that Chat can fulfill creative and exact-text requests. Keep factual claims, operation results and app-issued memory receipts subject to the existing boundaries.
+- Read the desktop version label from package metadata.
+- Cover personal and project memory isolation after restart, workspace revocation and the external tool argument boundary with fictional facts.
+
+## [0.9.3 Alpha] · Stability follow-up
+
 ### Added
 
 - Document the proposed 1.0–2.0 product sequence, connector authorization, memory and agent boundaries, release strategy and evidence-based issue registry.

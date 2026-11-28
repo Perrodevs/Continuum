@@ -61,6 +61,11 @@
 .setup-wizard-body .card { min-width: 0; }
 .setup-wizard-body .card .check-label { white-space: normal; }
 .setup-wizard-body .card .check-label input { flex-shrink: 0; }
+.setup-model-status { min-width: 0; }
+.setup-model-status p { margin: 0; color: var(--muted); }
+.setup-model-status strong + p { margin-top: 4px; }
+.setup-wizard .path { overflow-wrap: anywhere; user-select: text; }
+.setup-wizard button[aria-disabled="true"] { opacity: .6; cursor: default; }
 .setup-wizard-options, .setup-wizard-footer {
   display: flex;
   align-items: center;

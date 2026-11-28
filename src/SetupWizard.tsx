@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, providers, type ModelConfig, type Provider } from "./api";
 import mark from "./mark.svg";
 import type { SetupInventory, SetupModel, SetupProvider } from "./setupApi";
-import { modelSelection, setupStep, steps } from "./setupWizardFlow";
+import { modelSelection, providerReadiness, setupStep, steps } from "./setupWizardFlow";
 import { voiceModeAvailable } from "./featureAvailability";
 import "./setupWizard.css";
 
@@ -25,12 +25,37 @@ const healthLabels: Record<SetupModel["recommendation"], string> = {
   unknown: "Memory fit unknown",
 };
 
-function providerStatus(found: SetupProvider) {
-  if (found.server === "reachable") {
-    return found.installed === true ? "App detected · server reachable" : "Server reachable · local app installation unconfirmed";
+const providerHelp = {
+  lm_studio: {
+    install: "https://lmstudio.ai/download",
+    start: "Open LM Studio, go to Developer, then turn on Start server.",
+    add: "Open Discover in LM Studio and download a model that can reply in Chat.",
+  },
+  ollama: {
+    install: "https://ollama.com/download/mac",
+    start: "Open Ollama and leave it running while you use Continuum.",
+    add: "Download a model that can reply in Chat using Ollama. Choose a model from its library.",
+  },
+};
+
+function nextModelStep(found: SetupProvider) {
+  if (found.id === "compatible") return;
+  const name = providers[found.id];
+  const help = providerHelp[found.id];
+  switch (providerReadiness(found)) {
+    case "app-not-detected":
+      return { title: `${name} wasn’t detected`, detail: `If you already installed it, try starting its server. Otherwise, download it from the official site. ${help.start}`, address: help.install, action: "Copy download address" };
+    case "installation-unknown":
+      return { title: `Couldn’t check ${name}'s installation`, detail: `If you have it installed, start its server. ${help.start}`, address: help.install, action: "Copy download address" };
+    case "server-offline":
+      return { title: `Start the ${name} server`, detail: help.start };
+    case "no-models":
+      return { title: "Connected · No chat models available", detail: `${help.add} Check its download size and memory requirements first.`, address: found.management_url, action: "Copy model guide address" };
+    case "catalog-incomplete":
+      return { title: "Model list unavailable", detail: `The local server responded without a complete model list. Check ${name} and try again.` };
+    case "models-found":
+      return { title: "Connected · Choose a model", detail: found.model_list_complete ? undefined : "Some installed models may be missing from this list." };
   }
-  if (found.installed === true) return "App detected · start its local server";
-  return found.installed === false ? "App not detected · server not reachable" : "Installation unconfirmed · server not reachable";
 }
 
 function capacity(model: SetupModel) {
@@ -76,9 +101,14 @@ export default function SetupWizard({ config, progress, initialStep, saveProgres
   }, [discover]);
 
   useEffect(() => {
-    if (step !== 1 || checked.current) return;
-    checked.current = true;
-    void scan();
+    if (step !== 1) return;
+    if (!checked.current) {
+      checked.current = true;
+      void scan();
+    }
+    const refresh = () => { void scan(); };
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
   }, [step, scan]);
 
   useEffect(() => {
@@ -94,6 +124,7 @@ export default function SetupWizard({ config, progress, initialStep, saveProgres
   }, [step, memoryCheck]);
 
   const found = inventory?.providers.find((candidate) => candidate.id === provider);
+  const nextStep = found && nextModelStep(found);
   const selected = found?.models.find((candidate) => (candidate.runtime_id ?? candidate.id) === model);
   const selectedTooSmall = selected !== undefined && (capacity(selected) ?? 1024) < 1024;
   const canUseSelected = found?.server === "reachable" && selected !== undefined && !selectedTooSmall && !scanning;
@@ -188,8 +219,8 @@ export default function SetupWizard({ config, progress, initialStep, saveProgres
         </> : step === 1 ? <>
           <p>LM Studio and Ollama run AI models on your Mac. Choose the app you use, start its local server, then select the model you want Continuum to use for replies.</p>
           <div className="card stack">
-            <label>Local model app (provider)
-              <select value={provider} onChange={(event) => {
+            <label>Local model app
+              <select value={provider} aria-describedby="setup-model-status" disabled={busy} onChange={(event) => {
                 const next = event.target.value as Provider;
                 setProvider(next);
                 setModel(next === config.provider ? config.model : "");
@@ -199,17 +230,28 @@ export default function SetupWizard({ config, progress, initialStep, saveProgres
                 {config.provider === "compatible" && <option value="compatible">Saved compatible connection</option>}
               </select>
             </label>
-            <div className="setup-wizard-options">
-              <button type="button" className="button" onClick={() => void scan()} disabled={busy || scanning}>
-                {scanning ? "Looking for models…" : "Check for models"}
-              </button>
-              {scanning && <span className="subtle" role="status">Looking for installed apps and models.</span>}
+            <div id="setup-model-status" className="setup-model-status" role="status" aria-atomic="true">
+              {scanning ? <p>Checking for local apps and models…</p>
+                : provider === "compatible" ? <p>Your saved connection is kept. Manage it in Models in Advanced mode.</p>
+                : scanFailed ? <p>Continuum couldn’t check local providers. Try again or choose a model later.</p>
+                : nextStep && <><strong>{nextStep.title}</strong>{nextStep.detail && <p>{nextStep.detail}</p>}</>}
             </div>
-            {scanFailed && <p className="error-text" role="alert">Continuum could not check local providers. Try again or continue without a model.</p>}
-            {provider === "compatible" && <p className="subtle">Your saved connection is kept. Manage the endpoint in Models in Advanced mode.</p>}
-            {found && <p className="subtle" role="status">{providerStatus(found)}</p>}
-            {found?.server === "reachable" && <label>Model
-              <select value={model} onChange={(event) => setModel(event.target.value)}>
+            {nextStep?.address && <p className="path">{nextStep.address}</p>}
+            <div className="setup-wizard-options">
+              {nextStep?.address && <button type="button" className="button" disabled={busy} onClick={() => {
+                const address = nextStep.address;
+                if (!address) return;
+                void perform(async () => {
+                  await navigator.clipboard.writeText(address);
+                  setMessage("Address copied.");
+                }, "Couldn’t copy the address. Select and copy the displayed text.");
+              }}>{nextStep.action}</button>}
+              <button type="button" className="button" onClick={() => void scan()} disabled={busy} aria-disabled={scanning || undefined}>
+                Check for models
+              </button>
+            </div>
+            {found?.server === "reachable" && found.models.length > 0 && <label>Chat model
+              <select value={model} disabled={busy} onChange={(event) => setModel(event.target.value)}>
                 <option value="">Choose a discovered model</option>
                 {model && !selected && <option value={model}>{model} (saved)</option>}
                 {found.models.map((entry) => <option key={entry.id} value={entry.runtime_id ?? entry.id}>
@@ -217,21 +259,6 @@ export default function SetupWizard({ config, progress, initialStep, saveProgres
                 </option>)}
               </select>
             </label>}
-            {found?.server === "reachable" && found.models.length === 0 && <p className="subtle">
-              {found.model_list_complete ? "The server reports no models. Add a model in your provider app." : "This server did not provide a complete model list. Check its model screen."}
-            </p>}
-            {found && <details>
-              <summary>Help with {providers[provider]}</summary>
-              <p className="subtle">{provider === "lm_studio"
-                ? "In LM Studio, download a chat model and start the local server from its Developer tab."
-                : provider === "ollama" ? "Start Ollama and add a model that supports chat."
-                  : "Start the app serving your saved local endpoint and make sure it lists a chat model."} Review the download size and license in your provider, then check for models here.</p>
-              <p className="path">{found.management_url}</p>
-              <button type="button" className="button" onClick={() => void perform(async () => {
-                await navigator.clipboard.writeText(found.management_url);
-                setMessage("Provider guide address copied.");
-              }, "Copy the displayed address manually.")}>Copy guide address</button>
-            </details>}
             {selected && <dl className="setup-wizard-readout subtle">
               <dt>{healthLabels[selected.recommendation]}</dt><dd>{selected.explanation}</dd>
               <dt>Context</dt>

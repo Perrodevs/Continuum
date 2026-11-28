@@ -1,4 +1,5 @@
 import { contextLabel } from "./planningView";
+import { version } from "../package.json";
 import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState, type FormEvent, type SetStateAction } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import {
@@ -517,7 +518,7 @@ export default function App() {
             <Plus size={13} /><span>Show more history</span></button>}
         </div>}
       </nav>
-      <div className="sidebar-foot" title="PoshoDEV · 0.9.3 Alpha"><span>PoshoDEV</span><small>0.9.3 Alpha</small></div>
+      <div className="sidebar-foot" title={`PoshoDEV · ${version} Alpha`}><span>PoshoDEV</span><small>{version} Alpha</small></div>
     </aside>
     <main className="main" ref={mainView} tabIndex={-1}>
       {isChat && <header className="pagebar">

@@ -697,7 +697,8 @@ mod tests {
         .unwrap();
         let counter = crate::tokenizer::Counter::default();
         let original = counter.count(&format!(
-            "{COMMUNICATION_BOUNDARY}\n\nConversation instructions:\n{}",
+            "{COMMUNICATION_BOUNDARY}\n\nConversation instructions:\n{}{}",
+            context::CHAT_TASK_RULE,
             context::CHAT_MEMORY_RULE
         ));
         let target_cost = 768 - 16 - original - 4;

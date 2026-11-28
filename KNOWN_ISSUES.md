@@ -1,6 +1,6 @@
 # Continuum known issues
 
-Current scope is 0.9.3 Alpha. Statuses are OPEN, INVESTIGATING, FIXED, VERIFIED, BLOCKED and DEFERRED. A fix reaches VERIFIED after its named regression passes against the intended build. Historical findings remain in their original reports.
+Current scope is 0.9.4 Alpha. Statuses are OPEN, INVESTIGATING, FIXED, VERIFIED, BLOCKED and DEFERRED. A fix reaches VERIFIED after its named regression passes against the intended build. Historical findings remain in their original reports.
 
 | ID and status | Severity | Reproduction and expected behavior | Observed result and cause | Resolution and regression |
 | --- | --- | --- | --- | --- |
