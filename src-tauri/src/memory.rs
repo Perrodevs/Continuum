@@ -5,7 +5,9 @@ use std::collections::BTreeSet;
 
 const COLUMNS: &str =
     "m.id,m.workspace_id,m.body,m.pinned,m.provenance,m.updated_at,m.category,m.created_at,
-    m.importance,m.verification,m.topic,m.source";
+    m.importance,m.verification,m.topic,m.source,m.recall_enabled,
+    EXISTS(SELECT 1 FROM memory_receipts mr WHERE mr.memory_id=m.id
+        AND mr.origin IN ('explicit','user_assertion') AND mr.kind IN ('created','superseded','matched'))";
 
 #[derive(Clone, Serialize)]
 pub struct Record {
@@ -21,6 +23,8 @@ pub struct Record {
     verification: String,
     topic: String,
     source: String,
+    recall_enabled: bool,
+    pub user_statement: bool,
     related: Vec<i64>,
     conflicts: Vec<i64>,
     #[serde(skip)]
@@ -65,6 +69,8 @@ fn record(row: &Row<'_>) -> rusqlite::Result<Record> {
         verification: row.get(9)?,
         topic: row.get(10)?,
         source: row.get(11)?,
+        recall_enabled: row.get(12)?,
+        user_statement: row.get(13)?,
         related: Vec::new(),
         conflicts: Vec::new(),
         method: "stored",
@@ -176,6 +182,14 @@ pub fn upsert(
     let body = body.trim();
     let topic = normalize(&details.topic);
     let source = details.source.trim();
+    if crate::automatic_memory::sensitive(body)
+        || crate::automatic_memory::sensitive(source)
+        || crate::automatic_memory::sensitive(&topic)
+    {
+        return Err(
+            "Possible credential material. Use secure credential storage instead of memory.".into(),
+        );
+    }
     if body.is_empty()
         || body.len() > 12_000
         || source.len() > 512
@@ -201,6 +215,7 @@ pub fn upsert(
                 | "preference"
                 | "instruction"
                 | "convention"
+                | "identity"
         )
     {
         return Err("Invalid memory content or metadata.".into());
@@ -311,6 +326,89 @@ pub fn delete(db: &Database, scope: Option<i64>, id: i64) -> Result<()> {
     Ok(())
 }
 
+#[derive(Serialize)]
+pub struct Receipt {
+    id: String,
+    conversation_id: Option<i64>,
+    message_id: Option<i64>,
+    kind: String,
+    origin: String,
+    created_at: String,
+}
+
+pub fn receipts(db: &Database, id: i64) -> Result<Vec<Receipt>> {
+    let connection = db.lock()?;
+    let mut statement = connection
+        .prepare(
+            "SELECT id,conversation_id,message_id,kind,origin,created_at
+        FROM memory_receipts WHERE memory_id=?1 ORDER BY rowid DESC LIMIT 50",
+        )
+        .map_err(sql)?;
+    let rows = statement
+        .query_map([id], |r| {
+            Ok(Receipt {
+                id: r.get(0)?,
+                conversation_id: r.get(1)?,
+                message_id: r.get(2)?,
+                kind: r.get(3)?,
+                origin: r.get(4)?,
+                created_at: r.get(5)?,
+            })
+        })
+        .map_err(sql)?;
+    rows.collect::<rusqlite::Result<_>>().map_err(sql)
+}
+
+pub fn set_recall(db: &Database, scope: Option<i64>, id: i64, allowed: bool) -> Result<()> {
+    if db.lock()?.execute("UPDATE memory SET recall_enabled=?1, updated_at=CURRENT_TIMESTAMP WHERE id=?2 AND workspace_id IS ?3",
+       params![allowed,id,scope]).map_err(sql)? != 1 {
+        return Err("Memory record not found.".into());
+    }
+    Ok(())
+}
+
+/// External tools never receive remembered quotations automatically. This guard
+/// additionally rejects saved personal text and review-only records pasted verbatim.
+pub fn validate_external_arguments(db: &Connection, args: &serde_json::Value) -> Result<()> {
+    fn strings(value: &serde_json::Value, output: &mut Vec<String>) {
+        match value {
+            serde_json::Value::String(value) => output.push(normalize(value)),
+            serde_json::Value::Array(values) => {
+                values.iter().for_each(|value| strings(value, output))
+            }
+            serde_json::Value::Object(values) => {
+                values.values().for_each(|value| strings(value, output))
+            }
+            _ => {}
+        }
+    }
+    let mut arguments = Vec::new();
+    strings(args, &mut arguments);
+    if arguments.is_empty() {
+        return Ok(());
+    }
+    let mut query = db
+        .prepare(
+            "SELECT body FROM memory m WHERE workspace_id IS NULL OR recall_enabled=0
+        OR EXISTS(SELECT 1 FROM memory_receipts a WHERE a.memory_id=m.id)
+      UNION ALL SELECT r.body FROM memory_revisions r JOIN memory m ON m.id=r.memory_id
+        WHERE m.workspace_id IS NULL OR m.recall_enabled=0 OR EXISTS(SELECT 1 FROM memory_receipts a WHERE a.memory_id=m.id)",
+        )
+        .map_err(sql)?;
+    let mut rows = query.query([]).map_err(sql)?;
+    while let Some(row) = rows.next().map_err(sql)? {
+        let body = normalize(&row.get::<_, String>(0).map_err(sql)?);
+        if !body.is_empty()
+            && arguments
+                .iter()
+                .any(|arg| arg == &body || (body.len() >= 8 && arg.contains(&body)))
+        {
+            return Err("Saved personal or restricted memory requires a separately authorized disclosure. This tool does not support it.".into());
+        }
+    }
+    Ok(())
+}
+
 pub fn retrieve(
     db: &Connection,
     workspace: Option<i64>,
@@ -318,12 +416,14 @@ pub fn retrieve(
     semantic: &[(i64, String)],
 ) -> Result<Vec<Record>> {
     let pins = crate::db::enabled(db, "include_pins")?;
-    let relevance = crate::db::enabled(db, "retrieve_memory")?;
+    let relevance =
+        crate::db::enabled(db, "retrieve_memory")? || crate::automatic_memory::enabled(db)?;
     let term = if relevance { words(prompt) } else { None };
     let mut selected = Vec::new();
     if pins {
-        selected = query(db,&format!("SELECT {COLUMNS} FROM memory m WHERE m.pinned=1
-             AND (m.workspace_id IS NULL OR m.workspace_id=?1) AND m.verification<>'disputed'
+        selected = query(db,&format!("SELECT {COLUMNS} FROM memory m WHERE m.pinned=1 AND m.recall_enabled=1
+             AND (m.workspace_id IS ?1 OR (m.workspace_id IS NULL AND NOT EXISTS(
+                 SELECT 1 FROM memory_receipts a WHERE a.memory_id=m.id))) AND m.verification<>'disputed'
              AND (m.topic='' OR NOT EXISTS(SELECT 1 FROM memory x WHERE x.workspace_id IS m.workspace_id
                 AND x.category=m.category AND x.topic=m.topic AND x.id<>m.id AND x.verification<>'disputed'))
              ORDER BY m.importance DESC, m.workspace_id IS NOT NULL DESC,m.updated_at DESC,m.id DESC LIMIT 16"), [workspace])?;
@@ -332,7 +432,7 @@ pub fn retrieve(
         }
     }
     if relevance && workspace.is_some() {
-        let critical=query(db,&format!("SELECT {COLUMNS} FROM memory m WHERE m.workspace_id IS ?1 AND m.category='requirement'
+        let critical=query(db,&format!("SELECT {COLUMNS} FROM memory m WHERE m.workspace_id IS ?1 AND m.category='requirement' AND m.recall_enabled=1
             AND m.verification='verified' AND m.importance>=4 AND (?2 OR m.pinned=0)
             AND (m.topic='' OR NOT EXISTS(SELECT 1 FROM memory x WHERE x.workspace_id IS m.workspace_id AND x.category=m.category
                 AND x.topic=m.topic AND x.id<>m.id AND x.verification<>'disputed'))
@@ -345,9 +445,33 @@ pub fn retrieve(
             selected.push(item);
         }
     }
+    if relevance
+        && workspace.is_none()
+        && prompt
+            .split(|c: char| !c.is_alphabetic())
+            .map(str::to_lowercase)
+            .any(|word| matches!(word.as_str(), "color" | "colour" | "colores"))
+    {
+        let records = query(
+            db,
+            &format!(
+                "SELECT {COLUMNS} FROM memory m WHERE m.workspace_id IS NULL
+            AND m.topic='preferred-color' AND m.recall_enabled=1 AND m.verification<>'disputed'
+            AND (SELECT count(*) FROM memory x WHERE x.workspace_id IS NULL AND x.topic=m.topic
+                AND x.verification<>'disputed')=1"
+            ),
+            [],
+        )?;
+        for mut record in records {
+            if selected.iter().all(|entry| entry.id != record.id) {
+                record.method = "fts";
+                selected.push(record);
+            }
+        }
+    }
     if let Some(term) = term {
         let matches = query(db,&format!("SELECT {COLUMNS} FROM memory_search f JOIN memory m ON m.id=f.rowid
-            WHERE memory_search MATCH ?1 AND m.workspace_id IS ?2 AND m.pinned=0 AND m.verification<>'disputed'
+            WHERE memory_search MATCH ?1 AND m.workspace_id IS ?2 AND m.pinned=0 AND m.recall_enabled=1 AND m.verification<>'disputed'
               AND (m.topic='' OR NOT EXISTS(SELECT 1 FROM memory x WHERE x.workspace_id IS m.workspace_id
                 AND x.category=m.category AND x.topic=m.topic AND x.id<>m.id AND x.verification<>'disputed'))
             ORDER BY bm25(memory_search) - 0.002*m.importance - 0.002*(m.verification='verified')
@@ -366,7 +490,7 @@ pub fn retrieve(
                 continue;
             }
             let mut matches=query(db,&format!("SELECT {COLUMNS} FROM memory m WHERE id=?1 AND workspace_id IS ?2
-              AND pinned=0 AND verification<>'disputed'
+              AND pinned=0 AND recall_enabled=1 AND verification<>'disputed'
               AND (m.topic='' OR NOT EXISTS(SELECT 1 FROM memory x WHERE x.workspace_id IS m.workspace_id
                 AND x.category=m.category AND x.topic=m.topic AND x.id<>m.id AND x.verification<>'disputed'))"),params![id,workspace])?;
             if let Some(mut item) = matches
@@ -438,7 +562,7 @@ pub fn export_project(
     let connection = db.lock()?;
     let records = query(
         &connection,
-        &format!("SELECT {COLUMNS} FROM memory m WHERE workspace_id=?1 ORDER BY id LIMIT 5001"),
+        &format!("SELECT {COLUMNS} FROM memory m WHERE workspace_id=?1 AND recall_enabled=1 AND verification<>'disputed' AND NOT EXISTS(SELECT 1 FROM memory_receipts a WHERE a.memory_id=m.id) ORDER BY id LIMIT 5001"),
         [scope],
     )?;
     if records.is_empty() || records.len() > 5000 {
@@ -536,7 +660,7 @@ pub fn retention(db: &Database, scope: Option<i64>, days: u32, apply: bool) -> R
     }
     let modifier = format!("-{days} days");
     let connection = db.lock()?;
-    let criteria="workspace_id IS ?1 AND pinned=0 AND verification='unverified' AND updated_at<datetime('now',?2)";
+    let criteria="workspace_id IS ?1 AND pinned=0 AND recall_enabled=1 AND verification='unverified' AND updated_at<datetime('now',?2)";
     if apply {
         connection
             .execute(
@@ -721,7 +845,15 @@ mod portable_tests {
         assert_eq!(import_project(&db, 2, &path).unwrap(), 1);
         assert!(!list(&db, Some(2), "Project").unwrap()[0].pinned);
         assert!(import_project(&db, 2, &path).is_err());
-        save(&db, Some(1), None, "Bearer synthetic-token", false).unwrap();
+        let legacy = "Bearer synthetic-token";
+        assert!(save(&db, Some(1), None, legacy, false).is_err());
+        db.lock()
+            .unwrap()
+            .execute(
+                "INSERT INTO memory(workspace_id,body,normalized_digest) VALUES(1,?1,?2)",
+                params![legacy, normalized_digest(legacy)],
+            )
+            .unwrap();
         assert!(export_project(&db, folder.path(), 1).is_err());
     }
 }

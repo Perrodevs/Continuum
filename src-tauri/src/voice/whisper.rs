@@ -255,44 +255,11 @@ async fn bilingual_synthetic_dictation() {
             "La biblioteca abre a las nueve el lunes por la mañana.",
         ),
     ] {
-        let wave = scratch.path().join("fixture.wav");
-        assert!(std::process::Command::new("/usr/bin/say")
-            .args([
-                "-v",
-                voice,
-                "--file-format=WAVE",
-                "--data-format=LEI16@16000",
-                "-o"
-            ])
-            .arg(&wave)
-            .arg(expected)
-            .status()
-            .unwrap()
-            .success());
-        let bytes = std::fs::read(wave).unwrap();
-        assert_eq!(&bytes[..4], b"RIFF");
-        let mut format_verified = false;
-        let mut offset = 12;
-        let pcm = loop {
-            let name = &bytes[offset..offset + 4];
-            let size =
-                u32::from_le_bytes(bytes[offset + 4..offset + 8].try_into().unwrap()) as usize;
-            let value = &bytes[offset + 8..offset + 8 + size];
-            if name == b"fmt " {
-                assert_eq!(&value[..8], &[1, 0, 1, 0, 128, 62, 0, 0]);
-                assert_eq!(&value[14..16], &[16, 0]);
-                format_verified = true;
-            }
-            if name == b"data" {
-                break value;
-            }
-            offset += 8 + size + size % 2;
-        };
-        assert!(format_verified);
+        let pcm = synthetic_pcm(&scratch.path().join("fixture.wav"), voice, expected);
         let cancellation = CancellationToken::new();
         let started = std::time::Instant::now();
         let actual = recognizer
-            .transcribe(pcm, language, &cancellation)
+            .transcribe(&pcm, language, &cancellation)
             .await
             .unwrap();
         let normalize = |text: &str| {
@@ -325,7 +292,7 @@ async fn bilingual_synthetic_dictation() {
             trigger.cancel();
         });
         let cancel_start = std::time::Instant::now();
-        let result = recognizer.transcribe(pcm, language, &interrupted).await;
+        let result = recognizer.transcribe(&pcm, language, &interrupted).await;
         cancel.await.unwrap();
         assert_eq!(result.unwrap_err(), "Recognition cancelled.");
         println!(
@@ -334,4 +301,141 @@ async fn bilingual_synthetic_dictation() {
         );
     }
     assert!(!profile.join("voice-models/fixture.wav").exists());
+}
+
+#[cfg(all(test, target_os = "macos"))]
+fn synthetic_pcm(wave: &Path, voice: &str, expected: &str) -> Vec<u8> {
+    assert!(std::process::Command::new("/usr/bin/say")
+        .args([
+            "-v",
+            voice,
+            "--file-format=WAVE",
+            "--data-format=LEI16@16000",
+            "-o"
+        ])
+        .arg(wave)
+        .arg(expected)
+        .status()
+        .unwrap()
+        .success());
+    let bytes = std::fs::read(wave).unwrap();
+    assert_eq!(&bytes[..4], b"RIFF");
+    let mut format_verified = false;
+    let mut offset = 12;
+    let pcm = loop {
+        let name = &bytes[offset..offset + 4];
+        let size = u32::from_le_bytes(bytes[offset + 4..offset + 8].try_into().unwrap()) as usize;
+        let value = &bytes[offset + 8..offset + 8 + size];
+        if name == b"fmt " {
+            assert_eq!(&value[..8], &[1, 0, 1, 0, 128, 62, 0, 0]);
+            assert_eq!(&value[14..16], &[16, 0]);
+            format_verified = true;
+        }
+        if name == b"data" {
+            break value;
+        }
+        offset += 8 + size + size % 2;
+    };
+    assert!(format_verified);
+    pcm.to_vec()
+}
+
+#[cfg(all(test, target_os = "macos"))]
+#[tokio::test]
+#[ignore = "Uses a disposable DB, the pinned model, the signed Apple audio worker and a loaded loopback Chat model"]
+async fn live_fixture_to_chat_and_local_synthesis() {
+    use crate::{
+        chat,
+        db::Database,
+        provider::{ModelConfig, ProviderManager},
+    };
+    let data = std::env::var_os("CONTINUUM_VOICE_FIXTURE_PROFILE").unwrap();
+    let profile = Path::new(&data);
+    assert_eq!(
+        profile.file_name().unwrap(),
+        crate::validation_profile::IDENTIFIER
+    );
+    let worker = std::path::PathBuf::from(std::env::var_os("CONTINUUM_AUDIO_VALIDATION").unwrap());
+    let scratch = tempfile::tempdir().unwrap();
+    let db = Database::open(&scratch.path().join("continuum.sqlite3")).unwrap();
+    let pcm = synthetic_pcm(
+        &scratch.path().join("fixture.wav"),
+        "Samantha",
+        "Please reply with only these words. The sky is blue.",
+    );
+    let recognizer = Whisper::verified(profile).await.unwrap();
+    let started = std::time::Instant::now();
+    let text = recognizer
+        .transcribe(&pcm, Language::En, &CancellationToken::new())
+        .await
+        .unwrap();
+    let recognition = started.elapsed();
+    assert!(text.to_lowercase().contains("the sky is blue"));
+    let manager = ProviderManager::new().unwrap();
+    let generation = chat::Generation::default();
+    let config = ModelConfig {
+        model: std::env::var("CONTINUUM_MEMORY_VALIDATION_MODEL").unwrap(),
+        output_limit: Some(128),
+        ..Default::default()
+    };
+    let session = chat::create(&db, "chat", None).unwrap();
+    let response = std::cell::Cell::new(None);
+    let first = std::cell::Cell::new(None);
+    let chat_start = std::time::Instant::now();
+    let status = chat::generate(
+        &db,
+        &manager,
+        &generation,
+        |event| {
+            match event {
+                chat::Event::Started { assistant_id, .. } => response.set(Some(assistant_id)),
+                chat::Event::Text { .. } if first.get().is_none() => {
+                    first.set(Some(chat_start.elapsed()))
+                }
+                _ => (),
+            };
+            Ok(())
+        },
+        session,
+        Some(text),
+        config,
+    )
+    .await
+    .unwrap();
+    assert_eq!(status, "complete");
+    let (actual_session, phrases) =
+        super::speech::approved_reply(&db, response.get().unwrap()).unwrap();
+    assert_eq!(actual_session, session);
+    assert_eq!(
+        phrases.join(" ").trim_end_matches('.').to_lowercase(),
+        "the sky is blue"
+    );
+    let mut child = native::local_command(&worker, true)
+        .arg("probe")
+        .spawn()
+        .unwrap();
+    child.stdin.take().unwrap().write_all(&serde_json::to_vec(&serde_json::json!({
+        "voice":super::settings::EN_VOICE,"text":phrases.join(" "),"rate":1,"volume":1,"pitch":1
+    })).unwrap()).await.unwrap();
+    let mut out = tokio::io::BufReader::new(child.stdout.take().unwrap());
+    let event = tokio::time::timeout(
+        Duration::from_secs(10),
+        native::event(&mut out, &mut Vec::new()),
+    )
+    .await
+    .unwrap()
+    .unwrap();
+    assert!(child.wait().await.unwrap().success());
+    let Some(native::NativeEvent::Probe {
+        frames,
+        sample_rate,
+        peak,
+    }) = event
+    else {
+        panic!("No PCM came from the local speech engine");
+    };
+    assert!(frames > 1000 && peak > 0.01);
+    assert_eq!(chat::messages(&db, session).unwrap().len(), 2);
+    println!("VOICE_LIVE audio_ms={} recognition_ms={} first_token_ms={} synthesized_frames={frames} sample_rate={sample_rate} full_pcm_ms={}",
+        pcm.len()/32,recognition.as_millis(),first.get().unwrap().as_millis(),started.elapsed().as_millis());
 }

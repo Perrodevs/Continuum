@@ -6,7 +6,7 @@ import {
   Activity, ArrowLeft, Brain, Check, ChevronRight, Cpu, Database, FileText, Folder, FolderOpen, History,
   Plus, RefreshCw, Search, ShieldCheck, X,
 } from "lucide-react";
-import { api, providers, type Audit, type Checkpoint, type CheckpointReview, type Conversation, type Entry, type Memory, type MemoryDetails, type MemoryRevision, type ModelConfig, type ModelMetadata, type Provider, type Status, type Workspace } from "./api";
+import { api, providers, type Audit, type Checkpoint, type CheckpointReview, type Conversation, type Entry, type Memory, type MemoryDetails, type MemoryReceipt, type MemoryRevision, type ModelConfig, type ModelMetadata, type Provider, type Status, type Workspace } from "./api";
 
 type Report = (reason: unknown) => void;
 type Shared = { refresh: () => void; report: Report };
@@ -174,10 +174,17 @@ export function WorkspacesPanel({ workspaces, selected, setSelected, addWorkspac
   </Panel>;
 }
 
-const categories = ["note", "objective", "requirement", "decision", "stack", "file", "feature", "bug", "task", "milestone", "preference", "instruction", "convention"];
+const categories = ["note", "objective", "requirement", "decision", "stack", "file", "feature", "bug", "task", "milestone", "identity", "preference", "instruction", "convention"];
 const blankMemory: MemoryDetails = { category: "note", importance: 3, verification: "unverified", topic: "", source: "", related: [] };
 
 export function MemoryPanel({ workspaces, refresh, report, context, checkpoints, diagnostics }: WithWorkspaces & { context: () => void; checkpoints: () => void; diagnostics: () => void }) {
+  const [auto, setAuto] = useState<boolean | null>(null);
+  const [receiptList, setReceiptList] = useState<{ id: number; items: MemoryReceipt[] } | null>(null);
+  useEffect(() => {
+    let current = true;
+    void api.automaticMemory().then((value) => { if (current) setAuto(value); }).catch(report);
+    return () => { current = false; };
+  }, [report]);
   const [scope, setScope] = useState<number | null>(null);
   const [search, setSearch] = useState("");
   const [records, setRecords] = useState<Memory[]>([]);
@@ -224,6 +231,14 @@ export function MemoryPanel({ workspaces, refresh, report, context, checkpoints,
       <button className="button" onClick={checkpoints}>L5 Recovery</button>
       <button className="button" onClick={diagnostics}>Memory Integrity</button>
     </div>
+    <section className="card action-bar stack" aria-label="Automatic memory">
+      <label className="check-label"><input type="checkbox" checked={auto ?? false} disabled={auto === null}
+        onChange={(event) => {
+          const next = event.target.checked;
+          void api.setAutomaticMemory(next).then(() => { setAuto(next); update(); }).catch(report);
+        }} /> Remember lasting facts and preferences automatically</label>
+      <p className="subtle">Explicit remember requests work with this off. Personal memory stays local to Continuum and is kept out of integrations.</p>
+    </section>
     <div className="toolbar action-bar"><select aria-label="Memory scope" value={scope ?? ""} onChange={(event) => {
       reset(); setRecords([]); setPruneCount(null); setAskingExport(false); setNotice(""); setScope(event.target.value ? Number(event.target.value) : null);
     }}><option value="">Personal memory</option>{workspaces.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
@@ -256,17 +271,26 @@ export function MemoryPanel({ workspaces, refresh, report, context, checkpoints,
         <div className="inline-actions">{editing !== null && <button type="button" className="button" onClick={reset}>Cancel</button>}<button className="button accent">Save memory</button></div></div>
     </form>
     <div className="stack records">{visible.map((record) => <article key={record.id} className="card memory-record">
-      <div className="toolbar"><span className="subtle"><Brain size={14} /> #{record.id} · {record.category} · {record.verification}{record.pinned ? " · Pinned" : ""}</span>
+      <div className="toolbar"><span className="subtle"><Brain size={14} /> #{record.id} · {record.category} · {record.verification === "disputed" ? "Needs review" : record.verification === "unverified" && record.user_statement ? "User-stated" : record.verification}{record.pinned ? " · Pinned" : ""}</span>
         <div className="inline-actions"><button className="button" onClick={() => { setEditing(record.id); setBody(record.body); setPinned(record.pinned); setDetails(record); }}>Edit</button>
           <button className="button danger" onClick={() => {
             if (deleting !== record.id) { setDeleting(record.id); return; }
             void api.deleteMemory(scope, record.id).then(() => { reset(); update(); }).catch(report);
           }}>{deleting === record.id ? "Confirm delete" : "Delete"}</button></div></div>
       <p>{record.body}</p>
+      <label className="check-label"><input type="checkbox" checked={record.recall_enabled} onChange={(event) => {
+        void api.setMemoryRecall(scope, record.id, event.target.checked).then(update).catch(report);
+      }} /> Allow local context recall</label>
       <details><summary>Inspect source</summary>
         <p className="subtle">Source: {record.source || record.provenance} · Importance {record.importance}/5</p>
         <p className="subtle">Created {record.created_at} UTC · Updated {record.updated_at} UTC</p>
         {record.related.length > 0 && <p className="subtle">Related: {record.related.map((id) => `#${id}`).join(", ")}</p>}
+        <button type="button" className="button" onClick={() => void api.memoryReceipts(record.id)
+          .then((items) => setReceiptList({ id: record.id, items })).catch(report)}>Load persistence receipts</button>
+        {receiptList?.id === record.id && (receiptList.items.length ? <ul>
+          {receiptList.items.map((item) => <li key={item.id}>{item.kind} · {item.origin.replaceAll("_", " ")} · {item.created_at} UTC
+            {item.conversation_id !== null && ` · Conversation #${item.conversation_id} · Message #${item.message_id ?? "removed"}`}</li>)}
+        </ul> : <p className="subtle">No automatic receipts for this record.</p>)}
         <button className="button" onClick={() => void api.revisions(scope,record.id).then((items)=>setRevisions({scope,id:record.id,items})).catch(report)}>Load revisions</button>
         {revisions && revisions.scope===scope && revisions.id===record.id && (revisions.items.length ? revisions.items.map((revision)=> <details key={revision.id}>
           <summary>{revision.archived_at} UTC · {revision.verification}{revision.pinned ? " · Pinned" : ""}</summary>

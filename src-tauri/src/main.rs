@@ -9,6 +9,7 @@ mod agent_workspace;
 mod backups;
 mod benchmark;
 
+mod automatic_memory;
 mod chat;
 mod checkpoints;
 mod compaction;
@@ -304,7 +305,10 @@ async fn generate(
     events: Channel<chat::Event>,
 ) -> Result<String> {
     if let Some(text) = &input {
-        state.tools.select(&state.db, Some(id), text, 4, true)?;
+        let selection = state.tools.select(&state.db, Some(id), text, 4, true);
+        if automatic_memory::command(text).is_none() {
+            selection?;
+        }
     }
     chat::generate(
         &state.db,
@@ -472,6 +476,32 @@ fn memory_records(
 ) -> Result<Vec<memory::Record>> {
     memory::list(&state.db, scope, search)
 }
+#[tauri::command]
+fn can_handle_memory_request(text: &str) -> bool {
+    text.len() <= 256_000 && automatic_memory::command(text).is_some()
+}
+#[tauri::command]
+fn automatic_memory_enabled(state: State<'_, AppState>) -> Result<bool> {
+    automatic_memory::enabled(&*state.db.lock()?)
+}
+#[tauri::command]
+fn set_automatic_memory(state: State<'_, AppState>, enabled: bool) -> Result<()> {
+    automatic_memory::set_enabled(&state.db, enabled)
+}
+#[tauri::command]
+fn memory_receipts(state: State<'_, AppState>, id: i64) -> Result<Vec<memory::Receipt>> {
+    memory::receipts(&state.db, id)
+}
+#[tauri::command]
+fn set_memory_recall(
+    state: State<'_, AppState>,
+    scope: Option<i64>,
+    id: i64,
+    allowed: bool,
+) -> Result<()> {
+    memory::set_recall(&state.db, scope, id, allowed)
+}
+
 #[tauri::command]
 fn save_memory(
     state: State<'_, AppState>,
@@ -1699,6 +1729,11 @@ fn main() {
             workspace_read,
             audit,
             memory_records,
+            can_handle_memory_request,
+            automatic_memory_enabled,
+            set_automatic_memory,
+            memory_receipts,
+            set_memory_recall,
             save_memory,
             delete_memory,
             checkpoints,

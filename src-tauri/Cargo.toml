@@ -1,6 +1,6 @@
 [package]
 name = "continuum"
-version = "0.8.0"
+version = "0.8.1"
 edition = "2021"
 authors = ["PoshoDEV"]
 description = "Local-first AI client with persistent project context"

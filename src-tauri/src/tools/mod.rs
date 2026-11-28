@@ -617,7 +617,12 @@ impl Manager {
         if input.len() > 512 * 1024 {
             return Err("Tool selection input is too large.".into());
         }
-        let found = registry::select(&self.catalog(db, session)?, input, limit);
+        let catalog = if crate::automatic_memory::command(input).is_some() {
+            Vec::new()
+        } else {
+            self.catalog(db, session)?
+        };
+        let found = registry::select(&catalog, input, limit);
         if let Some(session) = session.filter(|_| persist) {
             db.lock()?.execute("INSERT INTO tool_selections(session_id,intent,selected,selection_us) VALUES(?1,?2,?3,?4)",
                 params![session,found.intent,json!({"tools":found.tools,"unavailable":found.unavailable,"candidates":found.candidates,"method":found.method,"registry_size":found.registry_size}).to_string(),found.selection_us]).map_err(sql)?;
@@ -662,6 +667,12 @@ impl Manager {
             if plan {
                 return Err("Agent Plan permits only verified read-only tools.".into());
             }
+        }
+        if tool.provider != "builtin" {
+            if looks_sensitive(args) || crate::automatic_memory::sensitive(&args.to_string()) {
+                return Err("Possible credential material in external tool arguments.".into());
+            }
+            crate::memory::validate_external_arguments(db, args)?;
         }
         let scope = workspace(db, session)?;
         let identity = if tool.provider == "builtin" {

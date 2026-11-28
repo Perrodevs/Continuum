@@ -52,10 +52,22 @@ pub fn conversations(db: &Database) -> Result<Vec<Conversation>> {
 }
 
 pub fn create(db: &Database, mode: &str, workspace: Option<i64>) -> Result<i64> {
-    if !matches!(mode, "chat" | "agent") || (mode == "chat" && workspace.is_some()) {
+    if !matches!(mode, "chat" | "agent") {
         return Err("Invalid conversation mode.".into());
     }
     let connection = db.lock()?;
+    if let Some(scope) = workspace.filter(|_| mode == "chat") {
+        let approved: bool = connection
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM permissions WHERE workspace_id=?1 AND read_enabled=1)",
+                [scope],
+                |row| row.get(0),
+            )
+            .map_err(sql)?;
+        if !approved {
+            return Err("Approve workspace read access before starting a project Chat.".into());
+        }
+    }
     connection
         .execute(
             "INSERT INTO conversations(title,mode,workspace_id) VALUES(?1,?2,?3)",
@@ -165,8 +177,17 @@ impl Generation {
 #[derive(Serialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Event {
-    Started { assistant_id: i64, usage: Usage },
-    Text { assistant_id: i64, text: String },
+    Started {
+        assistant_id: i64,
+        usage: Usage,
+    },
+    Text {
+        assistant_id: i64,
+        text: String,
+    },
+    Memory {
+        notice: crate::automatic_memory::Notice,
+    },
 }
 
 struct Prepared {
@@ -174,6 +195,8 @@ struct Prepared {
     prompt: Vec<PromptMessage>,
     usage: Usage,
     operation: String,
+    user: i64,
+    memory_notice: Option<crate::automatic_memory::Notice>,
 }
 
 #[cfg(test)]
@@ -193,6 +216,35 @@ fn prepare(
     )
 }
 
+pub(crate) fn insert_user(
+    db: &rusqlite::Connection,
+    conversation: i64,
+    input: &str,
+) -> Result<i64> {
+    let input = input.trim();
+    if input.is_empty() || input.len() > 256_000 {
+        return Err("Enter a message up to 256,000 bytes.".into());
+    }
+    db.execute(
+        "INSERT INTO messages(conversation_id,role,content,status) VALUES(?1,'user',?2,'complete')",
+        params![conversation, input],
+    )
+    .map_err(sql)?;
+    let user = db.last_insert_rowid();
+    if !crate::automatic_memory::sensitive(input) {
+        let title: String = input
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .chars()
+            .take(52)
+            .collect();
+        db.execute("UPDATE conversations SET title=?1 WHERE id=?2 AND title IN ('New conversation','New planning session') AND
+          (SELECT count(*) FROM messages WHERE conversation_id=?2)=1",params![title,conversation]).map_err(sql)?;
+    }
+    Ok(user)
+}
+
 fn prepare_with_memory(
     db: &Database,
     conversation: i64,
@@ -206,21 +258,27 @@ fn prepare_with_memory(
         return Err("Select a model and a valid context limit.".into());
     }
     let mut connection = db.lock()?;
-    let transaction = connection.transaction().map_err(sql)?;
-    let user = match input {
+    let blocked: bool = connection
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM conversations c
+        WHERE c.id=?1 AND c.mode='chat' AND c.workspace_id IS NOT NULL AND NOT EXISTS(
+            SELECT 1 FROM permissions p WHERE p.workspace_id=c.workspace_id AND p.read_enabled=1))",
+            [conversation],
+            |row| row.get(0),
+        )
+        .map_err(sql)?;
+    if blocked {
+        return Err("Workspace read access is required for this project Chat.".into());
+    }
+    let mut transaction = connection.transaction().map_err(sql)?;
+    let (user, memory_notice) = match input {
         Some(input) => {
-            let input = input.trim();
-            if input.is_empty() || input.len()>256_000 { return Err("Enter a message up to 256,000 bytes.".into()); }
-            transaction.execute("INSERT INTO messages(conversation_id,role,content,status) VALUES(?1,'user',?2,'complete')",
-                params![conversation,input]).map_err(sql)?;
-            let user = transaction.last_insert_rowid();
-            let title: String = input.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(52).collect();
-            transaction.execute("UPDATE conversations SET title=?1 WHERE id=?2 AND title IN ('New conversation','New planning session') AND
-                 (SELECT count(*) FROM messages WHERE conversation_id=?2)=1",params![title,conversation]).map_err(sql)?;
-            user
+            let user = insert_user(&transaction, conversation, &input)?;
+            let notice = crate::automatic_memory::automatic(&mut transaction, conversation, user, input.trim())?;
+            (user, notice)
         }
-        None => transaction.query_row("SELECT id FROM messages WHERE conversation_id=?1 AND role='user' ORDER BY id DESC LIMIT 1",
-            [conversation], |r| r.get(0)).optional().map_err(sql)?.ok_or("Send a message before regenerating.")?,
+        None => (transaction.query_row("SELECT id FROM messages WHERE conversation_id=?1 AND role='user' ORDER BY id DESC LIMIT 1",
+            [conversation], |r| r.get(0)).optional().map_err(sql)?.ok_or("Send a message before regenerating.")?, None),
     };
     let prompt = context::reconstruct_counted(
         &transaction,
@@ -284,6 +342,8 @@ fn prepare_with_memory(
         prompt: prompt.messages,
         usage: prompt.usage,
         operation,
+        user,
+        memory_notice,
     })
 }
 
@@ -297,6 +357,27 @@ pub async fn generate(
     mut config: ModelConfig,
 ) -> Result<String> {
     let (_active, cancellation) = generation.start(conversation)?;
+    if let Some((text, command)) = input
+        .as_deref()
+        .and_then(|text| crate::automatic_memory::command(text).map(|command| (text, command)))
+    {
+        let notice = crate::automatic_memory::explicit_turn(db, conversation, text, command)?;
+        // Detachment cannot roll back committed memory or the authoritative reply.
+        let _ = emit(Event::Memory { notice });
+        return Ok("memory_handled".into());
+    }
+    if input.is_none() {
+        let previous: Option<String> = db.lock()?.query_row(
+            "SELECT content FROM messages WHERE conversation_id=?1 AND role='user' ORDER BY id DESC LIMIT 1",
+            [conversation], |row| row.get(0),
+        ).optional().map_err(sql)?;
+        if previous
+            .as_deref()
+            .is_some_and(|text| crate::automatic_memory::command(text).is_some())
+        {
+            return Err("Memory requests do not replay on regeneration. Send a new instruction to change memory.".into());
+        }
+    }
     let metadata = manager.metadata(&config).await.ok();
     if let Some(max) = metadata
         .as_ref()
@@ -314,7 +395,20 @@ pub async fn generate(
         prompt,
         usage,
         operation,
-    } = prepare_with_memory(db, conversation, input, &config, &semantic, &counter)?;
+        user,
+        memory_notice,
+    } = prepare_with_memory(
+        db,
+        conversation,
+        input.clone(),
+        &config,
+        &semantic,
+        &counter,
+    )?;
+    let suggest = memory_notice.is_none();
+    if let Some(notice) = memory_notice {
+        let _ = emit(Event::Memory { notice });
+    }
     let mut output = StreamOutput::default();
     let result = if emit(Event::Started {
         assistant_id,
@@ -336,35 +430,62 @@ pub async fn generate(
         result
     };
     let status = result.as_deref().unwrap_or("failed");
-    let mut connection = db.lock()?;
-    let transaction = connection.transaction().map_err(sql)?;
-    transaction
-        .execute(
-            "UPDATE messages SET status=?1,content=?2,diagnostic=?4 WHERE id=?3",
-            params![status, output.text, assistant_id, result.as_ref().err()],
-        )
-        .map_err(sql)?;
-    transaction.execute("UPDATE context_runs SET input_tokens=?1,output_tokens=?2,estimated_output=?3 WHERE message_id=?4",
+    {
+        let mut connection = db.lock()?;
+        let transaction = connection.transaction().map_err(sql)?;
+        transaction
+            .execute(
+                "UPDATE messages SET status=?1,content=?2,diagnostic=?4 WHERE id=?3",
+                params![status, output.text, assistant_id, result.as_ref().err()],
+            )
+            .map_err(sql)?;
+        transaction.execute("UPDATE context_runs SET input_tokens=?1,output_tokens=?2,estimated_output=?3 WHERE message_id=?4",
         params![output.reported.input,output.reported.output,output.text.len().div_ceil(3),assistant_id]).map_err(sql)?;
-    let checkpoint = crate::continuity::checkpoint(
-        &transaction,
-        Some(conversation),
-        Some(assistant_id),
-        &format!("Generation {status}"),
-        status,
-    )?;
-    crate::journal::finish(
-        &transaction,
-        &operation,
-        if status == "complete" {
-            "completed"
-        } else {
-            status
-        },
-        status == "complete",
-        Some(checkpoint),
-    )?;
-    transaction.commit().map_err(sql)?;
+        let checkpoint = crate::continuity::checkpoint(
+            &transaction,
+            Some(conversation),
+            Some(assistant_id),
+            &format!("Generation {status}"),
+            status,
+        )?;
+        crate::journal::finish(
+            &transaction,
+            &operation,
+            if status == "complete" {
+                "completed"
+            } else {
+                status
+            },
+            status == "complete",
+            Some(checkpoint),
+        )?;
+        transaction.commit().map_err(sql)?;
+    }
+    if suggest && status == "complete" && !cancellation.is_cancelled() {
+        if let Some(text) = input.as_deref() {
+            match crate::automatic_memory::suggest(
+                db,
+                manager,
+                &config,
+                &cancellation,
+                conversation,
+                user,
+                text,
+            )
+            .await
+            {
+                Ok(Some(notice)) => {
+                    let _ = emit(Event::Memory { notice });
+                }
+                Ok(None) => {}
+                Err(_) => {
+                    let _ = emit(Event::Memory {
+                        notice: crate::automatic_memory::Notice::failure(),
+                    });
+                }
+            }
+        }
+    }
     result.map(str::to_owned)
 }
 

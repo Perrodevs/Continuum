@@ -61,7 +61,7 @@ pub fn inspect(db: &Connection, full: bool) -> Result<Report> {
         .into());
     }
     let mut invalid_memory=count("SELECT count(*) FROM memory WHERE length(trim(body))=0 OR length(CAST(body AS BLOB))>12000 OR category NOT IN
-        ('note','objective','requirement','decision','stack','file','feature','bug','task','milestone','preference','instruction','convention')
+        ('note','objective','requirement','decision','stack','file','feature','bug','task','milestone','preference','instruction','convention','identity')
         OR normalized_digest IS NULL OR length(normalized_digest)<>64")?;
     if full {
         let mut query = db

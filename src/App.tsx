@@ -6,7 +6,7 @@ import {
   Clock3, Cpu, Database, Ellipsis, FolderClosed, FolderOpen, GitBranch, History, Layers3, MessageSquare, Mic,
   PanelLeftClose, PanelLeftOpen, Plus, Settings, ShieldCheck, Sparkles, Square, Terminal, Workflow, X,
 } from "lucide-react";
-import { api, providers, type Conversation, type Incident, type Message, type Mode, type ModelConfig, type Status, type Usage, type Workspace } from "./api";
+import { api, providers, type Conversation, type Incident, type Message, type MemoryNotice, type Mode, type ModelConfig, type Status, type Usage, type Workspace } from "./api";
 import { CheckpointsPanel, MemoryPanel, ModelsPanel, PermissionsPanel, SettingsPanel, WorkspacesPanel } from "./Panels";
 import AgentCore from "./AgentCore";
 import { ContextInspector, RecoveryDialog, TasksPanel } from "./ContinuityPanels";
@@ -35,6 +35,7 @@ export default function App() {
   const [selected, setSelected] = useState<number | null>(null);
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [scope, setScope] = useState<number | null>(null);
+  const [memoryNotice, setMemoryNotice] = useState<{ session: number; value: MemoryNotice } | null>(null);
   const [chatProject, setChatProject] = useState<number | null>(null);
   const [openWorkspace, setOpenWorkspace] = useState<number | null>(null);
   const [status, setStatus] = useState<Status>({ memory_count: 0, latest_checkpoint: null, include_pins: false, retrieve_memory: false });
@@ -209,9 +210,11 @@ export default function App() {
   }
 
   async function send(input: string | null, voice?: VoiceSend) {
-    if (voice?.signal.aborted || busy.current || !booted || !config.model) return false;
+    if (voice?.signal.aborted || busy.current || !booted) return false;
+    if (!config.model && (input === null || !(await api.canHandleMemoryRequest(input).catch(() => false)))) return false;
+    if (busy.current) return false;
     busy.current = true;
-    setError(""); setPreview(null);
+    setError(""); setPreview(null); setMemoryNotice(null);
     let id = selected;
     let started = false;
     let assistant: number | null = null;
@@ -241,10 +244,15 @@ export default function App() {
           setRevision((value) => value + 1);
           return;
         }
+        if (event.type === "memory") {
+          setMemoryNotice({ session: conversationId, value: event.notice });
+          refreshSafe();
+          return;
+        }
         setActive((previous) => previous?.id === conversationId ? { ...previous, text: previous.text + event.text } : previous);
       });
-      setConnection("online");
-      if (outcome === "complete" && assistant !== null && !voice?.signal.aborted) voice?.completed(assistant);
+      if (outcome !== "memory_handled") setConnection("online");
+      if ((outcome === "complete" || outcome === "memory_handled") && !voice?.signal.aborted) voice?.completed(assistant);
       return true;
     } catch (reason) {
       report(reason);
@@ -311,7 +319,7 @@ export default function App() {
           </button>)}
         </div>}
       </nav>
-      <div className="sidebar-foot" title="PoshoDEV · 0.8.0 Alpha"><span>PoshoDEV</span><small>0.8.0 Alpha</small></div>
+      <div className="sidebar-foot" title="PoshoDEV · 0.8.1 Alpha"><span>PoshoDEV</span><small>0.8.1 Alpha</small></div>
     </aside>
     <main className="main">
       {isChat && <header className="pagebar">
@@ -339,6 +347,7 @@ export default function App() {
         usage={currentUsage} workspace={newProject} workspaces={workspaces} setScope={mode === "agent" ? setScope : setChatProject} canSend={booted && !!config.model}
         send={send} stop={() => active && void api.stop(active.id).catch(report)} models={() => navigate("Models")}
         report={report} model={config.model} voiceSettings={() => navigate("Voice Settings")}
+        memoryNotice={memoryNotice?.session === selected ? memoryNotice.value : null} memoryCore={() => navigate("Memory Core")}
         voiceProfile={personality ? { id: personality.profile.id, name: personality.profile.definition.name } : null} />}
       {page === "Workspaces" && <WorkspacesPanel workspaces={workspaces} selected={openWorkspace} setSelected={setOpenWorkspace} addWorkspace={addWorkspace} report={report} />}
       {page === "Memory Core" && <MemoryPanel workspaces={workspaces} refresh={refreshSafe} report={report} context={() => setInspector(true)} checkpoints={() => navigate("Checkpoints")} diagnostics={() => navigate("Diagnostics")} />}
@@ -417,11 +426,12 @@ type ChatProps = {
   mode: Mode; selected: number | null; current?: Conversation; revision: number;
   active: { id: number; started: boolean; text: string } | null; usage?: Usage;
   workspace: number | null; workspaces: Workspace[]; setScope: (id: number | null) => void; canSend: boolean;
+  memoryNotice: MemoryNotice | null; memoryCore: () => void;
   model: string; voiceProfile: { id: string; name: string } | null; voiceSettings: () => void;
   send: (input: string | null, voice?: VoiceSend) => Promise<boolean>; stop: () => void; models: () => void; report: (reason: unknown) => void;
 };
 
-function ChatView({ mode, selected, current, revision, active, usage, workspace, workspaces, setScope, canSend, send, stop, models, report, model, voiceProfile, voiceSettings }: ChatProps) {
+function ChatView({ mode, selected, current, revision, active, usage, workspace, workspaces, setScope, canSend, send, stop, models, report, model, voiceProfile, voiceSettings, memoryNotice, memoryCore }: ChatProps) {
   const [draft, setDraft] = useState("");
   const [showVoice, setShowVoice] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -452,11 +462,13 @@ function ChatView({ mode, selected, current, revision, active, usage, workspace,
     event?.preventDefault();
     const submitted = draft;
     if (!submitted.trim() || active) return;
-    if (!canSend) { models(); return; }
     setDraft("");
     follow.current = true;
     const accepted = await send(submitted);
-    if (!accepted) setDraft((value) => value || submitted);
+    if (!accepted) {
+      setDraft((value) => value || submitted);
+      if (!canSend) models();
+    }
   }
 
   const agent = mode === "agent";
@@ -503,6 +515,16 @@ function ChatView({ mode, selected, current, revision, active, usage, workspace,
       {!agent && showVoice && <VoicePanel model={model} profile={voiceProfile} session={selected} chatBusy={!!active}
         settings={voiceSettings} close={() => setShowVoice(false)} send={send}
         insert={(text) => { setDraft((value) => value ? `${value} ${text}` : text); setShowVoice(false); input.current?.focus(); }} />}
+      {memoryNotice && <p className="context-note" role="status">
+        {memoryNotice.outcome === "updated" || memoryNotice.outcome === "superseded" ? "Memory updated"
+          : memoryNotice.outcome === "deleted" ? "Memory deleted"
+          : memoryNotice.outcome === "matched" ? "Already saved"
+          : memoryNotice.outcome === "suggested" ? "Memory suggestion ready for review"
+          : memoryNotice.outcome === "blocked" ? "Sensitive text skipped by Memory"
+          : memoryNotice.outcome === "failed" ? "Memory change failed"
+          : "Memory needs clarification"}
+        {memoryNotice.memory_id !== null && memoryNotice.outcome !== "deleted" && <button type="button" className="soft-button" onClick={memoryCore}>Inspect in Memory Core</button>}
+      </p>}
       {usage?.stage === "warning" && <p className="context-note">Context is approaching its configured warning threshold.</p>}
       {usage?.stage === "prepared" && <p className="context-note">A source-linked compaction is ready for later requests.</p>}
       {usage && usage.omitted > 0 && <p className="context-note">{usage.omitted} older messages are outside this request’s context budget. They remain in history.</p>}
@@ -517,11 +539,11 @@ function ChatView({ mode, selected, current, revision, active, usage, workspace,
           </button>}
           <div className="spacer" />
           {visibleStream ? <button className="send" type="button" title="Stop generation" disabled={!visibleStream.started} onClick={stop}><Square size={15} fill="currentColor" /></button>
-            : <button className="send" title={canSend ? "Send message" : "Select a model"} disabled={!!active || !draft.trim()}><ArrowUp size={19} /></button>}
+            : <button className="send" title={canSend ? "Send message" : "Send a memory request or select a model"} disabled={!!active || !draft.trim()}><ArrowUp size={19} /></button>}
         </div>
       </form>
       <div className="composer-foot">
-        <span>{canSend ? <><kbd>↵</kbd> Send <span className="dot-separator">·</span> <kbd>Shift ↵</kbd> New line</> : "Choose a model to start"}</span>
+        <span>{canSend ? <><kbd>↵</kbd> Send <span className="dot-separator">·</span> <kbd>Shift ↵</kbd> New line</> : "Choose a model for Chat or send a remember request"}</span>
         {messages.length > 0 && <button type="button" className="icon" title="Scroll to latest" onClick={() => { follow.current = true; scroll.current?.scrollTo({ top: scroll.current.scrollHeight, behavior: "smooth" }); }}><ArrowDown size={14} /></button>}
         <span>{agent ? "Agent · Conversation" : "Chat"}</span>
       </div>

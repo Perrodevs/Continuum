@@ -7,6 +7,8 @@ use crate::{
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
+pub(crate) const CHAT_MEMORY_RULE: &str = "\nOnly Continuum’s application receipts establish memory changes. Do not claim that you saved or deleted memory. Direct unclear requests to Memory Core.";
+
 #[derive(Clone, Copy, Deserialize, Serialize)]
 pub struct Thresholds {
     pub warn: usize,
@@ -144,6 +146,9 @@ pub fn reconstruct_counted(
         "{}\n\nConversation instructions:\n{instructions}",
         crate::personality::COMMUNICATION_BOUNDARY
     );
+    if mode == "chat" {
+        instructions.push_str(CHAT_MEMORY_RULE);
+    }
     let original_system = if instructions.trim().is_empty() {
         0
     } else {
@@ -191,9 +196,14 @@ pub fn reconstruct_counted(
     let memory_limit = (limit / 5).min(2048);
     for item in memory::retrieve(db, workspace, &messages[0].content, &semantic.hits)? {
         let entry = format!(
-            "\nMemory #{} ({}): {:?}",
+            "\nMemory #{} ({}{}): {:?}",
             item.id,
             if item.pinned { "pinned" } else { "retrieved" },
+            if item.user_statement {
+                "; quotation by the user, where I means the user"
+            } else {
+                ""
+            },
             item.body
         );
         let cost = estimate(&entry)

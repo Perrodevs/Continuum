@@ -7,7 +7,7 @@ use std::{
 
 pub type Result<T> = std::result::Result<T, String>;
 
-pub const SCHEMA: usize = 13;
+pub const SCHEMA: usize = 14;
 pub struct Database(Mutex<Option<Connection>>);
 
 pub struct DatabaseGuard<'a>(MutexGuard<'a, Option<Connection>>);
@@ -201,6 +201,7 @@ fn migrate_until(connection: &mut Connection, target: usize) -> rusqlite::Result
         include_str!("../migrations/011_tool_intelligence.sql"),
         include_str!("../migrations/012_advanced_intelligence.sql"),
         include_str!("../migrations/013_personalities.sql"),
+        include_str!("../migrations/014_automatic_memory.sql"),
     ];
     let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let version: usize = transaction.pragma_query_value(None, "user_version", |row| row.get(0))?;
@@ -250,6 +251,65 @@ mod tests {
     use super::*;
 
     #[test]
+    fn automatic_memory_migrates_verified_schema_013_backup_without_changing_history() {
+        let folder = tempfile::tempdir().unwrap();
+        let primary = folder.path().join("disposable.sqlite3");
+        let mut old = Connection::open(&primary).unwrap();
+        old.execute_batch("PRAGMA foreign_keys=ON").unwrap();
+        migrate_until(&mut old, 13).unwrap();
+        old.execute_batch("INSERT INTO conversations(id,title,mode) VALUES(1,'Synthetic','chat');
+            INSERT INTO messages(id,conversation_id,role,content,status) VALUES(1,1,'user','Original fictional history','complete')").unwrap();
+        let body = "Synthetic existing memory";
+        old.execute(
+            "INSERT INTO memory(id,body,normalized_digest) VALUES(1,?1,?2)",
+            rusqlite::params![body, crate::memory::normalized_digest(body)],
+        )
+        .unwrap();
+        verify(&old).unwrap();
+        let folder_path = folder.path().join("backup");
+        let prior = backup_from(&old, &folder_path, "manual").unwrap();
+        drop(old);
+        let upgraded = Database::open_managed(&primary, &folder_path).unwrap();
+        let current = upgraded.lock().unwrap();
+        assert_eq!(schema_version(&current).unwrap(), 14);
+        verify(&current).unwrap();
+        assert_eq!(
+            current
+                .query_row(
+                    "SELECT body,recall_enabled FROM memory WHERE id=1",
+                    [],
+                    |r| Ok((r.get::<_, String>(0)?, r.get::<_, bool>(1)?))
+                )
+                .unwrap(),
+            (body.to_owned(), true)
+        );
+        let snapshot =
+            Connection::open_with_flags(&prior, OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
+        assert_eq!(schema_version(&snapshot).unwrap(), 13);
+        let mut restored = Connection::open_in_memory().unwrap();
+        copy(&snapshot, &mut restored).unwrap();
+        verify(&restored).unwrap();
+        assert_eq!(
+            restored
+                .query_row("SELECT content FROM messages WHERE id=1", [], |r| r
+                    .get::<_, String>(0))
+                .unwrap(),
+            "Original fictional history"
+        );
+        assert_eq!(
+            std::fs::read_dir(&folder_path)
+                .unwrap()
+                .filter_map(|item| item.ok())
+                .filter(
+                    |item| item.file_name().to_string_lossy().starts_with("safety-")
+                        && item.path().extension().is_some_and(|ext| ext == "sqlite3")
+                )
+                .count(),
+            1
+        );
+    }
+
+    #[test]
     fn personality_upgrade_from_twelve_and_profile_backup_restore() {
         let temp = tempfile::tempdir().unwrap();
         let database = temp.path().join("continuum-fixture.sqlite3");
@@ -270,7 +330,7 @@ mod tests {
         let opened = Database::open_managed(&database, &backups).unwrap();
         let custom_id = {
             let mut conn = opened.lock().unwrap();
-            verify_schema(&conn, 13).unwrap();
+            verify_schema(&conn, SCHEMA).unwrap();
             verify(&conn).unwrap();
             assert_eq!(
                 conn.query_row("SELECT content FROM messages", [], |r| r
@@ -340,21 +400,16 @@ mod tests {
         let temp = tempfile::tempdir().unwrap();
         let path = temp.path().join("primary.sqlite3");
         let backups = temp.path().join("backups");
-        let old = Database::open(&path).unwrap();
-        crate::memory::save(
-            &old,
-            None,
-            None,
-            "Synthetic requirements from schema ten",
-            false,
+        let mut old = Connection::open(&path).unwrap();
+        migrate_until(&mut old, 10).unwrap();
+        let body = "Synthetic requirements from schema ten";
+        old.execute(
+            "INSERT INTO memory(body,normalized_digest) VALUES(?1,?2)",
+            rusqlite::params![body, crate::memory::normalized_digest(body)],
         )
         .unwrap();
-        {
-            let connection = old.lock().unwrap();
-            connection.execute_batch("DROP TABLE personality_preferences; DROP TABLE personality_profiles; DROP TABLE intelligence_steps; DROP TABLE intelligence_goals; DROP TABLE tool_invocations; DROP TABLE tool_selections; DROP TABLE tool_integrations; PRAGMA user_version=10;").unwrap();
-            verify_schema(&connection, 10).unwrap();
-            verify(&connection).unwrap();
-        }
+        verify_schema(&old, 10).unwrap();
+        verify(&old).unwrap();
         drop(old);
         let latest = Database::open_managed(&path, &backups).unwrap();
         let connection = latest.lock().unwrap();

@@ -2,13 +2,17 @@
 set -eu
 
 bundle=$1
-identifier=dev.posho.continuum.voicevalidation
-base="$HOME/Library/Application Support"
-data="$base/$identifier"
-marker="$data/.continuum-voice-validation"
-
 actual=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$bundle/Contents/Info.plist")
-test "$actual" = "$identifier"
+case "$actual" in
+    dev.posho.continuum.voicevalidation) purpose=voice ;;
+    dev.posho.continuum.memoryvalidation) purpose=memory ;;
+    *) printf '%s\n' 'Refusing to launch a non-validation identifier.' >&2; exit 1 ;;
+esac
+base="$HOME/Library/Application Support"
+data="$base/$actual"
+marker="$data/.continuum-$purpose-validation"
+marker_value="continuum-$purpose-validation-v1"
+
 /usr/bin/codesign --verify --deep --strict "$bundle"
 test -d "$base"
 test ! -L "$data"
@@ -17,10 +21,10 @@ if test ! -e "$marker"; then
     # An existing database must already belong to a prepared validation profile.
     test ! -e "$data/continuum.sqlite3"
     test ! -L "$marker"
-    (set -C; umask 077; printf 'continuum-voice-validation-v1\n' >"$marker")
+    (set -C; umask 077; printf '%s\n' "$marker_value" >"$marker")
 fi
 test ! -L "$marker"
-test "$(cat "$marker")" = 'continuum-voice-validation-v1'
+test "$(cat "$marker")" = "$marker_value"
 for file in continuum.sqlite3 continuum.sqlite3-journal continuum.sqlite3-wal continuum.sqlite3-shm instance.lock; do
     target="$data/$file"
     test ! -L "$target"

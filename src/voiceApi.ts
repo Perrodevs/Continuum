@@ -18,7 +18,7 @@ export type Phase = "idle" | "requesting_permission" | "listening" | "transcribi
 export type VoiceEvent = { type: "state"; phase: Exclude<Phase, "thinking"> }
   | { type: "input_level"; level: number } | { type: "output_level"; level: number | null };
 export type Transcript = { text: string; audio_ms: number; recognition_ms: number };
-export type VoiceSend = { signal: AbortSignal; started: () => void; completed: (id: number) => void };
+export type VoiceSend = { signal: AbortSignal; started: () => void; completed: (id: number | null) => void };
 
 let nextRequest = 0;
 export const voiceRequest = () => ++nextRequest;

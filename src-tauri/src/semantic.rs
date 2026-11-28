@@ -40,7 +40,7 @@ pub async fn rank(
             db.query_row("SELECT content FROM messages WHERE conversation_id=?1 AND role='user' ORDER BY id DESC LIMIT 1",
                 [session],|r|r.get(0)).optional().map_err(sql)?.unwrap_or_default()
         };
-        if prompt.trim().is_empty() {
+        if prompt.trim().is_empty() || crate::automatic_memory::sensitive(&prompt) {
             return Ok(None);
         }
         let workspace: Option<i64> = db
@@ -50,7 +50,20 @@ pub async fn rank(
                 |r| r.get(0),
             )
             .map_err(sql)?;
-        let mut statement=db.prepare("SELECT id,body FROM memory m WHERE workspace_id IS ?1 AND pinned=0 AND verification<>'disputed'
+        let Some(workspace) = workspace else {
+            return Ok(None);
+        };
+        if !db
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM permissions WHERE workspace_id=?1 AND read_enabled=1)",
+                [workspace],
+                |row| row.get::<_, bool>(0),
+            )
+            .map_err(sql)?
+        {
+            return Ok(None);
+        }
+        let mut statement=db.prepare("SELECT id,body FROM memory m WHERE workspace_id IS ?1 AND pinned=0 AND recall_enabled=1 AND verification<>'disputed'
             AND (topic='' OR NOT EXISTS(SELECT 1 FROM memory x WHERE x.workspace_id IS m.workspace_id AND x.category=m.category
                 AND x.topic=m.topic AND x.id<>m.id AND x.verification<>'disputed')) ORDER BY importance DESC,updated_at DESC,id DESC LIMIT 16").map_err(sql)?;
         let candidates = statement
@@ -60,6 +73,10 @@ pub async fn rank(
             .map_err(sql)?
             .collect::<rusqlite::Result<Vec<_>>>()
             .map_err(sql)?;
+        let candidates: Vec<_> = candidates
+            .into_iter()
+            .filter(|(_, text)| !crate::automatic_memory::sensitive(text))
+            .collect();
         Ok((!candidates.is_empty()).then_some((model, prompt, candidates)))
     };
     let (model, prompt, candidates) = match prepared() {

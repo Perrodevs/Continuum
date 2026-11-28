@@ -216,6 +216,18 @@ pub struct Selection {
 
 pub fn select(catalog: &[Descriptor], input: &str, limit: usize) -> Selection {
     let started = std::time::Instant::now();
+    if crate::automatic_memory::command(input).is_some() {
+        return Selection {
+            intent: "personal_memory",
+            tools: Vec::new(),
+            candidates: Vec::new(),
+            method: "explicit local memory",
+            unavailable: Vec::new(),
+            registry_size: catalog.len(),
+            selection_us: started.elapsed().as_micros().try_into().unwrap_or(u64::MAX),
+            schema_tokens_estimate: 0,
+        };
+    }
     let words: BTreeSet<_> = input
         .split(|c: char| !c.is_alphanumeric())
         .filter(|word| !word.is_empty())
@@ -247,10 +259,16 @@ pub fn select(catalog: &[Descriptor], input: &str, limit: usize) -> Selection {
         "archivos",
         "código",
         "proyecto",
+        "project",
     ]);
-    let memory = has(&[
-        "remember", "recall", "memory", "memories", "recuerda", "memoria", "recupera",
-    ]);
+    let memory = workspace
+        && !words.contains("github")
+        && has(&[
+            "recall", "retrieve", "memory", "memories", "memoria", "recupera",
+        ])
+        && has(&[
+            "recall", "retrieve", "show", "find", "recupera", "muestra", "consulta",
+        ]);
     let verify = has(&["verify", "tests", "verification", "pruebas", "verifica"]);
     let mut tools = Vec::new();
     let exact: BTreeSet<_> = input

@@ -87,21 +87,22 @@ export default function VoicePanel({ model, profile, session, chatBusy, settings
   async function reply(text: string, job: Job, saved: VoiceSettings) {
     job.kind = "reply"; setPhase("idle");
     let response: number | null = null;
+    let completed = false;
     const sent = await sendLatest.current(text, {
       signal: job.abort.signal,
       started: () => { if (current.current === job) setPhase("thinking"); },
-      completed: (id) => { response = id; },
+      completed: (id) => { response = id; completed = true; },
     });
     if (job.abort.signal.aborted || current.current !== job) {
       if (current.current === job) setPhase("interrupted");
       return;
     }
-    if (!sent || response === null) {
+    if (!sent || !completed) {
       setPhase("error"); setError("The Chat response did not complete.");
       return;
     }
     setTranscript(null);
-    if (saved.auto_play) {
+    if (saved.auto_play && response !== null) {
       job.kind = "playback";
       // Chat uses the normal durable stream. The backend checks evidence before speaking.
       await voiceApi.speak(job.id, response, null, (event) => events(job, event));

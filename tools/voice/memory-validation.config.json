@@ -1,0 +1,10 @@
+{
+  "productName": "Continuum Memory Validation",
+  "identifier": "dev.posho.continuum.memoryvalidation",
+  "app": {
+    "windows": [
+      { "label": "main", "title": "Continuum Memory Validation", "width": 1110, "height": 750,
+        "minWidth": 730, "minHeight": 540, "theme": "Dark" }
+    ]
+  }
+}

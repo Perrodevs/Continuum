@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 
 pub const IDENTIFIER: &str = "dev.posho.continuum.voicevalidation";
 pub const MARKER: &str = ".continuum-voice-validation";
+pub const MEMORY_IDENTIFIER: &str = "dev.posho.continuum.memoryvalidation";
 const PRODUCTION: &str = "dev.posho.continuum";
 
 // Call before the instance lock, recovery, migrations, or background diagnostics.
@@ -11,14 +12,21 @@ pub fn check(
     resolved: &Path,
     requested: bool,
 ) -> crate::db::Result<Option<PathBuf>> {
-    if identifier != IDENTIFIER {
-        return if requested {
-            Err("Validation requires its separate application identifier.".into())
-        } else {
-            Ok(None)
-        };
-    }
-    let dedicated = platform_root.join(IDENTIFIER);
+    let (marker, marker_contents): (&str, &[u8]) = match identifier {
+        IDENTIFIER => (MARKER, b"continuum-voice-validation-v1\n"),
+        MEMORY_IDENTIFIER => (
+            ".continuum-memory-validation",
+            b"continuum-memory-validation-v1\n",
+        ),
+        _ => {
+            return if requested {
+                Err("Validation requires its separate application identifier.".into())
+            } else {
+                Ok(None)
+            };
+        }
+    };
+    let dedicated = platform_root.join(identifier);
     if platform_root.join(PRODUCTION) == resolved
         || resolved != dedicated
         || !platform_root.is_absolute()
@@ -37,11 +45,11 @@ pub fn check(
     let actual = dedicated
         .canonicalize()
         .map_err(|_| "Cannot verify validation profile.")?;
-    if actual != base.join(IDENTIFIER) {
+    if actual != base.join(identifier) {
         return Err("Validation profile did not resolve to its own canonical directory.".into());
     }
     for name in [
-        MARKER,
+        marker,
         "continuum.sqlite3",
         "continuum.sqlite3-journal",
         "continuum.sqlite3-shm",
@@ -56,7 +64,7 @@ pub fn check(
                 if !matches!(name, "backups" | "tokenizers")
                     && meta.is_file()
                     && single_link(&meta) => {}
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound && name != MARKER => {}
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound && name != marker => {}
             _ => {
                 return Err(
                     "Validation profile contains an unsafe file or lacks its marker.".into(),
@@ -64,9 +72,7 @@ pub fn check(
             }
         }
     }
-    if std::fs::read(actual.join(MARKER))
-        .is_ok_and(|bytes| bytes == b"continuum-voice-validation-v1\n")
-    {
+    if std::fs::read(actual.join(marker)).is_ok_and(|bytes| bytes == marker_contents) {
         Ok(Some(actual))
     } else {
         Err("Validation profile marker does not match.".into())
