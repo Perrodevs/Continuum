@@ -4,6 +4,8 @@
 
 **Persistent Intelligence** · PoshoDEV · **0.9.5 Alpha · Integration Foundation**
 
+Chat can display step-by-step visual explanations. Try the built-in example, or ask a local model for an animated diagram. Export the verified scene structure as source for Motion Canvas or Manim. [Visual explanations and upstream projects](docs/VISUAL_EXPLANATIONS.md)
+
 Lexicon adds four local animated ASCII shapes. Presence reflects actual Chat, Voice and approved Agent activity. The title-bar display and animation can be configured in Settings, and the visual respects system reduced motion. [Lexicon](docs/LEXICON_ENGINE.md) · [Presence](docs/PRESENCE_ENGINE.md)
 
 Voice Mode is temporarily hidden in the desktop interface. The local dictation and playback implementation and saved preferences are retained. Set `voiceModeAvailable` to `true` in `src/featureAvailability.ts` and rebuild to restore the desktop controls. [Voice Engine](docs/VOICE_ENGINE.md) · [Audio privacy](docs/AUDIO_PRIVACY.md)

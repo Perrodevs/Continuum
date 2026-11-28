@@ -9,5 +9,5 @@
     "windows": [{"label":"main","title":"Continuum","width":1240,"height":820,"minWidth":730,"minHeight":540,"theme":"Dark"}],
     "security":{"csp":"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src ipc: http://ipc.localhost; object-src 'none'; frame-src 'none'; base-uri 'none'"}
   },
-  "bundle":{"active":true,"targets":["app"],"icon":["icons/icon.png"],"publisher":"PoshoDEV","macOS":{"minimumSystemVersion":"13.0"}}
+  "bundle":{"active":true,"targets":["app"],"icon":["icons/icon.png"],"publisher":"PoshoDEV","resources":{"../docs/licenses/visuals/":"licenses/visuals/"},"macOS":{"minimumSystemVersion":"13.0"}}
 }

@@ -30,11 +30,13 @@ import { ExperienceControls, SimpleMemory, SimpleSettings } from "./ExperienceSe
 import SetupDownloads, { useVoiceArtifactDownload } from "./SetupDownloads";
 import PersonalityStudio, { ProfilePicker } from "./PersonalityStudio";
 import { personalityApi, type Profile, type Selection } from "./personalityApi";
+import { exampleScene } from "./visualScene";
 
 const BenchmarkPanel = lazy(() => import("./BenchmarkPanel"));
 const SetupWizard = lazy(() => import("./SetupWizard"));
 const SetupHealth = lazy(() => import("./SetupHealth"));
 const MarkdownBody = lazy(() => import("./MarkdownBody"));
+const VisualExplanation = lazy(() => import("./VisualExplanation"));
 
 const modes = [
   ["Chat", MessageSquare, "Ask questions, explore ideas, and write with a local AI model."],
@@ -692,6 +694,7 @@ type ChatProps = {
 
 function ChatView({ mode, advanced, voiceEnabled, draft, setDraft, modelIssue, setup, selected, current, revision, active, usage, workspace, workspaces, setScope, canSend, send, stop, models, report, model, voiceProfile, voiceSettings, memoryNotice, memoryCore }: ChatProps) {
   const [showVoice, setShowVoice] = useState(false);
+  const [showVisualExample, setShowVisualExample] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(false);
   const scroll = useRef<HTMLDivElement>(null);
@@ -772,9 +775,21 @@ function ChatView({ mode, advanced, voiceEnabled, draft, setDraft, modelIssue, s
           title="Put this example in the message box" onClick={() => { setDraft(prompt); input.current?.focus(); }}>
           <Icon size={17} className="suggest-icon" /><span><strong>{title}</strong><small>{description}</small></span><ArrowRight size={15} className="suggest-arrow" />
         </button>)}</div>
+        {!agent && <div className="visual-demo">
+          <button type="button" className="soft-button self-start" aria-expanded={showVisualExample}
+            onClick={() => setShowVisualExample(!showVisualExample)}>{showVisualExample ? "Hide visual example" : "Try a visual explanation"}</button>
+          {showVisualExample && <>
+            <Suspense fallback={<p role="status">Loading visual explanation…</p>}>
+              <VisualExplanation scene={exampleScene} />
+            </Suspense>
+            <button type="button" className="button" onClick={() => {
+              setDraft("Explain binary search with an animated diagram in three steps."); input.current?.focus();
+            }}>Use a visual prompt</button>
+          </>}
+        </div>}
       </div>) : <div className="messages">
         {messages.filter((message) => message.status !== "streaming" || !visibleStream).map((message) =>
-          <MessageCard key={message.id} role={message.role} text={message.content} status={message.status} model={message.model} diagnostic={message.diagnostic} />)}
+          <MessageCard key={message.id} role={message.role} text={message.content} status={message.status} model={message.model} diagnostic={message.diagnostic} visual={!agent} />)}
         {visibleStream && <MessageCard role="assistant" text={visibleStream.text} status="streaming" model={null} />}
       </div>}
     </div>
@@ -819,11 +834,11 @@ function ChatView({ mode, advanced, voiceEnabled, draft, setDraft, modelIssue, s
   </section>;
 }
 
-function MessageCard({ role, text, status, model, diagnostic }: Pick<Message, "role" | "status" | "model"> & { text: string; diagnostic?: string | null }) {
+function MessageCard({ role, text, status, model, diagnostic, visual }: Pick<Message, "role" | "status" | "model"> & { text: string; diagnostic?: string | null; visual?: boolean }) {
   if (role === "user") return <div className="message-user"><div>{text}</div></div>;
   return <article className="message-assistant">
     <div className="message-author"><img src={mark} alt="" /><strong>Continuum</strong>{model && <span>{model}</span>}</div>
-    {text && <Suspense fallback={<p className="whitespace-pre-wrap break-words text-sm">{text}</p>}><MarkdownBody text={text} /></Suspense>}
+    {text && <Suspense fallback={<p className="whitespace-pre-wrap break-words text-sm">{text}</p>}><MarkdownBody text={text} visual={visual && status === "complete"} /></Suspense>}
     {status === "streaming" && <span className="streaming"><i className="pulse" />{text ? "Generating" : "Waiting for model…"}</span>}
     {diagnostic && <p className="error-text" role="status">{diagnostic}</p>}
     {!diagnostic && !["complete", "streaming"].includes(status) && <span className="streaming"><CircleHelp size={13} />{status}</span>}

@@ -1,0 +1,50 @@
+.visual-explanation {
+  width: min(100%, 640px);
+  margin: 10px auto;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #161820;
+  color: #f5f1ff;
+  text-align: left;
+}
+.visual-explanation figcaption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px 0;
+}
+.visual-explanation figcaption span {
+  flex-shrink: 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.visual-diagram { position: relative; margin: 0 auto; max-width: 640px; }
+.visual-diagram > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.visual-caption { padding: 0 16px; }
+.visual-caption p { margin: 0 0 8px; }
+.visual-text-guide { color: var(--muted); font-size: 12px; }
+.visual-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 5px 16px 12px;
+}
+.visual-controls button { min-height: 32px; }
+.visual-source { padding: 10px 16px; border-top: 1px solid var(--line); }
+.visual-source summary { cursor: pointer; font-size: 12px; color: var(--muted); }
+.visual-source summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.visual-source .visual-controls { padding: 8px 0; }
+.visual-source textarea { width: 100%; font: 11px/1.5 ui-monospace, monospace; }
+.visual-message > summary { cursor: pointer; color: var(--accent); }
+.visual-message > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.visual-demo { width: min(100%, 640px); margin: 10px auto; padding: 0 10px; }

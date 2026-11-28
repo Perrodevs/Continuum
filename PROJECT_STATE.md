@@ -8,6 +8,8 @@ Integration Foundation extends the verified 0.9.4 source at `dbc9742`. The packa
 
 The current target is **production 1.0.0**. The 0.9.5 preflight fixed LM Studio alias discovery and checked model context in the native app. The strict local package checks passed and Gatekeeper rejected the ad hoc DMG. Developer ID, notarization, clean installation and spoken VoiceOver remain open. [Production preflight](docs/PRODUCTION_PREFLIGHT.md)
 
+Visual explanations are available in the 0.9.5 working build. The native app displayed a built-in example, streamed a schema-valid scene from a synthetic local provider, and restored the response after restart. Motion Canvas and Manim are source export targets. The production version and delivery gates are unchanged. [Visual explanations](docs/VISUAL_EXPLANATIONS.md)
+
 | State | Capabilities and evidence |
 | --- | --- |
 | Implemented | Native Setup Wizard, Simple and Advanced, local model selection, Chat and checkpoints. The native run completed clean setup, saved a fictional memory with source, retrieved it across chats, checked workspace permissions, and reopened stored history. |

@@ -12,7 +12,10 @@
   "dependencies": {
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-dialog": "^2",
+    "konva": "10.11.0",
     "lucide-react": "^0.577.0",
+    "motion": "14.14.0",
+    "proton-engine": "7.1.5",
     "react": "^19",
     "react-dom": "^19",
     "react-markdown": "^10",

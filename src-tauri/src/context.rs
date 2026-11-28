@@ -9,6 +9,23 @@ use serde::{Deserialize, Serialize};
 
 pub(crate) const CHAT_MEMORY_RULE: &str = "\nOnly app receipts verify memory changes. Never claim you changed memory. Refer unclear memory requests to Memory Core.";
 pub(crate) const CHAT_TASK_RULE: &str = "\nCreative and exact-text replies are allowed.";
+const CHAT_VISUAL_RULE: &str = r#"
+For this visual request, provide a short explanation plus one fenced ```continuum-scene block containing strict JSON with this shape: {"version":1,"title":"Short title","steps":[{"caption":"What happens and why","nodes":["Input","Output"],"links":[[0,1]],"focus":1}]}.
+Use 1–6 steps, 1–4 labels per step (30 characters each), captions up to 220 characters and titles up to 90. Links are directed pairs of distinct zero-based node indexes (at most four per step); focus is an optional index. Use plain text in the user's language. Never put code, URLs, or commands in the scene. Provide prose if a diagram would mislead."#;
+
+fn requests_visual(input: &str) -> bool {
+    let input = input.to_lowercase();
+    [
+        "diagram",
+        "visual explanation",
+        "animated explanation",
+        "explicación visual",
+        "animación explicativa",
+        "continuum-scene",
+    ]
+    .iter()
+    .any(|phrase| input.contains(phrase))
+}
 
 #[derive(Clone, Copy, Deserialize, Serialize)]
 pub struct Thresholds {
@@ -151,11 +168,6 @@ pub fn reconstruct_counted(
         instructions.push_str(CHAT_TASK_RULE);
         instructions.push_str(CHAT_MEMORY_RULE);
     }
-    let original_system = if instructions.trim().is_empty() {
-        0
-    } else {
-        estimate(&instructions)
-    };
     let reserved = output_budget(limit, output_limit);
     let max_prompt = crate::context_budget::input_capacity(limit, reserved, 0);
     let mut query=db.prepare("SELECT m.id,m.role,m.content FROM messages m WHERE m.conversation_id=?1 AND m.id<=?2 AND m.status='complete'
@@ -171,6 +183,15 @@ pub fn reconstruct_counted(
         content: head.get(2).map_err(sql)?,
     }];
     let mut recent = estimate(&messages[0].content);
+    let mut original_system = estimate(&instructions);
+    if mode == "chat" && messages[0].role == "user" && requests_visual(&messages[0].content) {
+        let with_visual = format!("{instructions}{CHAT_VISUAL_RULE}");
+        let cost = estimate(&with_visual);
+        if cost + recent + 16 <= max_prompt {
+            instructions = with_visual;
+            original_system = cost;
+        }
+    }
     let mut used = 8 + original_system + recent;
     if used > max_prompt {
         return Err("The current prompt exceeds the configured context budget. Shorten it or choose a larger supported limit.".into());
@@ -468,6 +489,28 @@ pub fn runs(db: &Connection, session: i64) -> Result<Vec<Run>> {
 mod tests {
     use super::*;
     use std::path::Path;
+
+    #[test]
+    fn visual_instructions_are_chat_only_and_fit_the_existing_budget() {
+        let db = crate::db::Database::open(Path::new(":memory:")).unwrap();
+        let chat = crate::chat::create(&db, "chat", None).unwrap();
+        let agent = crate::chat::create(&db, "agent", None).unwrap();
+        let conn = db.lock().unwrap();
+        for (session, input, visual) in [
+            (chat, "Explica la búsqueda binaria con un diagrama.", true),
+            (agent, "Show me an animated diagram.", false),
+            (chat, "How do I choose a model?", false),
+        ] {
+            let user = crate::chat::insert_user(&conn, session, input).unwrap();
+            let prompt =
+                reconstruct(&conn, session, user, 4096, None, &Default::default()).unwrap();
+            assert_eq!(
+                prompt.messages[0].content.contains(CHAT_VISUAL_RULE),
+                visual
+            );
+            assert!(prompt.usage.estimated + prompt.usage.reserved <= 4096);
+        }
+    }
 
     #[test]
     fn chat_guidance_allows_ordinary_text_tasks_and_preserves_the_receipt_boundary() {
