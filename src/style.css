@@ -11,7 +11,7 @@
   --rail: #15171e;
   --line: #292b35;
   --muted: #9b9dad;
-  --dim: #747888;
+  --dim: #969bab;
   --accent: #a78bfa;
   --green: #69cd9d;
   --mono: "SF Mono", "Cascadia Code", Consolas, monospace;
@@ -116,7 +116,7 @@ input[type="checkbox"] { accent-color: var(--accent); }
 .suggest-arrow { margin-left: auto; color: var(--dim); }
 .composer-wrap { flex: 0 0 auto; width: min(740px, calc(100% - 44px)); margin: 0 auto; padding: 9px 0 10px; }
 .composer { display: grid; gap: 3px; padding: 11px; border: 1px solid #353645; border-radius: 13px; background: #1d2028; box-shadow: 0 12px 34px #090a0d36; }
-.composer:focus-within { border-color: #5c4a7c; }
+.composer:focus-within { border-color: var(--accent); }
 .composer textarea { resize: none; width: 100%; min-height: 50px; max-height: 170px; border: 0; background: transparent; color: #eeedf4; outline: none; padding: 3px 3px 0; font-size: 13px; }
 .composer textarea:focus-visible { outline: none; }
 .composer textarea::placeholder { color: #9a9cac; }

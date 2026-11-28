@@ -224,13 +224,20 @@ pub fn open_read(dir: &Dir, name: &Path) -> std::io::Result<cap_std::fs::File> {
 }
 
 fn checked_text(dir: &Dir, name: &Path) -> Result<Option<(String, Metadata)>> {
+    checked_text_limit(dir, name, MAX_FILE)
+}
+
+fn checked_text_limit(dir: &Dir, name: &Path, max: usize) -> Result<Option<(String, Metadata)>> {
     let info = match dir.symlink_metadata(name) {
         Ok(info) => info,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(_) => return Err("Cannot inspect workspace file.".into()),
     };
-    if !info.is_file() || info.len() > MAX_FILE as u64 {
-        return Err("Expected a regular workspace text file up to 96 KiB.".into());
+    if !info.is_file() || info.len() > max as u64 {
+        return Err(format!(
+            "Expected a regular workspace text file up to {} KiB.",
+            max / 1024
+        ));
     }
     let file = open_read(dir, name).map_err(|_| "Cannot open workspace file.")?;
     let info = file
@@ -247,10 +254,10 @@ fn checked_text(dir: &Dir, name: &Path) -> Result<Option<(String, Metadata)>> {
         }
     }
     let mut bytes = Vec::new();
-    file.take(MAX_FILE as u64 + 1)
+    file.take(max as u64 + 1)
         .read_to_end(&mut bytes)
         .map_err(|_| "Cannot read workspace file.")?;
-    if bytes.len() > MAX_FILE || bytes.contains(&0) {
+    if bytes.len() > max || bytes.contains(&0) {
         return Err("Expected bounded UTF-8 text.".into());
     }
     let text = String::from_utf8(bytes).map_err(|_| "Expected UTF-8 text.")?;
@@ -265,6 +272,15 @@ pub fn text(root: &Dir, path: &str) -> Result<Option<String>> {
     ensure_visible(root, path, false)?;
     let (dir, name) = parent(root, path)?;
     Ok(checked_text(&dir, &name)?.map(|(text, _)| text))
+}
+
+pub fn preview_text(root: &Dir, path: &str) -> Result<String> {
+    let path = validate_path(path)?;
+    ensure_visible(root, path, false)?;
+    let (dir, name) = parent(root, path)?;
+    checked_text_limit(&dir, &name, 256 * 1024)?
+        .map(|(text, _)| text)
+        .ok_or_else(|| "This workspace file no longer exists.".into())
 }
 
 fn read_rules(dir: &Dir, name: &str) -> ignore::gitignore::Gitignore {

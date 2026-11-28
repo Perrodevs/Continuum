@@ -1,5 +1,5 @@
 import { contextLabel } from "./planningView";
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import {
   Activity, FlaskConical, ArrowDown, ArrowRight, ArrowUp, AudioLines, Blocks, Brain, ChevronDown, CircleHelp,
@@ -70,11 +70,19 @@ export default function App() {
   const [inspectingProviders, setInspectingProviders] = useState(false);
   const [inventoryFailed, setInventoryFailed] = useState(false);
   const [voiceEnabled, setVoiceEnabled] = useState(false);
+  const modeSelect = useRef<HTMLSelectElement>(null);
+  const restoreModeFocus = useRef(false);
+  useEffect(() => {
+    if (page === "Settings" && restoreModeFocus.current) {
+      modeSelect.current?.focus();
+      restoreModeFocus.current = false;
+    }
+  }, [page, experience?.mode]);
   const experienceWriting = useRef(false);
   const inventoryRequest = useRef<Promise<SetupInventory> | null>(null);
   const [preview, setPreview] = useState<{ id: number; value: Usage } | null>(null);
   const [usage, setUsage] = useState<{ id: number; value: Usage } | null>(null);
-  const [active, setActive] = useState<{ id: number; started: boolean; text: string } | null>(null);
+  const [active, setActive] = useState<{ id: number; started: boolean; cancellable: boolean; text: string } | null>(null);
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
   const [booted, setBooted] = useState(false);
@@ -327,15 +335,21 @@ export default function App() {
         cancel = () => { void api.stop(conversationId).catch(report); };
         voice.signal.addEventListener("abort", cancel, { once: true });
       }
-      setActive({ id, started: false, text: "" });
+      setActive({ id, started: false, cancellable: false, text: "" });
       const outcome = await api.generate(id, input, config, (event) => {
+        if (event.type === "preparing") {
+          setActive((previous) => previous?.id === conversationId ? { ...previous, cancellable: true } : previous);
+          activity?.update("thinking");
+          if (voice?.signal.aborted) cancel?.();
+          return;
+        }
         if (event.type === "started") {
           started = true;
           activity?.update("thinking");
           assistant = event.assistant_id;
           if (voice?.signal.aborted) cancel?.();
           else voice?.started();
-          setActive({ id: conversationId, started: true, text: "" });
+          setActive({ id: conversationId, started: true, cancellable: true, text: "" });
           setUsage({ id: conversationId, value: event.usage });
           setRevision((value) => value + 1);
           return;
@@ -349,9 +363,9 @@ export default function App() {
         setActive((previous) => previous?.id === conversationId ? { ...previous, text: previous.text + event.text } : previous);
       });
       activity.update(outcome === "cancelled" ? "interrupted" : "idle");
-      if (outcome !== "memory_handled") setConnection("online");
+      if (outcome === "complete") setConnection("online");
       if ((outcome === "complete" || outcome === "memory_handled") && !voice?.signal.aborted) voice?.completed(assistant);
-      return true;
+      return outcome !== "cancelled" || started;
     } catch (reason) {
       activity?.update(voice?.signal.aborted ? "interrupted" : "error");
       report(reason);
@@ -366,7 +380,10 @@ export default function App() {
   }
 
   const settingsControls = experience && <ExperienceControls mode={experience.mode} busy={experienceBusy}
-    choose={(mode) => void changeExperience({ ...experience, mode }).catch(report)}
+    selectRef={modeSelect} choose={(mode) => {
+      restoreModeFocus.current = mode !== experience.mode;
+      void changeExperience({ ...experience, mode }).catch((reason) => { restoreModeFocus.current = false; report(reason); });
+    }}
     openSetup={() => openSetup()} openHealth={() => navigate("System Health")} />;
 
   return <div className={"app" + (collapsed ? " compact" : "")}>
@@ -429,7 +446,7 @@ export default function App() {
             <Plus size={13} /><span>Show more history</span></button>}
         </div>}
       </nav>
-      <div className="sidebar-foot" title="PoshoDEV · 0.9.0 Alpha"><span>PoshoDEV</span><small>0.9.0 Alpha</small></div>
+      <div className="sidebar-foot" title="PoshoDEV · 0.9.1 Alpha"><span>PoshoDEV</span><small>0.9.1 Alpha</small></div>
     </aside>
     <main className="main" ref={mainView} tabIndex={-1}>
       {isChat && <header className="pagebar">
@@ -442,7 +459,7 @@ export default function App() {
                 .then(personalityChanged).catch(report);
             }} />}
           {current && isChat && <ConversationMenu key={current.id} current={current} disabled={active?.id === selected}
-            onSave={refreshSafe} onDelete={() => { setSelected(null); refreshSafe(); }} report={report} />}
+            onSave={refreshSafe} onDelete={() => { setSelected(null); refreshSafe(); }} />}
         </div>
       </header>}
       {error && <div role="alert" className="alert"><span>{error}</span><button className="icon" title="Dismiss error" onClick={() => setError("")}><X size={16} /></button></div>}
@@ -543,39 +560,54 @@ export default function App() {
   </div>;
 }
 
-function ConversationMenu({ current, disabled, onSave, onDelete, report }: {
-  current: Conversation; disabled: boolean; onSave: () => void; onDelete: () => void; report: (reason: unknown) => void;
+function ConversationMenu({ current, disabled, onSave, onDelete }: {
+  current: Conversation; disabled: boolean; onSave: () => void; onDelete: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const heading = useId();
   const [title, setTitle] = useState(current.title);
   const [prompt, setPrompt] = useState(current.system_prompt);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [failure, setFailure] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  async function change(work: () => Promise<unknown>, done: () => void) {
+    setSaving(true);
+    setFailure("");
+    try { await work(); dialog.current?.close(); done(); }
+    catch (reason) { setFailure(String(reason)); }
+    finally { setSaving(false); }
+  }
+
   return <>
-    <button className="icon ellipsis" title="Conversation settings" disabled={disabled} onClick={() => {
-      setTitle(current.title); setPrompt(current.system_prompt); setConfirmDelete(false); dialog.current?.showModal();
+    <button className="icon ellipsis" title="Conversation settings" aria-label="Conversation settings" disabled={disabled} onClick={() => {
+      setTitle(current.title); setPrompt(current.system_prompt); setFailure(""); setConfirmDelete(false); dialog.current?.showModal();
     }}><Ellipsis size={19} /></button>
-    <dialog ref={dialog}><form onSubmit={(event) => {
-      event.preventDefault();
-      void api.editConversation(current.id, title, prompt).then(() => { dialog.current?.close(); onSave(); }).catch(report);
-    }}>
-      <h2>Conversation settings</h2>
-      <label>Title<input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={120} required /></label>
-      <label>System prompt<textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} rows={5} /></label>
-      <div className="toolbar dialog-actions">
-        <button type="button" className="button danger" onClick={() => {
-          if (!confirmDelete) { setConfirmDelete(true); return; }
-          void api.deleteConversation(current.id).then(() => { dialog.current?.close(); onDelete(); }).catch(report);
-        }}>{confirmDelete ? "Confirm delete" : "Delete conversation"}</button>
-        <button type="button" className="button" onClick={() => dialog.current?.close()}>Cancel</button>
-        <button className="button accent">Save</button>
-      </div>
-    </form></dialog>
+    <dialog ref={dialog} aria-labelledby={heading} onCancel={(event) => { if (saving) event.preventDefault(); }}>
+      <form onSubmit={(event) => {
+        event.preventDefault();
+        if (!saving) void change(() => api.editConversation(current.id, title, prompt), onSave);
+      }}>
+        <h2 id={heading}>Conversation settings</h2>
+        {failure && <p role="alert" className="error-text">{failure}</p>}
+        <label>Title<input value={title} disabled={saving} onChange={(event) => setTitle(event.target.value)} maxLength={120} required /></label>
+        <label>System prompt<textarea value={prompt} disabled={saving} onChange={(event) => setPrompt(event.target.value)} rows={5} /></label>
+        <div className="toolbar dialog-actions">
+          <button type="button" className="button danger" disabled={saving} onClick={() => {
+            if (!confirmDelete) { setConfirmDelete(true); return; }
+            void change(() => api.deleteConversation(current.id), onDelete);
+          }}>{confirmDelete ? "Confirm delete" : "Delete conversation"}</button>
+          <button type="button" className="button" disabled={saving} onClick={() => dialog.current?.close()}>Cancel</button>
+          <button className="button accent" disabled={saving}>Save</button>
+        </div>
+      </form>
+    </dialog>
   </>;
 }
 
 type ChatProps = {
   mode: Mode; selected: number | null; current?: Conversation; revision: number; advanced: boolean; voiceEnabled: boolean;
-  active: { id: number; started: boolean; text: string } | null; usage?: Usage;
+  active: { id: number; started: boolean; cancellable: boolean; text: string } | null; usage?: Usage;
   workspace: number | null; workspaces: Workspace[]; setScope: (id: number | null) => void; canSend: boolean;
   memoryNotice: MemoryNotice | null; memoryCore: () => void;
   model: string; voiceProfile: { id: string; name: string } | null; voiceSettings: () => void;
@@ -689,7 +721,7 @@ function ChatView({ mode, advanced, voiceEnabled, selected, current, revision, a
             <History size={14} /> Regenerate
           </button>}
           <div className="spacer" />
-          {visibleStream ? <button className="send" type="button" title="Stop generation" disabled={!visibleStream.started} onClick={stop}><Square size={15} fill="currentColor" /></button>
+          {visibleStream ? <button className="send" type="button" title="Stop generation" aria-label="Stop generation" disabled={!visibleStream.cancellable} onClick={stop}><Square size={15} fill="currentColor" /></button>
             : <button className="send" title={canSend ? "Send message" : "Send a memory request or select a model"} disabled={!!active || !draft.trim()}><ArrowUp size={19} /></button>}
         </div>
       </form>

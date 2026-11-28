@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { modelReading, storageReading } from "../src/setupHealthView.ts";
 
-const provider = { server: "reachable", model_list_complete: true, models: [
+const provider = { server: "reachable", model_list_complete: true, loaded_list_complete: true, models: [
   { id: "working-model", runtime_id: "provider/runtime-identifier", loaded: true },
   { id: "idle-model", loaded: false },
   { id: "unknown-model", loaded: null },
@@ -16,6 +16,7 @@ test("only reports a model missing when the list is complete", () => {
   assert.equal(modelReading("working-model", provider).label, "Loaded");
   assert.equal(modelReading("provider/runtime-identifier", provider).label, "Loaded");
   assert.equal(modelReading("idle-model", provider).label, "Installed");
+  assert.match(modelReading("idle-model", { ...provider, loaded_list_complete: false }).detail, /loaded state is unknown/);
   assert.equal(modelReading("unknown-model", provider).label, "Listed by provider");
 });
 

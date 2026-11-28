@@ -57,7 +57,7 @@ struct AppState {
     personality_preview: personality::preview::Preview,
     voice: voice::Manager,
     voice_download: setup_inventory::Manager,
-    voice_exit: std::sync::atomic::AtomicU8,
+    shutdown_state: std::sync::atomic::AtomicU8,
     sandbox: execution::sandbox::Manager,
     runtime: execution::runtime::Manager,
     tools: tools::Manager,
@@ -867,7 +867,13 @@ async fn restore_backup(
         state.runtime.when_idle(|| {
             let path = state.generation.when_idle(|| {
                 state.tools.reset_after_restore(|| {
-                    backups::restore(&state.db, &state.data.join("backups"), &name, confirmed)
+                    backups::restore(
+                        &state.db,
+                        &state.data.join("backups"),
+                        &name,
+                        confirmed,
+                        Some(&state.data.join("last-integrity.json")),
+                    )
                 })
             })?;
             state.sandbox.revoke(None)?;
@@ -1657,6 +1663,7 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let resolved = app.path().app_data_dir()?;
+            let original_data = resolved.clone();
             let root = app.path().data_dir()?;
             let requested = std::env::args_os().any(|arg| arg == "--continuum-validation");
             let validated =
@@ -1690,10 +1697,16 @@ fn main() {
                 personality_preview: Default::default(),
                 voice: Default::default(),
                 voice_download: Default::default(),
-                voice_exit: Default::default(),
+                shutdown_state: Default::default(),
                 sandbox: Default::default(),
                 runtime: Default::default(),
-                tools: tools::Manager::new()?,
+                tools: tools::Manager::with_credential_service(
+                    validation_profile::credential_service(
+                        &app.config().identifier,
+                        &original_data,
+                        &data,
+                    ),
+                )?,
                 data,
                 _instance: instance,
             });
@@ -1887,8 +1900,10 @@ fn main() {
         .run(|app, event| match event {
             tauri::RunEvent::ExitRequested { code, api, .. } => {
                 let state = app.state::<AppState>();
-                let _ = state.voice_download.cancel();
-                match state.voice_exit.load(std::sync::atomic::Ordering::Acquire) {
+                match state
+                    .shutdown_state
+                    .load(std::sync::atomic::Ordering::Acquire)
+                {
                     2 => return,
                     1 => {
                         api.prevent_exit();
@@ -1896,20 +1911,23 @@ fn main() {
                     }
                     _ => (),
                 }
-                if state.voice.begin_shutdown() {
+                let audio = state.voice.begin_shutdown();
+                let download = state.voice_download.begin_shutdown();
+                if audio || download {
                     api.prevent_exit();
                     state
-                        .voice_exit
+                        .shutdown_state
                         .store(1, std::sync::atomic::Ordering::Release);
                     let app = app.clone();
                     tauri::async_runtime::spawn(async move {
                         let state = app.state::<AppState>();
-                        let _ = state
-                            .voice
-                            .wait_for_idle(std::time::Duration::from_secs(3))
-                            .await;
+                        let limit = std::time::Duration::from_secs(3);
+                        let _ = tokio::join!(
+                            state.voice.wait_for_idle(limit),
+                            state.voice_download.wait_for_idle(limit),
+                        );
                         state
-                            .voice_exit
+                            .shutdown_state
                             .store(2, std::sync::atomic::Ordering::Release);
                         app.exit(code.unwrap_or(0));
                     });

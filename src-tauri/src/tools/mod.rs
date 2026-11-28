@@ -127,7 +127,12 @@ fn workspace(db: &Connection, session: i64) -> Result<Option<i64>> {
 }
 
 impl Manager {
+    #[cfg(test)]
     pub fn new() -> Result<Self> {
+        Self::with_credential_service("dev.posho.continuum.github.fixture")
+    }
+
+    pub fn with_credential_service(service: impl Into<String>) -> Result<Self> {
         Ok(Self {
             client: mcp::client()?,
             connections: Default::default(),
@@ -136,7 +141,7 @@ impl Manager {
             control: Default::default(),
             counter: Default::default(),
             grants: Default::default(),
-            keychain: credentials::Keychain::new("dev.posho.continuum.github"),
+            keychain: credentials::Keychain::new(service),
         })
     }
 
@@ -1142,10 +1147,16 @@ fn revoke_on(db: &Connection, provider: &str) -> Result<()> {
 }
 
 pub fn revoke_workspace(db: &Connection, id: i64) -> Result<()> {
+    db.execute(
+        "UPDATE operation_journal SET state='cancelled', completed_at=CURRENT_TIMESTAMP
+        WHERE state='pending' AND id IN (
+           SELECT t.id FROM tool_invocations t JOIN conversations c ON c.id=t.session_id
+           WHERE t.state='proposed' AND c.workspace_id=?1)",
+        [id],
+    )
+    .map_err(sql)?;
     db.execute("UPDATE tool_invocations SET state='denied', error='Workspace access revoked.'
         WHERE state='proposed' AND session_id IN (SELECT id FROM conversations WHERE workspace_id=?1)", [id]).map_err(sql)?;
-    db.execute("UPDATE operation_journal SET state='cancelled', completed_at=CURRENT_TIMESTAMP
-        WHERE state='pending' AND workspace_id=?1 AND id IN (SELECT id FROM tool_invocations WHERE state='denied')", [id]).map_err(sql)?;
     Ok(())
 }
 
@@ -1765,6 +1776,17 @@ mod tests {
             .propose(&db, session, "builtin:list_directory", json!({"path":"."}))
             .unwrap();
         crate::workspace::grant(&db, id, false).unwrap();
+        assert_eq!(
+            db.lock()
+                .unwrap()
+                .query_row(
+                    "SELECT state FROM operation_journal WHERE id=?1",
+                    [&read.id],
+                    |row| row.get::<_, String>(0),
+                )
+                .unwrap(),
+            "cancelled"
+        );
         crate::workspace::grant(&db, id, true).unwrap();
         assert!(manager
             .execute(&db, &read.id, &read.digest, read.arguments)

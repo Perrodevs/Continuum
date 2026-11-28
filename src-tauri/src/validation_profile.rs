@@ -6,7 +6,17 @@ pub const MEMORY_IDENTIFIER: &str = "dev.posho.continuum.memoryvalidation";
 pub const PRESENCE_IDENTIFIER: &str = "dev.posho.continuum.presencevalidation";
 pub const NATIVE_IDENTIFIER: &str = "dev.posho.continuum.nativevalidation";
 pub const SETUP_IDENTIFIER: &str = "dev.posho.continuum.setupvalidation";
+pub const FINAL_IDENTIFIER: &str = "dev.posho.continuum.finalvalidation";
 const PRODUCTION: &str = "dev.posho.continuum";
+
+pub fn credential_service(identifier: &str, original: &Path, effective: &Path) -> String {
+    if identifier == PRODUCTION && original == effective {
+        "dev.posho.continuum.github".into()
+    } else {
+        let id = crate::integrity::digest(effective.as_os_str().as_encoded_bytes());
+        format!("{identifier}.github.profile.{id}")
+    }
+}
 
 // Call before the instance lock, recovery, migrations, or background diagnostics.
 pub fn check(
@@ -32,6 +42,10 @@ pub fn check(
         SETUP_IDENTIFIER => (
             ".continuum-setup-validation",
             b"continuum-setup-validation-v1\n",
+        ),
+        FINAL_IDENTIFIER => (
+            ".continuum-final-validation",
+            b"continuum-final-validation-v1\n",
         ),
         _ => {
             return if requested {
@@ -110,6 +124,29 @@ fn single_link(meta: &std::fs::Metadata) -> bool {
 #[cfg(all(test, unix))]
 mod tests {
     use super::*;
+
+    #[test]
+    fn copied_profile_does_not_share_the_production_credential_audience() {
+        let original = Path::new("/fixture/production");
+        let temporary = Path::new("/fixture/disposable");
+        assert_eq!(
+            credential_service(PRODUCTION, original, original),
+            "dev.posho.continuum.github"
+        );
+        let validation = credential_service(FINAL_IDENTIFIER, original, temporary);
+        assert_eq!(
+            validation,
+            credential_service(FINAL_IDENTIFIER, original, temporary)
+        );
+        assert_ne!(
+            validation,
+            credential_service(PRODUCTION, original, temporary)
+        );
+        assert_ne!(
+            validation,
+            credential_service(FINAL_IDENTIFIER, original, original)
+        );
+    }
 
     #[test]
     fn rejects_normal_directory_identifier_links_and_unprepared_validation() {

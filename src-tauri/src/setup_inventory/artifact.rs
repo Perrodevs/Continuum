@@ -8,7 +8,10 @@ use sha2::{Digest, Sha256};
 use std::{
     io::{ErrorKind, Read, Write},
     path::Path,
-    sync::Mutex,
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Mutex,
+    },
     time::{Duration, Instant},
 };
 use tokio_util::sync::CancellationToken;
@@ -19,6 +22,7 @@ const FOLDER: &str = "voice-models";
 #[derive(Default)]
 pub struct Manager {
     active: Mutex<Option<Active>>,
+    closing: AtomicBool,
 }
 
 #[derive(Clone, Copy, Serialize)]
@@ -54,6 +58,9 @@ impl Manager {
             .active
             .lock()
             .map_err(|_| "Download state is unavailable.")?;
+        if self.closing.load(Ordering::Acquire) {
+            return Err("Continuum is closing the download manager.".into());
+        }
         if active.is_some() {
             return Err("A dependency download is already in progress.".into());
         }
@@ -78,6 +85,30 @@ impl Manager {
         };
         download.cancel.cancel();
         Ok(true)
+    }
+
+    pub fn begin_shutdown(&self) -> bool {
+        self.closing.store(true, Ordering::Release);
+        let Ok(active) = self.active.lock() else {
+            return false;
+        };
+        if let Some(active) = active.as_ref() {
+            if !active.published {
+                active.cancel.cancel();
+            }
+            true
+        } else {
+            false
+        }
+    }
+
+    pub async fn wait_for_idle(&self, limit: Duration) {
+        let _ = tokio::time::timeout(limit, async {
+            while self.active.lock().is_ok_and(|item| item.is_some()) {
+                tokio::time::sleep(Duration::from_millis(25)).await;
+            }
+        })
+        .await;
     }
 
     pub async fn install(
@@ -503,6 +534,18 @@ impl Transfer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn quit_cancels_the_owned_transfer_and_closes_new_admissions() {
+        let manager = Manager::default();
+        let active = manager.start(whisper::SHA256).unwrap();
+        assert!(manager.begin_shutdown());
+        assert!(active.cancel.is_cancelled());
+        drop(active);
+        manager.wait_for_idle(Duration::from_millis(50)).await;
+        assert!(!manager.begin_shutdown());
+        assert!(manager.start(whisper::SHA256).is_err());
+    }
 
     #[test]
     fn enforces_explicit_single_download_consent_and_drops_cancelled_staging() {

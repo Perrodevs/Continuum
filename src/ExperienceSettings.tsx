@@ -1,13 +1,13 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode, type RefObject } from "react";
 import { api } from "./api";
 import type { ExperienceMode } from "./setupApi";
 
-export function ExperienceControls({ mode, busy, choose, openSetup, openHealth }: {
-  mode: ExperienceMode; busy: boolean; choose: (mode: ExperienceMode) => void;
+export function ExperienceControls({ mode, busy, choose, openSetup, openHealth, selectRef }: {
+  selectRef: RefObject<HTMLSelectElement | null>; mode: ExperienceMode; busy: boolean; choose: (mode: ExperienceMode) => void;
   openSetup: () => void; openHealth: () => void;
 }) {
   return <section className="card stack" aria-label="Experience preferences">
-    <label>Experience mode <select value={mode} disabled={busy} onChange={(event) => {
+    <label>Experience mode <select ref={selectRef} value={mode} disabled={busy} onChange={(event) => {
       choose(event.target.value === "advanced" ? "advanced" : "simple");
     }}>
       <option value="simple">Simple</option>

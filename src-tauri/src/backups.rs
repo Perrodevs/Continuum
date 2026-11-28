@@ -284,13 +284,30 @@ pub fn manual(db: &Database, folder: &Path) -> Result<PathBuf> {
     db::backup_from(&connection, folder, "continuum")
 }
 
-pub fn restore(db: &Database, folder: &Path, name: &str, confirmed: bool) -> Result<PathBuf> {
+pub fn invalidate_integrity_report(path: &Path) -> Result<()> {
+    match std::fs::remove_file(path) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(_) => Err("Cannot retire the integrity report before replacing the database.".into()),
+    }
+}
+
+pub fn restore(
+    db: &Database,
+    folder: &Path,
+    name: &str,
+    confirmed: bool,
+    prior_health: Option<&Path>,
+) -> Result<PathBuf> {
     if !confirmed {
         return Err("Confirm replacing the local database.".into());
     }
     let staged = prepare_restore(folder, name)?;
     let mut live = db.lock()?;
     let safety = db::backup_from(&live, folder, "safety")?;
+    if let Some(path) = prior_health {
+        invalidate_integrity_report(path)?;
+    }
     db::copy(&staged, &mut live)?;
     Ok(safety)
 }
@@ -303,7 +320,7 @@ pub fn prepare_restore(folder: &Path, name: &str) -> Result<Connection> {
     let tx = staged.transaction().map_err(sql)?;
     tx.execute("UPDATE permissions SET read_enabled=0,agent_write=0", [])
         .map_err(sql)?;
-    tx.execute("DELETE FROM settings WHERE key IN ('backup_policy','include_pins','retrieve_memory','embedding_model')",[]).map_err(sql)?;
+    tx.execute("DELETE FROM settings WHERE key IN ('backup_policy','include_pins','retrieve_memory','embedding_model','automatic_memory')",[]).map_err(sql)?;
     crate::continuity::reconcile(&tx)?;
     crate::journal::reconcile(&tx)?;
     crate::tools::reconcile(&tx)?;
@@ -334,19 +351,24 @@ mod tests {
         let db = Database::open(&sandbox.path().join("live.sqlite3")).unwrap();
         let folder = sandbox.path().join("backups");
         crate::memory::save(&db, None, None, "Before archive", false).unwrap();
+        crate::automatic_memory::set_enabled(&db, true).unwrap();
         let backup = manual(&db, &folder).unwrap();
         crate::memory::save(&db, None, None, "After archive", false).unwrap();
         let name = backup.file_name().unwrap().to_str().unwrap();
-        assert!(restore(&db, &folder, name, false).is_err());
-        assert!(restore(&db, &folder, "../../live.sqlite3", true).is_err());
-        let safety = restore(&db, &folder, name, true).unwrap();
+        assert!(restore(&db, &folder, name, false, None).is_err());
+        assert!(restore(&db, &folder, "../../live.sqlite3", true, None).is_err());
+        let prior_health = sandbox.path().join("last-integrity.json");
+        std::fs::write(&prior_health, b"synthetic old report").unwrap();
+        let safety = restore(&db, &folder, name, true, Some(&prior_health)).unwrap();
+        assert!(!prior_health.exists());
+        assert!(!crate::automatic_memory::enabled(&db.lock().unwrap()).unwrap());
         assert_eq!(crate::memory::list(&db, None, "After").unwrap().len(), 0);
         let safe = Database::open(&safety).unwrap();
         assert_eq!(crate::memory::list(&safe, None, "After").unwrap().len(), 1);
         validate(&folder, name).unwrap();
         let modified = Connection::open(&backup).unwrap();
         modified.execute("CREATE TABLE unexpected(x)", []).unwrap();
-        assert!(restore(&db, &folder, name, true).is_err());
+        assert!(restore(&db, &folder, name, true, None).is_err());
         assert_eq!(crate::memory::list(&db, None, "Before").unwrap().len(), 1);
     }
 

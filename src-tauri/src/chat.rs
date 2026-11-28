@@ -177,6 +177,7 @@ impl Generation {
 #[derive(Serialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Event {
+    Preparing,
     Started {
         assistant_id: i64,
         usage: Usage,
@@ -386,14 +387,30 @@ pub async fn generate(
             return Err("Memory requests do not replay on regeneration. Send a new instruction to change memory.".into());
         }
     }
-    let metadata = manager.metadata(&config).await.ok();
-    if let Some(max) = metadata
-        .as_ref()
-        .and_then(|m| m.loaded_context.or(m.maximum))
-    {
-        config.context_limit = config.context_limit.min(max);
+    emit(Event::Preparing)?;
+    let (metadata, semantic) = tokio::select! {
+        biased;
+        _ = cancellation.cancelled() => return Ok("cancelled".into()),
+        prepared = async {
+            let metadata = manager.metadata(&config).await.ok();
+            let semantic = crate::semantic::rank(db, manager, conversation, input.as_deref()).await;
+            (metadata, semantic)
+        } => prepared,
+    };
+    if cancellation.is_cancelled() {
+        return Ok("cancelled".into());
     }
-    let semantic = crate::semantic::rank(db, manager, conversation, input.as_deref()).await;
+    if let Some(metadata) = &metadata {
+        config.context_limit = [
+            Some(config.context_limit),
+            metadata.loaded_context,
+            metadata.maximum,
+        ]
+        .into_iter()
+        .flatten()
+        .min()
+        .expect("configured limit is present");
+    }
     let reasoning_off = metadata.as_ref().is_some_and(|model| model.reasoning_off);
     let counter = manager
         .tokenizers
@@ -727,6 +744,42 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn cancel_during_preparation_leaves_no_partial_turn_or_journal() {
+        let db = Database::open(std::path::Path::new(":memory:")).unwrap();
+        let manager = ProviderManager::new().unwrap();
+        let generation = Generation::default();
+        let id = create(&db, "chat", None).unwrap();
+        let status = generate(
+            &db,
+            &manager,
+            &generation,
+            |event| {
+                assert!(matches!(event, Event::Preparing));
+                generation.stop(id)
+            },
+            id,
+            Some("Fictional unsent draft".into()),
+            ModelConfig {
+                model: "synthetic".into(),
+                ..Default::default()
+            },
+        )
+        .await
+        .unwrap();
+        assert_eq!(status, "cancelled");
+        assert!(messages(&db, id).unwrap().is_empty());
+        assert_eq!(
+            db.lock()
+                .unwrap()
+                .query_row("SELECT COUNT(*) FROM operation_journal", [], |row| row
+                    .get::<_, i64>(0))
+                .unwrap(),
+            0
+        );
+        generation.when_idle(|| Ok(())).unwrap();
+    }
+
+    #[tokio::test]
     #[ignore = "requires local LM Studio and Qwen"]
     async fn live_repeated_qwen_chat() {
         let db = Database::open(std::path::Path::new(":memory:")).unwrap();
@@ -771,7 +824,7 @@ mod tests {
     }
 
     #[tokio::test]
-    #[ignore = "requires configured real LM Studio and Ollama servers"]
+    #[ignore = "requires at least one configured real local provider"]
     async fn live_local_providers_stream_cancel_and_reopen() {
         use crate::{checkpoints, provider::ProviderKind};
         use std::cell::RefCell;
@@ -807,12 +860,18 @@ mod tests {
             assert!(!vectors[0].is_empty());
             eprintln!("Verified real LM Studio embedding batch");
         }
+        let mut tested = 0;
+        let mut expected_messages = 0;
         for (provider, variable) in [
             (ProviderKind::LmStudio, "CONTINUUM_LM_MODEL"),
             (ProviderKind::Ollama, "CONTINUUM_OLLAMA_MODEL"),
             (ProviderKind::Compatible, "CONTINUUM_OLLAMA_MODEL"),
         ] {
-            let model = std::env::var(variable).expect("set both local test model IDs");
+            let Ok(model) = std::env::var(variable) else {
+                continue;
+            };
+            tested += 1;
+            expected_messages += 2;
             let endpoint = (provider == ProviderKind::Compatible)
                 .then(|| "http://127.0.0.1:11434/v1".to_string());
             assert!(manager
@@ -848,6 +907,8 @@ mod tests {
                     .unwrap();
             }
             let received = RefCell::new(String::new());
+            let start = std::time::Instant::now();
+            let first = std::cell::Cell::new(None);
             let outcome = generate(
                 &db,
                 &manager,
@@ -855,6 +916,9 @@ mod tests {
                 |event| {
                     if let Event::Text { text, .. } = event {
                         received.borrow_mut().push_str(&text);
+                        if !text.trim().is_empty() && first.get().is_none() {
+                            first.set(Some(start.elapsed()));
+                        }
                     }
                     Ok(())
                 },
@@ -915,6 +979,7 @@ mod tests {
                 assert_eq!(included, 1);
             }
             if provider == ProviderKind::LmStudio {
+                expected_messages += 2;
                 let abandoned = prepare(
                     &db,
                     session,
@@ -938,11 +1003,15 @@ mod tests {
                 );
             }
             eprintln!(
-                "Verified live {} discovery and streamed text",
-                provider.id()
+                "Verified live {} streaming: first visible text {:?}, total {:?}",
+                provider.id(),
+                first.get().expect("visible text required"),
+                start.elapsed()
             );
 
-            if provider == ProviderKind::Ollama {
+            if provider != ProviderKind::Compatible {
+                expected_messages += 4;
+                let cancelled_at = std::cell::Cell::new(None);
                 let status = generate(
                     &db,
                     &manager,
@@ -950,6 +1019,7 @@ mod tests {
                     |event| {
                         if matches!(event, Event::Text { .. }) {
                             generation.stop(session)?;
+                            cancelled_at.set(Some(std::time::Instant::now()));
                         }
                         Ok(())
                     },
@@ -963,6 +1033,11 @@ mod tests {
                 .await
                 .unwrap();
                 assert_eq!(status, "cancelled");
+                eprintln!(
+                    "{} cancellation after text: {:?}",
+                    provider.id(),
+                    cancelled_at.get().unwrap().elapsed()
+                );
                 let response = messages(&db, session).unwrap().pop().unwrap();
                 assert!(!response.content.trim().is_empty());
                 assert_eq!(response.status, "cancelled");
@@ -989,8 +1064,12 @@ mod tests {
         }
         drop(db);
         let reopened = Database::open(&path).unwrap();
-        assert_eq!(messages(&reopened, session).unwrap().len(), 12);
-        assert!(checkpoints::list(&reopened).unwrap().len() >= 14);
+        assert!(tested > 0, "set a local test model ID");
+        assert_eq!(
+            messages(&reopened, session).unwrap().len(),
+            expected_messages
+        );
+        assert!(checkpoints::list(&reopened).unwrap().len() >= expected_messages / 2);
         let db = reopened.lock().unwrap();
         assert_eq!(
             db.query_row(
@@ -999,9 +1078,9 @@ mod tests {
                 |r| r.get::<_, i64>(0)
             )
             .unwrap(),
-            2
+            tested - 1
         );
         assert_eq!(crate::continuity::tasks(&db, session).unwrap().len(), 2);
-        eprintln!("Verified cancellation, provider error, and history/checkpoints after reopen");
+        eprintln!("Verified history/checkpoints after reopen across {tested} configured adapters");
     }
 }

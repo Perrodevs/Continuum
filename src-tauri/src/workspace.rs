@@ -128,9 +128,9 @@ fn scoped<T>(
     operation: impl FnOnce(&Dir, &Path) -> Result<T>,
 ) -> Result<T> {
     let connection = db.lock()?;
-    let Some((root, allowed)) = connection.query_row(
-        "SELECT w.root,p.read_enabled FROM workspaces w JOIN permissions p ON p.workspace_id=w.id WHERE w.id=?1",
-        [id],|r| Ok((r.get::<_,String>(0)?,r.get::<_,bool>(1)?)),
+    let Some(allowed) = connection.query_row(
+        "SELECT p.read_enabled FROM workspaces w JOIN permissions p ON p.workspace_id=w.id WHERE w.id=?1",
+        [id], |r| r.get::<_,bool>(0),
     ).optional().map_err(sql)? else { return Err("Workspace not found.".into()); };
     connection
         .execute(
@@ -158,12 +158,8 @@ fn scoped<T>(
         {
             return Err("Only workspace-relative paths are allowed.".into());
         }
-        if Path::new(&root).canonicalize().ok().as_deref() != Some(Path::new(&root)) {
-            return Err("Workspace root has moved or changed.".into());
-        }
-        let directory = Dir::open_ambient_dir(root, ambient_authority())
-            .map_err(|_| "Workspace is unavailable.")?;
-        operation(&directory, path)
+        let directory = crate::agent_workspace::access(&connection, id)?;
+        operation(&directory.dir, path)
     })();
     let outcome = if result.is_ok() {
         "allowed"
@@ -194,21 +190,47 @@ fn scoped<T>(
 
 pub fn entries(db: &Database, id: i64, path: &str) -> Result<Vec<Entry>> {
     scoped(db, id, path, "workspace.list", |directory, path| {
+        let root = directory;
+        let folder = if path == Path::new(".") || path.as_os_str().is_empty() {
+            root.try_clone().map_err(|_| "Cannot list this folder.")?
+        } else {
+            crate::agent_workspace::ensure_visible(root, path, true)?;
+            let (parent, name) = crate::agent_workspace::parent(root, path)?;
+            if !parent
+                .symlink_metadata(&name)
+                .is_ok_and(|item| item.is_dir())
+            {
+                return Err("Only real workspace folders can be listed.".into());
+            }
+            parent
+                .open_dir(&name)
+                .map_err(|_| "Cannot list this folder.")?
+        };
         let mut entries = Vec::new();
-        for item in directory
-            .read_dir(path)
+        for item in folder
+            .entries()
             .map_err(|_| "Cannot list this folder.")?
             .take(500)
         {
             let item = item.map_err(|_| "Cannot inspect this entry.")?;
             let kind = item.file_type().map_err(|_| "Cannot inspect this entry.")?;
-            if kind.is_dir() || kind.is_file() {
-                if let Some(name) = item.file_name().to_str() {
-                    entries.push(Entry {
-                        name: name.into(),
-                        directory: kind.is_dir(),
-                    });
-                }
+            if !(kind.is_dir() || kind.is_file()) {
+                continue;
+            }
+            let leaf = item.file_name();
+            let Some(name) = leaf.to_str() else {
+                continue;
+            };
+            let relative = if path == Path::new(".") {
+                Path::new(name).to_owned()
+            } else {
+                path.join(name)
+            };
+            if crate::agent_workspace::ensure_visible(root, &relative, kind.is_dir()).is_ok() {
+                entries.push(Entry {
+                    name: name.into(),
+                    directory: kind.is_dir(),
+                });
             }
         }
         entries.sort_by(|a, b| {
@@ -222,30 +244,11 @@ pub fn entries(db: &Database, id: i64, path: &str) -> Result<Vec<Entry>> {
 
 pub fn read(db: &Database, id: i64, path: &str) -> Result<String> {
     scoped(db, id, path, "workspace.read", |directory, path| {
-        const MAX_BYTES: u64 = 256 * 1024;
-        if !directory
-            .symlink_metadata(path)
-            .map_err(|_| "Cannot inspect this file.")?
-            .is_file()
-        {
-            return Err("Only regular text files can be previewed.".into());
-        }
-        let file = directory.open(path).map_err(|_| "Cannot open this file.")?;
-        if !file
-            .metadata()
-            .map_err(|_| "Cannot inspect this file.")?
-            .is_file()
-        {
-            return Err("Only regular text files can be previewed.".into());
-        }
-        let mut bytes = Vec::new();
-        file.take(MAX_BYTES + 1)
-            .read_to_end(&mut bytes)
-            .map_err(|_| "Cannot read this file.")?;
-        if bytes.len() as u64 > MAX_BYTES || bytes.contains(&0) {
-            return Err("Preview supports text files up to 256 KiB.".into());
-        }
-        String::from_utf8(bytes).map_err(|_| "Preview requires UTF-8 text.".into())
+        crate::agent_workspace::preview_text(
+            directory,
+            path.to_str()
+                .ok_or("Use a UTF-8 workspace-relative path.")?,
+        )
     })
 }
 
@@ -340,6 +343,31 @@ fn read_fingerprint_file(directory: &Dir, path: &str, max: u64) -> Option<Vec<u8
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(unix)]
+    #[test]
+    fn preview_uses_workspace_exclusions_and_rejects_linked_files() {
+        let temp = tempfile::tempdir().unwrap();
+        let project = temp.path().join("project");
+        std::fs::create_dir(&project).unwrap();
+        std::fs::write(project.join("normal.txt"), "fixture").unwrap();
+        std::fs::write(project.join("ignored.txt"), "fixture").unwrap();
+        std::fs::write(project.join(".gitignore"), "ignored.txt\n").unwrap();
+        std::fs::write(project.join(".env"), "fixture").unwrap();
+        std::fs::write(temp.path().join("outside.txt"), "fictional").unwrap();
+        std::fs::hard_link(temp.path().join("outside.txt"), project.join("linked.txt")).unwrap();
+        let db = Database::open(Path::new(":memory:")).unwrap();
+        let id = register(&db, project.to_str().unwrap()).unwrap();
+        grant(&db, id, true).unwrap();
+        assert_eq!(read(&db, id, "normal.txt").unwrap(), "fixture");
+        assert!(!entries(&db, id, ".")
+            .unwrap()
+            .iter()
+            .any(|entry| entry.name == "ignored.txt" || entry.name == ".env"));
+        for path in ["ignored.txt", ".env", "linked.txt", "../outside.txt"] {
+            assert!(read(&db, id, path).is_err(), "{path}");
+        }
+    }
+
     #[test]
     fn denies_unapproved_traversal_and_revoked_access() {
         let folder = tempfile::tempdir().unwrap();

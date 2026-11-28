@@ -2,7 +2,7 @@ use rusqlite::{Connection, OpenFlags, TransactionBehavior};
 use std::{
     path::Path,
     sync::{Mutex, MutexGuard},
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 pub type Result<T> = std::result::Result<T, String>;
@@ -42,13 +42,21 @@ impl Database {
     }
 
     pub fn open_managed(path: &Path, backup_folder: &Path) -> Result<Self> {
-        if path.exists() {
-            let info = std::fs::symlink_metadata(path).map_err(|_| "Database file unavailable.")?;
-            if !info.is_file() {
-                return Err("Database is not a regular file.".into());
-            }
-            let read =
-                Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(sql)?;
+        // Normalize platform aliases (for example macOS /var) without ever
+        // resolving the primary filename or its sidecars.
+        let path = resolve_database_parent(path)?;
+        let path = path.as_path();
+        for ending in ["-wal", "-shm", "-journal"] {
+            let mut sidecar = path.as_os_str().to_owned();
+            sidecar.push(ending);
+            checked_file(Path::new(&sidecar))?;
+        }
+        if checked_file(path)? {
+            let read = Connection::open_with_flags(
+                path,
+                OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NOFOLLOW,
+            )
+            .map_err(sql)?;
             crate::health::quick(&read)?;
             let version = schema_version(&read)?;
             if !(1..=SCHEMA).contains(&version) {
@@ -63,7 +71,12 @@ impl Database {
     }
 
     pub fn open(path: &Path) -> Result<Self> {
-        let mut connection = Connection::open(path).map_err(sql)?;
+        let path = resolve_database_parent(path)?;
+        let mut connection = Connection::open_with_flags(
+            path,
+            OpenFlags::default() | OpenFlags::SQLITE_OPEN_NOFOLLOW,
+        )
+        .map_err(sql)?;
         connection
             .busy_timeout(Duration::from_secs(4))
             .map_err(sql)?;
@@ -92,6 +105,38 @@ impl Database {
             return Err("The primary database is unavailable. Open Recovery tools.".into());
         }
         Ok(DatabaseGuard(guard))
+    }
+}
+
+fn resolve_database_parent(path: &Path) -> Result<std::path::PathBuf> {
+    if path == Path::new(":memory:") {
+        return Ok(path.to_owned());
+    }
+    let name = path.file_name().ok_or("Database file unavailable.")?;
+    let parent = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    Ok(parent
+        .canonicalize()
+        .map_err(|_| "Database directory unavailable.")?
+        .join(name))
+}
+
+fn checked_file(path: &Path) -> Result<bool> {
+    match std::fs::symlink_metadata(path) {
+        Ok(metadata) if metadata.is_file() => {
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::MetadataExt;
+                if metadata.nlink() != 1 {
+                    return Err("Database files must not have shared hard links.".into());
+                }
+            }
+            Ok(true)
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        _ => Err("Database paths must be regular files and cannot be links.".into()),
     }
 }
 
@@ -130,9 +175,32 @@ pub fn backup(db: &Database, folder: &Path) -> Result<std::path::PathBuf> {
 }
 
 pub fn copy(source: &Connection, destination: &mut Connection) -> Result<()> {
-    let copy = rusqlite::backup::Backup::new(source, destination).map_err(sql)?;
-    copy.run_to_completion(128, Duration::from_millis(5), None)
-        .map_err(sql)
+    copy_with_busy_limit(source, destination, Duration::from_secs(8))
+}
+
+fn copy_with_busy_limit(
+    source: &Connection,
+    destination: &mut Connection,
+    limit: Duration,
+) -> Result<()> {
+    use rusqlite::backup::{Backup, StepResult};
+    let backup = Backup::new(source, destination).map_err(sql)?;
+    let mut busy = None;
+    loop {
+        match backup.step(128).map_err(sql)? {
+            StepResult::Done => return Ok(()),
+            StepResult::More => busy = None,
+            StepResult::Busy | StepResult::Locked => {
+                if busy.get_or_insert_with(Instant::now).elapsed() >= limit {
+                    return Err(
+                        "SQLite is busy. Close other access to this database and retry.".into(),
+                    );
+                }
+            }
+            _ => return Err("SQLite did not complete the database copy.".into()),
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
 }
 
 pub fn backup_from(source: &Connection, folder: &Path, prefix: &str) -> Result<std::path::PathBuf> {
@@ -250,6 +318,64 @@ pub fn enabled(db: &Connection, key: &str) -> Result<bool> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn busy_database_copy_ends_without_replacing_the_destination() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("source.sqlite3");
+        let source = Connection::open(&path).unwrap();
+        source
+            .execute_batch("CREATE TABLE source_fixture(value TEXT)")
+            .unwrap();
+        source.busy_timeout(Duration::ZERO).unwrap();
+        let writer = Connection::open(&path).unwrap();
+        writer
+            .execute_batch("BEGIN EXCLUSIVE; INSERT INTO source_fixture VALUES ('synthetic');")
+            .unwrap();
+        let mut destination = Connection::open_in_memory().unwrap();
+        destination
+            .execute_batch(
+                "CREATE TABLE original(value TEXT); INSERT INTO original VALUES ('preserved');",
+            )
+            .unwrap();
+        let result = copy_with_busy_limit(&source, &mut destination, Duration::from_millis(25));
+        assert!(result.unwrap_err().contains("SQLite is busy"));
+        assert_eq!(
+            destination
+                .query_row("SELECT value FROM original", [], |row| row
+                    .get::<_, String>(0))
+                .unwrap(),
+            "preserved"
+        );
+        writer.execute_batch("ROLLBACK").unwrap();
+        copy_with_busy_limit(&source, &mut destination, Duration::from_millis(25)).unwrap();
+        assert_eq!(
+            destination
+                .query_row("SELECT count(*) FROM source_fixture", [], |row| row
+                    .get::<_, i64>(0))
+                .unwrap(),
+            0
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn managed_open_rejects_dangling_primary_and_linked_sidecar() {
+        let folder = tempfile::tempdir().unwrap();
+        let primary = folder.path().join("managed.sqlite3");
+        let unrelated = folder.path().join("unrelated");
+        let backups = folder.path().join("backups");
+        std::os::unix::fs::symlink(&unrelated, &primary).unwrap();
+        assert!(Database::open_managed(&primary, &backups).is_err());
+        assert!(!unrelated.exists());
+        std::fs::remove_file(&primary).unwrap();
+        drop(Database::open(&primary).unwrap());
+        std::fs::write(&unrelated, b"synthetic").unwrap();
+        let sidecar = folder.path().join("managed.sqlite3-wal");
+        std::os::unix::fs::symlink(&unrelated, &sidecar).unwrap();
+        assert!(Database::open_managed(&primary, &backups).is_err());
+        assert_eq!(std::fs::read(&unrelated).unwrap(), b"synthetic");
+    }
 
     #[test]
     fn retirement_migrates_schema_014_and_preserves_original_chat_after_memory_delete() {
@@ -421,7 +547,7 @@ mod tests {
         crate::personality::delete(&opened.lock().unwrap(), &custom_id, 1).unwrap();
         let name = saved.file_name().unwrap().to_str().unwrap();
         crate::backups::validate(&backups, name).unwrap();
-        crate::backups::restore(&opened, &backups, name, true).unwrap();
+        crate::backups::restore(&opened, &backups, name, true, None).unwrap();
         let conn = opened.lock().unwrap();
         let effective =
             crate::personality::resolve(&conn, crate::personality::Scope::Conversation(1)).unwrap();
@@ -447,7 +573,7 @@ mod tests {
         let backup = crate::backups::list(&backups).unwrap().remove(0);
         assert_eq!(backup.schema, Some(11));
         crate::backups::validate(&backups, &backup.name).unwrap();
-        crate::backups::restore(&opened, &backups, &backup.name, true).unwrap();
+        crate::backups::restore(&opened, &backups, &backup.name, true, None).unwrap();
         let conn = opened.lock().unwrap();
         assert_eq!(schema_version(&conn).unwrap(), SCHEMA);
         assert_eq!(
@@ -486,7 +612,7 @@ mod tests {
         let backup = crate::backups::list(&backups).unwrap().remove(0);
         assert_eq!(backup.schema, Some(10));
         crate::backups::validate(&backups, &backup.name).unwrap();
-        crate::backups::restore(&latest, &backups, &backup.name, true).unwrap();
+        crate::backups::restore(&latest, &backups, &backup.name, true, None).unwrap();
         assert_eq!(
             crate::memory::list(&latest, None, "Synthetic")
                 .unwrap()

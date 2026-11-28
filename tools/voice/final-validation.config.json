@@ -1,0 +1,10 @@
+{
+  "productName": "Continuum Final Validation",
+  "identifier": "dev.posho.continuum.finalvalidation",
+  "app": {
+    "windows": [
+      { "label": "main", "title": "Continuum Final Validation", "width": 1110, "height": 750,
+        "minWidth": 730, "minHeight": 540, "theme": "Dark" }
+    ]
+  }
+}

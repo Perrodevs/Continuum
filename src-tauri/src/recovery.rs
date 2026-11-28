@@ -88,6 +88,7 @@ pub fn recover(db: &Database, data: &Path, name: Option<&str>, confirmed: bool) 
         .map_err(|_| "Cannot flush replacement database.")?;
 
     let preserved = preserve(data)?;
+    backups::invalidate_integrity_report(&data.join("last-integrity.json"))?;
     let marker = data.join(MARKER);
     backups::atomic_json(
         &marker,

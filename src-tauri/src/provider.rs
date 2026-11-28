@@ -116,17 +116,17 @@ impl ProviderManager {
         endpoint: Option<&str>,
     ) -> Result<Vec<String>> {
         let adapter = Adapter::for_kind(provider, endpoint)?;
-        let response = checked(
+        if let Some(origin) = adapter.ollama_origin(provider) {
+            return Ok(self.ollama_catalog(&origin).await?.into_iter().collect());
+        }
+        let mut response = checked(
             self.client
                 .get(adapter.url(adapter.discovery))
                 .timeout(Duration::from_secs(8))
                 .send()
                 .await,
         )?;
-        let body: Value = response
-            .json()
-            .await
-            .map_err(|_| "Invalid model discovery response.")?;
+        let body = bounded_registry_body(&mut response).await?;
         let (list, field) = match provider {
             ProviderKind::LmStudio => ("models", "key"),
             ProviderKind::Ollama => ("models", "name"),
@@ -143,6 +143,51 @@ impl ProviderManager {
         models.sort();
         models.dedup();
         Ok(models)
+    }
+
+    async fn ollama_catalog(&self, origin: &str) -> Result<std::collections::BTreeSet<String>> {
+        let mut response = checked(
+            self.client
+                .get(format!("{origin}/api/tags"))
+                .timeout(Duration::from_secs(5))
+                .send()
+                .await,
+        )?;
+        local_ollama_models(&bounded_registry_body(&mut response).await?)
+    }
+
+    async fn ollama_show(&self, origin: &str, model: &str) -> Result<Value> {
+        let mut response = checked(
+            self.client
+                .post(format!("{origin}/api/show"))
+                .json(&json!({"model":model}))
+                .timeout(Duration::from_secs(5))
+                .send()
+                .await,
+        )?;
+        let metadata = bounded_registry_body(&mut response).await?;
+        verify_ollama_metadata(&metadata)?;
+        Ok(metadata)
+    }
+
+    // Only the trusted local daemon supplies the evidence. Never send prompt
+    // content until both installed weights and non-remote metadata are present.
+    async fn require_local_ollama(&self, adapter: &Adapter, config: &ModelConfig) -> Result<()> {
+        if let Some(origin) = adapter.ollama_origin(config.provider) {
+            let installed = self.ollama_catalog(&origin).await?;
+            if !installed.contains(config.model.as_str())
+                && (config
+                    .model
+                    .rsplit('/')
+                    .next()
+                    .is_some_and(|part| part.contains(':'))
+                    || !installed.contains(&format!("{}:latest", config.model)))
+            {
+                return Err("Ollama must report installed local weights for this model. Select a local model and retry.".into());
+            }
+            self.ollama_show(&origin, &config.model).await?;
+        }
+        Ok(())
     }
 
     pub async fn intelligence_catalog(
@@ -167,7 +212,11 @@ impl ProviderManager {
         } else {
             Value::Null
         };
-        crate::intelligence::models::parse_inventory(provider, &installed, &active)
+        if provider == ProviderKind::Ollama {
+            Ok(setup_models(provider, &installed, &active)?.models)
+        } else {
+            crate::intelligence::models::parse_inventory(provider, &installed, &active)
+        }
     }
 
     // Discover standard loopback providers independently of application installation.
@@ -277,18 +326,18 @@ impl ProviderManager {
         if config.provider == ProviderKind::Compatible {
             return Ok(unknown);
         }
-        let request = match config.provider {
-            ProviderKind::LmStudio => self.client.get(adapter.url(adapter.discovery)),
-            ProviderKind::Ollama => self
-                .client
-                .post(adapter.url("/api/show"))
-                .json(&json!({"model":config.model})),
-            _ => return Ok(unknown),
+        let body = if config.provider == ProviderKind::Ollama {
+            self.ollama_show(&adapter.origin, &config.model).await?
+        } else {
+            let mut response = checked(
+                self.client
+                    .get(adapter.url(adapter.discovery))
+                    .timeout(Duration::from_secs(5))
+                    .send()
+                    .await,
+            )?;
+            bounded_registry_body(&mut response).await?
         };
-        let body: Value = checked(request.timeout(Duration::from_secs(5)).send().await)?
-            .json()
-            .await
-            .map_err(|_| "Invalid model metadata.")?;
         if config.provider == ProviderKind::Ollama {
             let capabilities = body["capabilities"].as_array();
             if capabilities.is_some_and(|items| !items.iter().any(|v| v == "completion")) {
@@ -407,6 +456,7 @@ impl ProviderManager {
         tools: Value,
     ) -> Result<Vec<crate::agent_tool_stream::Call>> {
         let adapter = Adapter::for_kind(config.provider, config.endpoint.as_deref())?;
+        self.require_local_ollama(&adapter, config).await?;
         let ollama = matches!(adapter.format, Format::Ndjson);
         let mut body =
             json!({"model":config.model,"messages":messages,"tools":tools,"stream":true});
@@ -446,6 +496,7 @@ impl ProviderManager {
         reasoning_off: bool,
     ) -> Result<(Response, Decoder)> {
         let adapter = Adapter::for_kind(config.provider, config.endpoint.as_deref())?;
+        self.require_local_ollama(&adapter, config).await?;
         let mut body = json!({"model":config.model,"messages":messages,"stream":true});
         match adapter.format {
             Format::Sse => {
@@ -495,6 +546,58 @@ impl ProviderManager {
     }
 }
 
+fn is_remote_ollama(entry: &Value) -> bool {
+    ["remote_host", "remote_model"].iter().any(|key| {
+        let field = &entry[*key];
+        !field.is_null() && !field.as_str().is_some_and(str::is_empty)
+    })
+}
+
+fn local_ollama_models(catalog: &Value) -> Result<std::collections::BTreeSet<String>> {
+    Ok(catalog["models"]
+        .as_array()
+        .ok_or("Missing Ollama model list.")?
+        .iter()
+        .take(256)
+        .filter(|entry| {
+            entry["size"].as_u64().is_some_and(|bytes| bytes > 0) && !is_remote_ollama(entry)
+        })
+        .filter_map(|entry| {
+            entry["name"]
+                .as_str()
+                .filter(|name| valid_registry_identifier(name))
+                .map(str::to_owned)
+        })
+        .collect())
+}
+
+fn verify_ollama_metadata(metadata: &Value) -> Result<()> {
+    if is_remote_ollama(metadata) || !metadata["model_info"].is_object() {
+        return Err(
+            "Ollama did not verify a local model. Cloud-backed inference is disabled.".into(),
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn ollama_boundary_rejects_remote_and_unverifiable_entries() {
+    let list = json!({"models":[
+        {"name":"fixture:latest","size":1024},
+        {"name":"remote:latest","size":1024,"remote_host":"synthetic.invalid"},
+        {"name":"alias:latest","size":1024,"remote_model":"remote"},
+        {"name":"unknown:latest","size":0},
+        {"name":"invalid:latest","size":1024,"remote_host":true}
+    ]});
+    assert_eq!(
+        local_ollama_models(&list).unwrap(),
+        ["fixture:latest".to_owned()].into_iter().collect()
+    );
+    assert!(verify_ollama_metadata(&json!({"model_info":{}})).is_ok());
+    assert!(verify_ollama_metadata(&json!({"model_info":{},"remote_model":"synthetic"})).is_err());
+    assert!(verify_ollama_metadata(&json!({})).is_err());
+}
+
 fn setup_models(provider: ProviderKind, installed: &Value, active: &Value) -> Result<SetupCatalog> {
     const MAX_ROWS: usize = 256;
     let is_studio = provider == ProviderKind::LmStudio;
@@ -522,16 +625,7 @@ fn setup_models(provider: ProviderKind, installed: &Value, active: &Value) -> Re
                 })
         });
     if !is_studio {
-        let local: std::collections::HashSet<_> = entries
-            .iter()
-            .take(MAX_ROWS)
-            .filter(|entry| {
-                entry["size"].as_u64().is_some_and(|bytes| bytes > 0)
-                    && entry["remote_host"].as_str().is_none()
-                    && entry["remote_model"].as_str().is_none()
-            })
-            .filter_map(|entry| entry["name"].as_str())
-            .collect();
+        let local = local_ollama_models(installed)?;
         models.retain(|entry| local.contains(entry.id.as_str()));
     }
     let model_list_complete = entries.len() <= MAX_ROWS;
@@ -587,6 +681,15 @@ struct Adapter {
 impl Adapter {
     fn url(&self, path: &str) -> String {
         format!("{}{path}", self.origin)
+    }
+
+    fn ollama_origin(&self, provider: ProviderKind) -> Option<String> {
+        if provider == ProviderKind::Ollama {
+            return Some(self.origin.clone());
+        }
+        let url = reqwest::Url::parse(&self.origin).ok()?;
+        (provider == ProviderKind::Compatible && url.port() == Some(11434))
+            .then(|| url.origin().ascii_serialization())
     }
 
     fn for_kind(kind: ProviderKind, endpoint: Option<&str>) -> Result<Self> {

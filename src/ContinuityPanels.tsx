@@ -73,8 +73,8 @@ export function ContextInspector({ session, revision, close, memory, report }: {
     ["System", usage.system], ["Personality", usage.personality ?? 0], ["Conversation", usage.conversation], ["Retrieved memory", usage.memories],
     ["Tasks", usage.tasks], ["Compaction", usage.summary], ["Tool results", 0], ["Attachments", 0], ["Reserved output", usage.reserved],
   ] as const : [];
-  return <dialog ref={dialog} onClose={close} className="inspector-dialog">
-    <div className="toolbar"><h2>Context Inspector</h2><button className="button" onClick={() => dialog.current?.close()}>Close</button></div>
+  return <dialog ref={dialog} aria-labelledby="context-inspector-title" onClose={close} className="inspector-dialog">
+    <div className="toolbar"><h2 id="context-inspector-title">Context Inspector</h2><button className="button" onClick={() => dialog.current?.close()}>Close</button></div>
     {failure && <p role="alert">{failure}</p>}
     {!run && <p className="subtle">Send a message to record a context breakdown.</p>}
     {run && usage && <>
@@ -154,8 +154,8 @@ export function RecoveryDialog({ incidents, action, review }: {
     setBusy(true); setError("");
     void action(incident, resume, newSession).catch((reason) => setError(String(reason))).finally(() => setBusy(false));
   };
-  return <dialog ref={dialog} onCancel={(event) => event.preventDefault()} className="inspector-dialog">
-    <h2>Interrupted session</h2>
+  return <dialog ref={dialog} aria-labelledby="session-recovery-title" onCancel={(event) => event.preventDefault()} className="inspector-dialog">
+    <h2 id="session-recovery-title">Interrupted session</h2>
     <p className="subtle">Continuum saved the conversation and partial response. Resume checks the recorded workspace evidence first.</p>
     {error && <p role="alert" className="error-text">{error}</p>}
     <div className="inline-actions wrap-actions">
@@ -230,7 +230,7 @@ export function BackupSettings({ restored, report }: { restored: () => void; rep
           });
         }}>{selected && confirm === selected ? "Confirm database replacement" : "Restore backup"}</button>
       </div>
-      {confirm && <p className="subtle">Restoration replaces the open database and creates a safety copy first. Workspace reads require renewed approval.</p>}
+      {confirm && <p className="subtle">Restoration replaces the current database after making a safety copy. An older backup may contain memories you later deleted. Approve workspace access and enable automatic memory again if you want them.</p>}
       {notice && <p className="success path" role="status">{notice}</p>}
     </div>
   </div>;

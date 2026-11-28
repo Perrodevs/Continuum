@@ -7,30 +7,31 @@ use security_framework::passwords::{
     PasswordOptions,
 };
 
-#[derive(Clone, Copy)]
 pub struct Keychain {
-    service: &'static str,
+    service: String,
 }
 
 impl Keychain {
-    pub fn new(service: &'static str) -> Self {
-        Self { service }
+    pub fn new(service: impl Into<String>) -> Self {
+        Self {
+            service: service.into(),
+        }
     }
 
-    pub fn write(self, id: &str, value: &[u8]) -> Result<()> {
+    pub fn write(&self, id: &str, value: &[u8]) -> Result<()> {
         #[cfg(target_os = "macos")]
         return set_generic_password_options(
             value,
-            PasswordOptions::new_generic_password(self.service, id),
+            PasswordOptions::new_generic_password(&self.service, id),
         )
         .map_err(|_| "Could not save the integration credential in macOS Keychain.".into());
         #[cfg(not(target_os = "macos"))]
         Err("Secure integration credentials require macOS.".into())
     }
 
-    pub fn read(self, id: &str) -> Result<Zeroizing<Vec<u8>>> {
+    pub fn read(&self, id: &str) -> Result<Zeroizing<Vec<u8>>> {
         #[cfg(target_os = "macos")]
-        return generic_password(PasswordOptions::new_generic_password(self.service, id))
+        return generic_password(PasswordOptions::new_generic_password(&self.service, id))
             .map(Zeroizing::new)
             .map_err(|_| {
                 "Integration credential is missing or inaccessible in macOS Keychain.".into()
@@ -39,10 +40,10 @@ impl Keychain {
         Err("Secure integration credentials require macOS.".into())
     }
 
-    pub fn delete(self, id: &str) -> Result<()> {
+    pub fn delete(&self, id: &str) -> Result<()> {
         #[cfg(target_os = "macos")]
         return match delete_generic_password_options(PasswordOptions::new_generic_password(
-            self.service,
+            &self.service,
             id,
         )) {
             Ok(()) => Ok(()),
