@@ -317,12 +317,17 @@ pub fn revisions(db: &Database, scope: Option<i64>, id: i64) -> Result<Vec<Revis
 }
 
 pub fn delete(db: &Database, scope: Option<i64>, id: i64) -> Result<()> {
-    db.lock()?
+    if db
+        .lock()?
         .execute(
             "DELETE FROM memory WHERE id=?1 AND workspace_id IS ?2",
             params![id, scope],
         )
-        .map_err(sql)?;
+        .map_err(sql)?
+        != 1
+    {
+        return Err("Memory record not found in the selected scope.".into());
+    }
     Ok(())
 }
 
@@ -367,41 +372,163 @@ pub fn set_recall(db: &Database, scope: Option<i64>, id: i64, allowed: bool) -> 
     Ok(())
 }
 
-/// External tools never receive remembered quotations automatically. This guard
-/// additionally rejects saved personal text and review-only records pasted verbatim.
+fn disclosure_words(value: &str) -> Vec<String> {
+    crate::automatic_memory::privacy_fold(value)
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|word| !word.is_empty())
+        .map(str::to_owned)
+        .collect()
+}
+
+fn disclosure_anchors(words: &[String]) -> BTreeSet<&str> {
+    words
+        .iter()
+        .map(String::as_str)
+        .filter(|word| {
+            word.chars().count() >= 4
+                && !matches!(
+                    *word,
+                    "about"
+                        | "always"
+                        | "before"
+                        | "color"
+                        | "colour"
+                        | "creator"
+                        | "favorite"
+                        | "fictional"
+                        | "founder"
+                        | "goal"
+                        | "goals"
+                        | "long"
+                        | "personal"
+                        | "please"
+                        | "prefer"
+                        | "preference"
+                        | "private"
+                        | "project"
+                        | "remember"
+                        | "standing"
+                        | "that"
+                        | "their"
+                        | "them"
+                        | "this"
+                        | "term"
+                        | "user"
+                        | "usual"
+                        | "with"
+                        | "would"
+                        | "which"
+                        | "ahora"
+                        | "antes"
+                        | "creador"
+                        | "creadora"
+                        | "favorito"
+                        | "favorita"
+                        | "ficticio"
+                        | "ficticia"
+                        | "fundador"
+                        | "fundadora"
+                        | "meta"
+                        | "prefiero"
+                        | "preferencia"
+                        | "privado"
+                        | "privada"
+                        | "proyecto"
+                        | "quien"
+                        | "recuerda"
+                        | "sobre"
+                        | "siempre"
+                        | "tono"
+                        | "usuario"
+                )
+        })
+        .collect()
+}
+
+/// Tool arguments are user-reviewed and receive no automatic memory injection.
+/// Reject recognizable private facts even when repackaged in the outgoing JSON.
 pub fn validate_external_arguments(db: &Connection, args: &serde_json::Value) -> Result<()> {
-    fn strings(value: &serde_json::Value, output: &mut Vec<String>) {
+    fn parts(value: &serde_json::Value, output: &mut Vec<Vec<String>>) {
         match value {
-            serde_json::Value::String(value) => output.push(normalize(value)),
+            serde_json::Value::String(value) => output.push(disclosure_words(value)),
+            serde_json::Value::Number(value) => {
+                output.push(disclosure_words(&value.to_string()));
+            }
             serde_json::Value::Array(values) => {
-                values.iter().for_each(|value| strings(value, output))
+                values.iter().for_each(|value| parts(value, output))
             }
             serde_json::Value::Object(values) => {
-                values.values().for_each(|value| strings(value, output))
+                for (key, value) in values {
+                    output.push(disclosure_words(key));
+                    parts(value, output);
+                }
             }
             _ => {}
         }
     }
     let mut arguments = Vec::new();
-    strings(args, &mut arguments);
+    parts(args, &mut arguments);
     if arguments.is_empty() {
         return Ok(());
     }
+    let argument_words: BTreeSet<&str> = arguments.iter().flatten().map(String::as_str).collect();
+    let talks_about_color = [
+        "color",
+        "colour",
+        "hue",
+        "shade",
+        "favorite",
+        "preference",
+        "favorito",
+        "favorita",
+        "preferencia",
+        "tono",
+    ]
+    .iter()
+    .any(|word| argument_words.contains(word));
     let mut query = db
         .prepare(
-            "SELECT body FROM memory m WHERE workspace_id IS NULL OR recall_enabled=0
+            "SELECT body,category,topic FROM memory m WHERE workspace_id IS NULL OR recall_enabled=0
         OR EXISTS(SELECT 1 FROM memory_receipts a WHERE a.memory_id=m.id)
-      UNION ALL SELECT r.body FROM memory_revisions r JOIN memory m ON m.id=r.memory_id
+      UNION ALL SELECT r.body,r.category,r.topic FROM memory_revisions r JOIN memory m ON m.id=r.memory_id
         WHERE m.workspace_id IS NULL OR m.recall_enabled=0 OR EXISTS(SELECT 1 FROM memory_receipts a WHERE a.memory_id=m.id)",
         )
         .map_err(sql)?;
     let mut rows = query.query([]).map_err(sql)?;
     while let Some(row) = rows.next().map_err(sql)? {
-        let body = normalize(&row.get::<_, String>(0).map_err(sql)?);
-        if !body.is_empty()
-            && arguments
+        let body = disclosure_words(&row.get::<_, String>(0).map_err(sql)?);
+        if body.is_empty() {
+            continue;
+        }
+        let category: String = row.get(1).map_err(sql)?;
+        let topic: String = row.get(2).map_err(sql)?;
+        let literal_length: usize = body.iter().map(String::len).sum();
+        let anchors = disclosure_anchors(&body);
+        let shared = anchors.intersection(&argument_words).count();
+        let recognizable_identity =
+            category == "identity" && !anchors.is_empty() && shared == anchors.len();
+        let recognizable_paraphrase =
+            anchors.len() >= 2 && shared >= (anchors.len() * 2).div_ceil(3).max(2);
+        let recognizable_color = talks_about_color
+            && topic == "preferred-color"
+            && body
                 .iter()
-                .any(|arg| arg == &body || (body.len() >= 8 && arg.contains(&body)))
+                .filter_map(|word| crate::automatic_memory::basic_color(word))
+                .any(|color| {
+                    argument_words
+                        .iter()
+                        .any(|word| crate::automatic_memory::basic_color(word) == Some(color))
+                });
+        if recognizable_identity
+            || recognizable_paraphrase
+            || recognizable_color
+            || arguments.iter().any(|part| {
+                part == &body
+                    || (literal_length >= 8
+                        && part
+                            .windows(body.len())
+                            .any(|window| window == body.as_slice()))
+            })
         {
             return Err("Saved personal or restricted memory requires a separately authorized disclosure. This tool does not support it.".into());
         }

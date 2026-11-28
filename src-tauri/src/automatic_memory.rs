@@ -7,6 +7,7 @@ use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::time::Duration;
+use unicode_normalization::{char::is_combining_mark, UnicodeNormalization};
 
 const SETTING: &str = "automatic_memory";
 const BODY_LIMIT: usize = 1200;
@@ -180,14 +181,21 @@ pub fn command(input: &str) -> Option<Command<'_>> {
     None
 }
 
+pub(super) fn privacy_fold(text: &str) -> String {
+    text.nfkd()
+        .filter(|c| !is_combining_mark(*c) && !matches!(*c, '\u{200b}'..='\u{200d}' | '\u{feff}'))
+        .flat_map(char::to_lowercase)
+        .collect()
+}
+
 pub fn sensitive(text: &str) -> bool {
-    let lower = text.to_lowercase();
+    let lower = privacy_fold(text);
     [
         "password",
         "passphrase",
         "secret key",
         "private key",
-        "contraseña",
+        "contrasena",
         "credencial",
         "credential",
         "clave secreta",
@@ -197,10 +205,14 @@ pub fn sensitive(text: &str) -> bool {
         "api-key",
         "api token",
         "access token",
+        "refresh token",
+        "session cookie",
         "token de acceso",
         "token:",
         "token=",
         "mi token",
+        "secret:",
+        "secret=",
         "bearer ",
         "sk-",
         "ghp_",
@@ -211,7 +223,7 @@ pub fn sensitive(text: &str) -> bool {
     ]
     .iter()
     .any(|word| lower.contains(word))
-        || text.split_whitespace().any(|word| {
+        || lower.split_whitespace().any(|word| {
             let word = word.trim_end_matches(['.', ',', ';']);
             let known_digest =
                 matches!(word.len(), 40 | 64) && word.bytes().all(|byte| byte.is_ascii_hexdigit());
@@ -235,6 +247,37 @@ struct Candidate<'a> {
     replacement: bool,
 }
 
+pub(super) fn basic_color(value: &str) -> Option<&'static str> {
+    match privacy_fold(value).as_str() {
+        "purple" | "morado" | "violeta" => Some("purple"),
+        "blue" | "azul" => Some("blue"),
+        "green" | "verde" => Some("green"),
+        "red" | "rojo" => Some("red"),
+        "orange" | "naranja" => Some("orange"),
+        "black" | "negro" => Some("black"),
+        "white" | "blanco" => Some("white"),
+        "yellow" | "amarillo" => Some("yellow"),
+        _ => None,
+    }
+}
+
+fn preference_color(text: &str) -> Option<&'static str> {
+    prefix(
+        text,
+        &text.to_lowercase(),
+        &[
+            "i prefer ",
+            "prefiero ",
+            "now i prefer ",
+            "ahora prefiero ",
+            "i always prefer ",
+            "i consistently prefer ",
+            "siempre prefiero ",
+        ],
+    )
+    .and_then(basic_color)
+}
+
 fn narrow(text: &str, explicit: bool) -> Option<Candidate<'_>> {
     let text = trim(text);
     let lower = text.to_lowercase();
@@ -243,6 +286,21 @@ fn narrow(text: &str, explicit: bool) -> Option<Candidate<'_>> {
         || text.contains(['\n', '?', '`', '<', '>'])
         || text.starts_with(['"', '\''])
         || sensitive(text)
+    {
+        return None;
+    }
+    if !explicit
+        && [
+            "not really",
+            "if this were true",
+            "in this roleplay",
+            "just pretending",
+            "es hipotético",
+            "solo estoy fingiendo",
+            "es un juego de rol",
+        ]
+        .iter()
+        .any(|cue| lower.contains(cue))
     {
         return None;
     }
@@ -264,56 +322,30 @@ fn narrow(text: &str, explicit: bool) -> Option<Candidate<'_>> {
             });
         }
     }
-    let correction = [
-        "but now i prefer ",
-        "pero ahora prefiero ",
-        "now i prefer ",
-        "ahora prefiero ",
-    ];
-    let mut current = text;
-    let mut replacement = false;
-    if let Some(index) = correction.iter().filter_map(|word| lower.find(word)).min() {
-        current = text.get(index..)?;
-        if let Some(body) = current
-            .strip_prefix("but ")
-            .or_else(|| current.strip_prefix("pero "))
+    let correction = ["now i prefer ", "ahora prefiero "];
+    let update_at = correction.iter().find_map(|cue| {
+        let offset = lower.find(cue)?;
+        if offset == 0
+            || [
+                "i used to prefer ",
+                "i previously preferred ",
+                "antes prefería ",
+            ]
+            .iter()
+            .any(|previous| lower.starts_with(previous))
         {
-            current = body;
+            return Some(offset);
         }
-        replacement = true;
-    }
-    if let Some(color) = prefix(
-        current,
-        &current.to_lowercase(),
-        &["i prefer ", "prefiero ", "now i prefer ", "ahora prefiero "],
-    ) {
-        if matches!(
-            color.to_lowercase().as_str(),
-            "purple"
-                | "blue"
-                | "green"
-                | "red"
-                | "orange"
-                | "black"
-                | "white"
-                | "yellow"
-                | "morado"
-                | "violeta"
-                | "azul"
-                | "verde"
-                | "rojo"
-                | "naranja"
-                | "negro"
-                | "blanco"
-                | "amarillo"
-        ) {
-            return Some(Candidate {
-                body: current,
-                category: "preference",
-                topic: "preferred-color",
-                replacement,
-            });
-        }
+        None
+    });
+    let current = text.get(update_at.unwrap_or_default()..)?;
+    if preference_color(current).is_some() {
+        return Some(Candidate {
+            body: current,
+            category: "preference",
+            topic: "preferred-color",
+            replacement: update_at.is_some(),
+        });
     }
     let durable = [
         (
@@ -406,6 +438,19 @@ pub fn set_enabled(db: &Database, enabled: bool) -> Result<()> {
     Ok(())
 }
 
+fn source_text(db: &Connection, session: i64, message: i64) -> Result<Option<String>> {
+    db.query_row(
+        "SELECT content FROM messages m WHERE id=?1 AND conversation_id=?2
+         AND role='user' AND status='complete' AND NOT EXISTS(
+           SELECT 1 FROM forgotten_memory_sources f WHERE f.message_id=m.id
+         )",
+        params![message, session],
+        |row| row.get(0),
+    )
+    .optional()
+    .map_err(sql)
+}
+
 fn remember(
     db: &Connection,
     session: i64,
@@ -414,8 +459,11 @@ fn remember(
     candidate: Candidate<'_>,
     origin: &str,
 ) -> Result<Notice> {
+    if !source_text(db, session, message)?.is_some_and(|text| text.contains(candidate.body)) {
+        return Ok(Notice::message("ambiguous"));
+    }
     let fingerprint = memory::normalized_digest(candidate.body);
-    let duplicate: Option<i64> = db
+    let mut duplicate: Option<i64> = db
         .query_row(
             "SELECT id FROM memory WHERE workspace_id IS ?1 AND normalized_digest=?2",
             params![scope, fingerprint],
@@ -423,6 +471,23 @@ fn remember(
         )
         .optional()
         .map_err(sql)?;
+    if duplicate.is_none() && candidate.topic == "preferred-color" {
+        let matching_color = preference_color(candidate.body);
+        let mut query = db
+            .prepare(
+                "SELECT id,body FROM memory WHERE workspace_id IS ?1 AND category='preference'
+             AND topic='preferred-color' AND verification<>'disputed' ORDER BY id",
+            )
+            .map_err(sql)?;
+        let mut rows = query.query([scope]).map_err(sql)?;
+        while let Some(row) = rows.next().map_err(sql)? {
+            let body: String = row.get(1).map_err(sql)?;
+            if matching_color.is_some() && preference_color(&body) == matching_color {
+                duplicate = Some(row.get(0).map_err(sql)?);
+                break;
+            }
+        }
+    }
     let existing: Option<i64> = if candidate.replacement && !candidate.topic.is_empty() {
         db.query_row(
             "SELECT id FROM memory WHERE workspace_id IS ?1 AND category=?2 AND topic=?3
@@ -541,6 +606,7 @@ fn perform(db: &Connection, session: i64, message: i64, command: Command<'_>) ->
     match command.action {
         Action::Remember { mut body, project } => {
             let source: String;
+            let mut source_id = message;
             let lower = body.to_lowercase();
             if matches!(lower.as_str(), "this" | "that" | "esto" | "eso")
                 || [
@@ -552,8 +618,23 @@ fn perform(db: &Connection, session: i64, message: i64, command: Command<'_>) ->
                 .iter()
                 .any(|head| lower.starts_with(head))
             {
-                source = db.query_row("SELECT content FROM messages WHERE conversation_id=?1 AND role='user' AND id<?2 ORDER BY id DESC LIMIT 1",
-                    params![session,message], |r| r.get::<_,String>(0)).optional().map_err(sql)?.unwrap_or_default();
+                let previous = db
+                    .query_row(
+                        "SELECT id FROM messages WHERE conversation_id=?1 AND role='user'
+                     AND id<?2 ORDER BY id DESC LIMIT 1",
+                        params![session, message],
+                        |r| r.get::<_, i64>(0),
+                    )
+                    .optional()
+                    .map_err(sql)?;
+                let Some(previous) = previous else {
+                    return Ok(Notice::message("ambiguous"));
+                };
+                let Some(previous_text) = source_text(db, session, previous)? else {
+                    return Ok(Notice::message("ambiguous"));
+                };
+                source_id = previous;
+                source = previous_text;
                 if sensitive(&source) {
                     return Ok(Notice::message("blocked"));
                 }
@@ -577,7 +658,7 @@ fn perform(db: &Connection, session: i64, message: i64, command: Command<'_>) ->
             if project && scope.is_none() {
                 return Ok(Notice::message("unavailable"));
             }
-            remember(db, session, message, scope, candidate, "explicit")
+            remember(db, session, source_id, scope, candidate, "explicit")
         }
         Action::Forget(target) => forget(db, session, message, target),
     }
@@ -700,8 +781,16 @@ pub async fn suggest(
     message: i64,
     input: &str,
 ) -> Result<Option<Notice>> {
-    if !model_eligible(input) || !enabled(&*db.lock()?)? {
+    if !model_eligible(input) {
         return Ok(None);
+    }
+    {
+        let connection = db.lock()?;
+        if !enabled(&connection)?
+            || source_text(&connection, session, message)?.as_deref() != Some(input.trim())
+        {
+            return Ok(None);
+        }
     }
     let mut config = config.clone();
     config.context_limit = config.context_limit.min(1536);
@@ -758,6 +847,9 @@ pub async fn suggest(
         replacement: false,
     };
     let notice = remember(&tx, session, message, None, candidate, "model_suggestion")?;
+    if notice.receipt.is_none() {
+        return Ok(None);
+    }
     tx.commit().map_err(sql)?;
     Ok(Some(notice))
 }

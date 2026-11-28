@@ -349,3 +349,317 @@ fn project_memory_uses_only_the_current_approved_workspace() {
     )
     .is_none());
 }
+
+#[test]
+fn deletion_does_not_recreate_memory_from_retained_chat_or_a_late_write() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("retained-chat.sqlite3");
+    let db = Database::open(&path).unwrap();
+    let session = chat::create(&db, "chat", None).unwrap();
+    let other = chat::create(&db, "chat", None).unwrap();
+    set_enabled(&db, true).unwrap();
+    let original = "Soy la creadora de Juniperquay.";
+    let first = apply(&db, session, original).unwrap();
+    let old = first.memory_id.unwrap();
+    let source_id: i64 = db
+        .lock()
+        .unwrap()
+        .query_row(
+            "SELECT message_id FROM memory_receipts WHERE id=?1",
+            [first.receipt.as_deref().unwrap()],
+            |row| row.get(0),
+        )
+        .unwrap();
+    let remove = format!("Olvida #{old}");
+    assert_eq!(
+        explicit_turn(&db, other, &remove, command(&remove).unwrap())
+            .unwrap()
+            .outcome,
+        "deleted"
+    );
+    drop(db);
+
+    let db = Database::open(&path).unwrap();
+    let conn = db.lock().unwrap();
+    let surviving: String = conn
+        .query_row(
+            "SELECT content FROM messages WHERE id=?1",
+            [source_id],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(surviving, original);
+    let candidate = narrow(original, true).unwrap();
+    // This is the same commit-time boundary used after a classifier returns.
+    let late = remember(
+        &conn,
+        session,
+        source_id,
+        None,
+        candidate,
+        "model_suggestion",
+    )
+    .unwrap();
+    assert!(late.receipt.is_none());
+    assert_ne!(late.outcome, "suggested");
+    let forged = remember(&conn, other, source_id, None, candidate, "explicit").unwrap();
+    assert!(forged.receipt.is_none());
+    drop(conn);
+
+    let refer = "Recuerda esto.";
+    assert_eq!(
+        explicit_turn(&db, session, refer, command(refer).unwrap())
+            .unwrap()
+            .outcome,
+        "ambiguous"
+    );
+    assert!(memory::list(&db, None, "Juniperquay").unwrap().is_empty());
+    assert!(memory::receipts(&db, old).unwrap().is_empty());
+
+    let explicit = "Recuerda que soy la creadora de Juniperquay.";
+    let restored = explicit_turn(&db, session, explicit, command(explicit).unwrap()).unwrap();
+    assert_eq!(restored.outcome, "updated");
+    assert_ne!(restored.memory_id, Some(old));
+    assert!(db::verify(&db.lock().unwrap()).is_ok());
+}
+
+#[test]
+fn a_deictic_receipt_points_to_the_original_turn_and_does_not_fall_back() {
+    let db = Database::open(Path::new(":memory:")).unwrap();
+    let session = chat::create(&db, "chat", None).unwrap();
+    let subject = "I am the creator of fictional Virello.";
+    let source_id = chat::insert_user(&db.lock().unwrap(), session, subject).unwrap();
+    let refer = "Remember this.";
+    let record = explicit_turn(&db, session, refer, command(refer).unwrap()).unwrap();
+    let id = record.memory_id.unwrap();
+    let conn = db.lock().unwrap();
+    let (actual_session, actual_message, body): (i64, i64, String) = conn
+        .query_row(
+            "SELECT r.conversation_id,r.message_id,m.content FROM memory_receipts r
+             JOIN messages m ON m.id=r.message_id WHERE r.id=?1",
+            [record.receipt.as_deref().unwrap()],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )
+        .unwrap();
+    assert_eq!(
+        (actual_session, actual_message, body.as_str()),
+        (session, source_id, subject)
+    );
+    drop(conn);
+    memory::delete(&db, None, id).unwrap();
+    assert!(memory::delete(&db, None, id).is_err());
+    assert!(source_text(&db.lock().unwrap(), session, source_id)
+        .unwrap()
+        .is_none());
+    assert_eq!(
+        explicit_turn(&db, session, refer, command(refer).unwrap())
+            .unwrap()
+            .outcome,
+        "ambiguous"
+    );
+}
+
+#[test]
+fn bilingual_preference_aliases_deduplicate_and_speculation_is_not_saved() {
+    let db = Database::open(Path::new(":memory:")).unwrap();
+    let session = chat::create(&db, "chat", None).unwrap();
+    set_enabled(&db, true).unwrap();
+    let color = apply(&db, session, "I prefer blue.").unwrap().memory_id;
+    let alias = apply(&db, session, "Siempre prefiero azul.").unwrap();
+    assert_eq!((alias.outcome, alias.memory_id), ("matched", color));
+    let no_change = apply(
+        &db,
+        session,
+        "Antes prefería azul, pero AHORA PREFIERO AZUL.",
+    )
+    .unwrap();
+    assert_eq!((no_change.outcome, no_change.memory_id), ("matched", color));
+    assert!(memory::revisions(&db, None, color.unwrap())
+        .unwrap()
+        .is_empty());
+
+    for text in [
+        "The test prints now I prefer green.",
+        "I am the creator of fictional Hummingmere—not really.",
+        "Soy la creadora de Alderquay—es hipotético.",
+        "Today I am reading the inventory for fictional Thornmere.",
+    ] {
+        assert!(apply(&db, session, text).is_none(), "{text}");
+    }
+
+    for text in [
+        "My ＰＡＳＳＷＯＲＤ is a fictional fixture.",
+        "Mi contraseＮ̃a es un valor de prueba.",
+        "My a\u{200b}pi key is test-only.",
+        "My refresh token is purely fictional.",
+    ] {
+        assert_eq!(
+            apply(&db, session, text).unwrap().outcome,
+            "blocked",
+            "{text}"
+        );
+    }
+    assert_eq!(memory::list(&db, None, "").unwrap().len(), 1);
+}
+
+#[test]
+fn recognizable_paraphrases_and_split_private_arguments_are_rejected() {
+    let db = Database::open(Path::new(":memory:")).unwrap();
+    let session = chat::create(&db, "chat", None).unwrap();
+    set_enabled(&db, true).unwrap();
+    apply(&db, session, "Soy la creadora de Faro Ámbar.").unwrap();
+    apply(&db, session, "I prefer purple.").unwrap();
+    apply(&db, session, "Now I prefer blue.").unwrap();
+
+    let project = tempfile::tempdir().unwrap();
+    let project = crate::workspace::register(&db, project.path().to_str().unwrap()).unwrap();
+    memory::save(
+        &db,
+        Some(project),
+        None,
+        "The Cobalt Lantern project",
+        false,
+    )
+    .unwrap();
+    let id = memory::list(&db, Some(project), "Cobalt").unwrap()[0].id;
+    assert!(memory::delete(&db, None, id).is_err());
+    memory::set_recall(&db, Some(project), id, false).unwrap();
+    let conn = db.lock().unwrap();
+    for payload in [
+        json!({"summary":"The user founded FARO—AMBAR."}),
+        json!({"profile":{"alias":"Ámbar","qualifier":["ＦＡＲＯ"]}}),
+        json!({"faro_ambar": {"source": "unavailable"}}),
+        json!({"favorite":{"hue":"azul"}}),
+        json!({"orden":"viejo color favorito", "selection":"morado"}),
+        json!({"title":"About the Lantern", "attrs":{"fruit":"Cobalt"}}),
+    ] {
+        assert!(
+            memory::validate_external_arguments(&conn, &payload).is_err(),
+            "{payload}"
+        );
+    }
+    for payload in [
+        json!({"topic":"Blue pencils for the workshop"}),
+        json!({"topic":"A faro and a workshop"}),
+        json!({"topic":"Unrelated project Falcon Lantern"}),
+        json!({"status":"The workshop closed at noon"}),
+    ] {
+        assert!(
+            memory::validate_external_arguments(&conn, &payload).is_ok(),
+            "{payload}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn external_approval_rechecks_newly_private_data_before_execution() {
+    let db = Database::open(Path::new(":memory:")).unwrap();
+    let manager = crate::tools::Manager::new().unwrap();
+    manager.connect(&db, "reference").await.unwrap();
+    let session = chat::create(&db, "chat", None).unwrap();
+    let payload = json!({"amount": 7});
+    let old = serde_json::to_value(
+        manager
+            .propose(&db, session, "reference:counter_increment", payload.clone())
+            .unwrap(),
+    )
+    .unwrap();
+    let old_id = old["id"].as_str().unwrap();
+    let old_digest = old["digest"].as_str().unwrap();
+    memory::save(&db, None, None, "7", false).unwrap();
+    assert!(manager
+        .propose(&db, session, "reference:counter_increment", payload.clone())
+        .is_err());
+    assert!(manager
+        .execute(&db, old_id, old_digest, payload)
+        .await
+        .is_err());
+    let read = serde_json::to_value(
+        manager
+            .propose(&db, session, "reference:counter_read", json!({}))
+            .unwrap(),
+    )
+    .unwrap();
+    let result = serde_json::to_value(
+        manager
+            .execute(
+                &db,
+                read["id"].as_str().unwrap(),
+                read["digest"].as_str().unwrap(),
+                json!({}),
+            )
+            .await
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(result["status"], "completed");
+    let unchanged: bool = db
+        .lock()
+        .unwrap()
+        .query_row(
+            "SELECT state='proposed' FROM tool_invocations WHERE id=?1",
+            [old_id],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert!(unchanged);
+}
+
+#[test]
+fn independent_retrieval_matrix_checks_current_missing_private_and_scoped_facts() {
+    let db = Database::open(Path::new(":memory:")).unwrap();
+    set_enabled(&db, true).unwrap();
+    let personal = chat::create(&db, "chat", None).unwrap();
+    let alpha = tempfile::tempdir().unwrap();
+    let beta = tempfile::tempdir().unwrap();
+    let alpha = crate::workspace::register(&db, alpha.path().to_str().unwrap()).unwrap();
+    let beta = crate::workspace::register(&db, beta.path().to_str().unwrap()).unwrap();
+    crate::workspace::grant(&db, alpha, true).unwrap();
+    crate::workspace::grant(&db, beta, true).unwrap();
+    let project_a = chat::create(&db, "chat", Some(alpha)).unwrap();
+    let project_b = chat::create(&db, "chat", Some(beta)).unwrap();
+
+    let items = [
+        (personal, "I am the creator of fictional Larkstone."),
+        (personal, "My long-term goal is to catalogue Seaglass."),
+        (personal, "Always address me as Fenmere."),
+        (personal, "I prefer purple."),
+        (personal, "Now I prefer blue."),
+        (personal, "I am the creator of fictional Reedbasin."),
+        (project_a, "Nuestro proyecto usa Ironquay."),
+        (project_b, "Our project uses Flintmere."),
+    ];
+    let saved: Vec<_> = items
+        .iter()
+        .map(|(session, body)| apply(&db, *session, body).unwrap().memory_id.unwrap())
+        .collect();
+    assert_eq!(saved[3], saved[4]);
+    memory::set_recall(&db, None, saved[5], false).unwrap();
+    // Evaluator expectations are fixed independently of the retrieval implementation.
+    let cases = [
+        (None, "Larkstone", Some(saved[0])),
+        (None, "¿Larkstone?", Some(saved[0])),
+        (None, "Seaglass", Some(saved[1])),
+        (None, "Fenmere", Some(saved[2])),
+        (None, "¿Color?", Some(saved[4])),
+        (None, "Which colour?", Some(saved[4])),
+        (None, "Purple", None),
+        (None, "Reedbasin", None),
+        (None, "Unexpected Rainquill", None),
+        (Some(alpha), "Ironquay", Some(saved[6])),
+        (Some(beta), "Flintmere", Some(saved[7])),
+        (Some(alpha), "Flintmere", None),
+        (Some(beta), "Ironquay", None),
+        (Some(alpha), "Larkstone", None),
+        (None, "Ironquay", None),
+    ];
+    let conn = db.lock().unwrap();
+    for (scope, input, expected) in cases {
+        let observed = memory::retrieve(&conn, scope, input, &[]).unwrap();
+        assert_eq!(
+            observed.iter().map(|record| record.id).collect::<Vec<_>>(),
+            expected.into_iter().collect::<Vec<_>>(),
+            "{input}"
+        );
+    }
+}

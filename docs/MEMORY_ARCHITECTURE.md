@@ -23,3 +23,7 @@ Migration 004 indexes normalized body digests per scope and adds revisions for c
 ## Automatic Memory Engine in 0.8.1
 
 Migration 014 adds a per-record context-recall setting and source-linked persistence receipts alongside existing memories. Revisions retain superseded content by stable record ID. User assertions remain distinct from independently verified evidence. Model-assisted quotations need review before context recall. Personal capture can run without a workspace. Project capture binds to the current readable workspace. Deletion purges indexed content, revisions and receipts while the original session history retains its own lifecycle. [Engine](AUTOMATIC_MEMORY_ENGINE.md) · [Privacy](MEMORY_PRIVACY.md) · [Validation](MEMORY_VALIDATION_002.md)
+
+## Source retirement in 0.8.2
+
+Schema 015 records the IDs of source turns when a memory is deleted. It retains no second copy of deleted content or hash. Retired source messages remain visible in Conversation history and cannot recreate a permanent memory through a deictic request or a delayed classifier result. A fresh, explicit restatement is a new source. [Reliability audit](MEMORY_RELIABILITY_003.md)

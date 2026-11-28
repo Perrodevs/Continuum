@@ -7,7 +7,7 @@ use std::{
 
 pub type Result<T> = std::result::Result<T, String>;
 
-pub const SCHEMA: usize = 14;
+pub const SCHEMA: usize = 15;
 pub struct Database(Mutex<Option<Connection>>);
 
 pub struct DatabaseGuard<'a>(MutexGuard<'a, Option<Connection>>);
@@ -202,6 +202,7 @@ fn migrate_until(connection: &mut Connection, target: usize) -> rusqlite::Result
         include_str!("../migrations/012_advanced_intelligence.sql"),
         include_str!("../migrations/013_personalities.sql"),
         include_str!("../migrations/014_automatic_memory.sql"),
+        include_str!("../migrations/015_memory_source_retirement.sql"),
     ];
     let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let version: usize = transaction.pragma_query_value(None, "user_version", |row| row.get(0))?;
@@ -251,6 +252,72 @@ mod tests {
     use super::*;
 
     #[test]
+    fn retirement_migrates_schema_014_and_preserves_original_chat_after_memory_delete() {
+        let folder = tempfile::tempdir().unwrap();
+        let primary = folder.path().join("disposable.sqlite3");
+        let mut old = Connection::open(&primary).unwrap();
+        old.execute_batch("PRAGMA foreign_keys=ON").unwrap();
+        migrate_until(&mut old, 14).unwrap();
+        old.execute_batch("INSERT INTO conversations(id,title,mode) VALUES(1,'Synthetic','chat');
+            INSERT INTO messages(id,conversation_id,role,content,status) VALUES(1,1,'user','I prefer lavender','complete');").unwrap();
+        old.execute(
+            "INSERT INTO memory(id,body,normalized_digest) VALUES(1,?1,?2)",
+            rusqlite::params![
+                "I prefer lavender",
+                crate::memory::normalized_digest("I prefer lavender")
+            ],
+        )
+        .unwrap();
+        old.execute(
+            "INSERT INTO memory_receipts(id,memory_id,conversation_id,message_id,kind,origin)
+            VALUES('fixture-receipt',1,1,1,'created','explicit')",
+            [],
+        )
+        .unwrap();
+        verify(&old).unwrap();
+        let reserve = folder.path().join("backups");
+        let backup = backup_from(&old, &reserve, "continuum").unwrap();
+        drop(old);
+        let upgraded = Database::open_managed(&primary, &reserve).unwrap();
+        let conn = upgraded.lock().unwrap();
+        assert_eq!(schema_version(&conn).unwrap(), 15);
+        conn.execute("DELETE FROM memory WHERE id=1", []).unwrap();
+        verify(&conn).unwrap();
+        assert_eq!(
+            conn.query_row(
+                "SELECT message_id FROM forgotten_memory_sources",
+                [],
+                |row| row.get::<_, i64>(0)
+            )
+            .unwrap(),
+            1
+        );
+        assert_eq!(
+            conn.query_row("SELECT content FROM messages WHERE id=1", [], |row| row
+                .get::<_, String>(
+                0
+            ))
+            .unwrap(),
+            "I prefer lavender"
+        );
+        assert_eq!(
+            conn.query_row("SELECT count(*) FROM memory_receipts", [], |row| row
+                .get::<_, i64>(0))
+                .unwrap(),
+            0
+        );
+        crate::backups::validate(&reserve, backup.file_name().unwrap().to_str().unwrap()).unwrap();
+        let mut restored = Connection::open_in_memory().unwrap();
+        copy(
+            &Connection::open_with_flags(backup, OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap(),
+            &mut restored,
+        )
+        .unwrap();
+        assert_eq!(schema_version(&restored).unwrap(), 14);
+        verify(&restored).unwrap();
+    }
+
+    #[test]
     fn automatic_memory_migrates_verified_schema_013_backup_without_changing_history() {
         let folder = tempfile::tempdir().unwrap();
         let primary = folder.path().join("disposable.sqlite3");
@@ -271,7 +338,7 @@ mod tests {
         drop(old);
         let upgraded = Database::open_managed(&primary, &folder_path).unwrap();
         let current = upgraded.lock().unwrap();
-        assert_eq!(schema_version(&current).unwrap(), 14);
+        assert_eq!(schema_version(&current).unwrap(), SCHEMA);
         verify(&current).unwrap();
         assert_eq!(
             current
