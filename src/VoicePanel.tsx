@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { AudioLines, Mic, Settings, Square, X } from "lucide-react";
 import { voiceApi, voiceRequest, type Inventory, type Phase, type Transcript, type VoiceEvent, type VoiceSend, type VoiceSettings } from "./voiceApi";
 import { presence, voicePresence, type PresenceLease } from "./presenceState";
@@ -26,19 +26,22 @@ export default function VoicePanel({ model, profile, session, chatBusy, settings
   const keyboardHold = useRef(false);
   const currentSession = useRef(session);
   const previousSession = useRef(session);
+  const heading = useRef<HTMLElement>(null);
+  const inventoryRequest = useRef(0);
   const sendLatest = useRef(send);
   sendLatest.current = send;
   currentSession.current = session;
 
+  const refreshInventory = useCallback(() => {
+    const request = ++inventoryRequest.current;
+    void voiceApi.inventory().then((available) => {
+      if (request === inventoryRequest.current) setInventory(available);
+    }).catch((reason) => { if (request === inventoryRequest.current) setError(String(reason)); });
+  }, []);
+
   useEffect(() => {
     let live = true;
-    let inventoryRequest = 0;
-    function refreshInventory() {
-      const request = ++inventoryRequest;
-      void voiceApi.inventory().then((available) => {
-        if (live && request === inventoryRequest) setInventory(available);
-      }).catch((reason) => { if (live && request === inventoryRequest) setError(String(reason)); });
-    }
+    heading.current?.focus();
     function refreshAfterFocus() {
       if (!current.current) refreshInventory();
     }
@@ -53,6 +56,7 @@ export default function VoicePanel({ model, profile, session, chatBusy, settings
     window.addEventListener("blur", releaseKeyboardCapture);
     return () => {
       live = false;
+      inventoryRequest.current++;
       window.removeEventListener("focus", refreshAfterFocus);
       window.removeEventListener("blur", releaseKeyboardCapture);
       activityRef.current?.clear();
@@ -62,7 +66,7 @@ export default function VoicePanel({ model, profile, session, chatBusy, settings
       void voiceApi.stop(job.id, true).catch(() => {});
       current.current = null;
     };
-  }, []);
+  }, [refreshInventory]);
 
   useEffect(() => {
     if (previousSession.current === session) return;
@@ -159,7 +163,10 @@ export default function VoicePanel({ model, profile, session, chatBusy, settings
       if (current.current === job && !job.abort.signal.aborted) {
         job.activity.update("error"); setPhase("error"); setError(String(reason));
       }
-    } finally { finish(job); }
+    } finally {
+      if (current.current === job) refreshInventory();
+      finish(job);
+    }
   }
 
   async function sendReviewed() {
@@ -178,7 +185,7 @@ export default function VoicePanel({ model, profile, session, chatBusy, settings
   return <section className="voice-console" aria-label="Voice Mode">
     <header className="voice-heading">
       <span className="voice-orb" data-state={phase} style={{ "--voice-level": level } as CSSProperties}><AudioLines size={20} aria-hidden="true" /></span>
-      <div><strong>Voice Mode</strong><small>{model || "Choose a chat model"} · {profile?.name ?? "Default personality"} · {matchingVoice?.name ?? "Voice unavailable"}</small></div>
+      <div><strong ref={heading} tabIndex={-1}>Voice Mode</strong><small>{model || "Choose a chat model"} · {profile?.name ?? "Default personality"} · {matchingVoice?.name ?? "Voice unavailable"}</small></div>
       <div className="spacer" />
       <button type="button" className="icon" aria-label="Voice Settings" onClick={openSettings}><Settings size={16} /></button>
       <button type="button" className="icon" aria-label="Close Voice Mode" onClick={close}><X size={16} /></button>
@@ -192,8 +199,8 @@ export default function VoicePanel({ model, profile, session, chatBusy, settings
       <label>Mode<select value={mode} disabled={busy} onChange={(event) => setMode(event.target.value === "conversation" ? "conversation" : "dictation")}>
         <option value="dictation">Dictation</option><option value="conversation">Voice conversation</option>
       </select></label>
-      {config?.push_to_talk
-        ? <button type="button" className="button" aria-disabled={!!blocker || (busy && current.current?.kind !== "capture") || chatBusy}
+      {config?.push_to_talk &&
+        <button type="button" className="button" aria-disabled={!!blocker || (busy && current.current?.kind !== "capture") || chatBusy}
             onPointerDown={(event) => { if (event.isPrimary && event.button === 0 && !blocker && !chatBusy && !busy) { event.currentTarget.setPointerCapture(event.pointerId); void record(); } }}
             onPointerUp={() => { if (current.current?.kind === "capture") stop(false); }}
             onPointerCancel={() => stop(true)}
@@ -219,8 +226,8 @@ export default function VoicePanel({ model, profile, session, chatBusy, settings
               keyboardHold.current = false;
             }}>
             <Mic size={16} /> Hold to talk
-          </button>
-        : <button type="button" className="button" disabled={!!blocker || busy || chatBusy} onClick={() => void record()}><Mic size={16} /> Start recording</button>}
+        </button>}
+      <button type="button" className="button" disabled={!!blocker || busy || chatBusy} onClick={() => void record()}><Mic size={16} /> Start recording</button>
       {phase === "listening" && current.current?.kind === "capture" && <button type="button" className="button" onClick={() => stop(false)}><Square size={13} /> Stop recording</button>}
       {busy && <button type="button" className="button" onClick={() => stop(true)}><X size={14} /> Cancel</button>}
     </div>

@@ -14,6 +14,7 @@ use serde::{Deserialize, Serialize};
 pub use settings::{load, save, Language, Settings};
 use speech::Synthesizer;
 use std::{
+    collections::VecDeque,
     path::Path,
     sync::Mutex,
     time::{Duration, Instant},
@@ -106,7 +107,13 @@ struct Operation {
 }
 
 #[derive(Default)]
-pub struct Manager(Mutex<Option<Operation>>, std::sync::atomic::AtomicBool);
+struct Operations {
+    active: Option<Operation>,
+    early_stops: VecDeque<(i64, bool)>,
+}
+
+#[derive(Default)]
+pub struct Manager(Mutex<Operations>, std::sync::atomic::AtomicBool);
 
 struct Ticket<'a> {
     manager: &'a Manager,
@@ -117,7 +124,7 @@ struct Ticket<'a> {
 impl Drop for Ticket<'_> {
     fn drop(&mut self) {
         if let Ok(mut active) = self.manager.0.lock() {
-            *active = None;
+            active.active = None;
         }
     }
 }
@@ -131,12 +138,21 @@ impl Manager {
         if self.1.load(std::sync::atomic::Ordering::Acquire) {
             return Err("Voice Engine is shutting down.".into());
         }
-        if active.is_some() {
+        if active.active.is_some() {
             return Err("Stop the current voice operation first.".into());
         }
         let stop = CancellationToken::new();
         let cancel = CancellationToken::new();
-        *active = Some(Operation {
+        let early = &mut active.early_stops;
+        let queued = early.iter().position(|(request, _)| *request == id);
+        if let Some((_, was_cancelled)) = queued.and_then(|index| early.remove(index)) {
+            if was_cancelled {
+                cancel.cancel();
+            } else if capture {
+                stop.cancel();
+            }
+        }
+        active.active = Some(Operation {
             id,
             capture,
             stop: stop.clone(),
@@ -150,12 +166,23 @@ impl Manager {
     }
 
     pub fn stop(&self, id: i64, cancel: bool) -> Result<()> {
-        let active = self.0.lock().map_err(|_| "Voice state is unavailable.")?;
-        if let Some(active) = active.as_ref().filter(|operation| operation.id == id) {
+        let mut state = self.0.lock().map_err(|_| "Voice state is unavailable.")?;
+        if let Some(active) = state.active.as_ref().filter(|operation| operation.id == id) {
             if cancel {
                 active.cancel.cancel();
             } else if active.capture {
                 active.stop.cancel();
+            }
+        } else if id > 0 {
+            // A Stop IPC may arrive before its matching asynchronous audio request.
+            let early = &mut state.early_stops;
+            if let Some((_, cancelled)) = early.iter_mut().find(|(request, _)| *request == id) {
+                *cancelled |= cancel;
+            } else {
+                if early.len() == 32 {
+                    early.pop_front();
+                }
+                early.push_back((id, cancel));
             }
         }
         Ok(())
@@ -167,7 +194,7 @@ impl Manager {
         let Ok(active) = self.0.lock() else {
             return false;
         };
-        if let Some(operation) = active.as_ref() {
+        if let Some(operation) = active.active.as_ref() {
             operation.cancel.cancel();
             return true;
         }
@@ -176,7 +203,7 @@ impl Manager {
 
     pub async fn wait_for_idle(&self, limit: Duration) -> bool {
         tokio::time::timeout(limit, async {
-            while self.0.lock().is_ok_and(|active| active.is_some()) {
+            while self.0.lock().is_ok_and(|active| active.active.is_some()) {
                 tokio::time::sleep(Duration::from_millis(25)).await;
             }
         })
@@ -186,7 +213,7 @@ impl Manager {
 
     pub fn cancel_active(&self) {
         if let Ok(active) = self.0.lock() {
-            if let Some(operation) = active.as_ref() {
+            if let Some(operation) = active.active.as_ref() {
                 operation.cancel.cancel();
             }
         }
@@ -236,6 +263,9 @@ impl Manager {
         let settings = services.enabled()?;
         let ticket = self.enter(id, true)?;
         let result = async {
+            if ticket.cancel.is_cancelled() || ticket.stop.is_cancelled() {
+                return Ok(None);
+            }
             services.admit()?;
             let (_active, _) = services.generation.start(SHARED_SLOT)?;
             let recognizer = whisper::Whisper::verified(services.data).await?;
@@ -522,6 +552,24 @@ fn finish_capture(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn stop_before_admission_is_scoped_and_cancel_takes_precedence() {
+        let manager = Manager::default();
+        manager.stop(1, false).unwrap();
+        manager.stop(1, true).unwrap();
+        manager.stop(1, false).unwrap();
+        manager.stop(2, false).unwrap();
+        let unrelated = manager.enter(3, true).unwrap();
+        assert!(!unrelated.cancel.is_cancelled() && !unrelated.stop.is_cancelled());
+        drop(unrelated);
+        let cancelled = manager.enter(1, true).unwrap();
+        assert!(cancelled.cancel.is_cancelled());
+        drop(cancelled);
+        let stopped = manager.enter(2, true).unwrap();
+        assert!(stopped.stop.is_cancelled() && !stopped.cancel.is_cancelled());
+    }
+
     #[tokio::test]
     async fn shutdown_cancels_active_audio_and_prevents_new_helpers() {
         let manager = Manager::default();

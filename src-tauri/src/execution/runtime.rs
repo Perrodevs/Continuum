@@ -619,8 +619,15 @@ impl Manager {
                 );
             }
             let stored: Option<(String,String,Option<u32>)> = tx.query_row("SELECT snapshot,binding,expected_tests FROM runtime_commands WHERE id=?1 AND state='approved' AND expires_at>=unixepoch()", [id], |r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).optional().map_err(sql)?;
-            let (snapshot_id, binding, expected) =
-                stored.ok_or("Approval expired, was cancelled, or was already used.")?;
+            let Some((snapshot_id, binding, expected)) = stored else {
+                tx.execute(
+                    "UPDATE runtime_commands SET state='revoked',finished_at=CURRENT_TIMESTAMP,diagnostic='Command approval expired before execution.'
+                     WHERE id=?1 AND state='approved' AND expires_at<unixepoch()",
+                    [id],
+                ).map_err(sql)?;
+                tx.commit().map_err(sql)?;
+                return Err("Approval expired, was cancelled, or was already used. Review a new input copy.".into());
+            };
             let reviewed = admission(&tx, sandbox, &snapshot_id, expected).and_then(|item| {
                 if item.0.binding != binding {
                     return Err("Approval binding no longer matches.".into());
@@ -765,6 +772,35 @@ struct Event {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn expired_approval_is_retired_without_a_guest_or_journal_entry() {
+        let scratch = tempfile::tempdir().unwrap();
+        let db = Database::open(&scratch.path().join("state.sqlite3")).unwrap();
+        db.lock().unwrap().execute("INSERT INTO runtime_commands(id,snapshot,binding,fingerprint,paths_json,limits_json,command_json,backend,state,expires_at)
+            VALUES('expired','snapshot','binding','hash','[]','{}','{}',?1,'approved',0)", [BACKEND]).unwrap();
+        let manager = Manager::default();
+        let sandbox = sandbox::Manager::default();
+        for _ in 0..2 {
+            assert!(manager
+                .start(&db, &sandbox, scratch.path(), "expired")
+                .unwrap_err()
+                .contains("Approval expired"));
+        }
+        let record = db.lock().unwrap().query_row(
+            "SELECT state,diagnostic,finished_at IS NOT NULL,journal_id IS NULL FROM runtime_commands WHERE id='expired'",
+            [], |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?, row.get::<_, bool>(2)?, row.get::<_, bool>(3)?)),
+        ).unwrap();
+        assert_eq!(
+            record,
+            (
+                "revoked".into(),
+                "Command approval expired before execution.".into(),
+                true,
+                true
+            )
+        );
+    }
 
     #[test]
     fn interrupted_records_preserve_evidence_and_require_a_matching_cleanup_receipt() {

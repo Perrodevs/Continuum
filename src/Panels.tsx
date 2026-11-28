@@ -71,14 +71,14 @@ export function ModelsPanel({ config, setConfig, report, setConnection, selected
   }
   return <Panel title="Models" description="Discover models served by a local provider.">
     <div className="provider-grid">
-      {(Object.keys(providers) as Provider[]).map((provider) => <button key={provider} className={"provider-card " + (draft.provider === provider ? "selected" : "")}
+      {(Object.keys(providers) as Provider[]).map((provider) => <button key={provider} className={"provider-card " + (draft.provider === provider ? "selected" : "")} aria-pressed={draft.provider === provider}
         onClick={() => { setSaved(false); setDraft((previous) => ({ ...previous, provider, model: provider === config.provider ? config.model : "" })); }}>
         <Cpu size={20} /><span><strong>{providers[provider]}</strong><small>{provider === "lm_studio" ? "127.0.0.1:1234" : provider === "ollama" ? "127.0.0.1:11434" : "Local /v1 endpoint"}</small></span>
-        {draft.provider === provider && <Check size={17} />}
+        {draft.provider === provider && <Check size={17} aria-hidden="true" />}
       </button>)}
     </div>
     <form className="card stack" onSubmit={save}>
-      <div className="toolbar"><span className="subtle">{connection}</span><button type="button" className="button" onClick={() => setAttempt((value) => value + 1)}><RefreshCw size={14} /> Test connection</button></div>
+      <div className="toolbar"><span className="subtle" role="status">{connection}</span><button type="button" className="button" onClick={() => setAttempt((value) => value + 1)}><RefreshCw size={14} /> Test connection</button></div>
       {draft.provider === "compatible" && <label>Loopback endpoint<input placeholder="http://127.0.0.1:1234/v1" value={draft.endpoint ?? ""}
         onChange={(event) => { setSaved(false); setDraft({ ...draft, endpoint: event.target.value || null, model: "" }); }} /></label>}
       <label>Model<select value={draft.model} onChange={(event) => { setSaved(false); setDraft({ ...draft, model: event.target.value }); }}>

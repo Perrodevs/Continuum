@@ -1,5 +1,32 @@
+use std::{env, path::Path, process::Command};
+
+fn sign_helper(binary: &Path, entitlements: &Path, identifier: &str) {
+    let identity = env::var("APPLE_SIGNING_IDENTITY").unwrap_or_default();
+    let distribution = identity.starts_with("Developer ID Application: ");
+    let mut sign = Command::new("/usr/bin/codesign");
+    sign.args([
+        "--force",
+        "--options",
+        "runtime",
+        "--identifier",
+        identifier,
+    ]);
+    if distribution {
+        sign.arg("--timestamp").args(["--sign", &identity]);
+    } else {
+        sign.args(["--sign", "-"]);
+    }
+    assert!(sign
+        .arg("--entitlements")
+        .arg(entitlements)
+        .arg(binary)
+        .status()
+        .expect("codesign")
+        .success());
+}
+
 fn main() {
-    use std::{env, path::Path, process::Command};
+    println!("cargo:rerun-if-env-changed=APPLE_SIGNING_IDENTITY");
     let tools = Path::new("../tools/sandbox");
     let swift = tools.join("vz-preflight.swift");
     let entitlement = tools.join("runtime-entitlements.plist");
@@ -21,13 +48,7 @@ fn main() {
             .status()
             .expect("Swift compiler")
             .success());
-        assert!(Command::new("/usr/bin/codesign")
-            .args(["--force", "--sign", "-", "--entitlements"])
-            .arg(entitlement)
-            .arg(output)
-            .status()
-            .expect("codesign")
-            .success());
+        sign_helper(&output, &entitlement, "dev.posho.continuum.virtualization");
     }
     let audio = Path::new("../tools/voice/audio-worker.swift");
     let audio_entitlements = Path::new("../tools/voice/macos-audio.entitlements");
@@ -53,13 +74,7 @@ fn main() {
             .status()
             .expect("Swift audio compiler")
             .success());
-        assert!(Command::new("/usr/bin/codesign")
-            .args(["--force", "--sign", "-", "--entitlements"])
-            .arg(audio_entitlements)
-            .arg(&worker)
-            .status()
-            .expect("Audio helper signature")
-            .success());
+        sign_helper(&worker, audio_entitlements, "dev.posho.continuum.audio");
     }
     tauri_build::build();
 }

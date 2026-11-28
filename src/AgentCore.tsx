@@ -24,6 +24,7 @@ export default function AgentCore({ session, workspace, config, changed, persona
   const [evidence, setEvidence] = useState("");
   const [preview, setPreview] = useState<AgentProposal | null>(null);
   const previewHeading = useRef<HTMLDivElement>(null);
+  const previewTrigger = useRef<HTMLButtonElement>(null);
   const [split, setSplit] = useState(false);
   const [grantConfirm, setGrantConfirm] = useState(false);
   const [savedConfirm, setSavedConfirm] = useState<number | null>(null);
@@ -171,14 +172,22 @@ export default function AgentCore({ session, workspace, config, changed, persona
         </details>}
         {run.proposals.map((item) => <article key={item.id} className="row agent-operation">
           <div><strong>#{item.id} · {item.kind} · {item.path}</strong><p className="subtle">{item.kind === "command" ? "Review inputs and command approval in Terminal" : `${item.state.replaceAll("_", " ")} · Workspace change`}</p></div>
-          <button className="button" disabled={busy} onClick={() => void perform(async () => { setPreview(await api.agentPreview(item.id)); setEvidence(""); })}>Review operation</button>
+          <button className="button" disabled={busy} onClick={(event) => {
+            previewTrigger.current = event.currentTarget;
+            void perform(async () => { setPreview(await api.agentPreview(item.id)); setEvidence(""); });
+          }}>Review operation</button>
         </article>)}
       </div>}
       {run && <ChangeSets key={`changes-${run.id}`} run={run} busy={busy} canApprove={!!canApprove} perform={perform} />}
       {run?.verification && <VerificationInspector key={`verification-${run.id}`} run={run} busy={busy} perform={perform} />}
       {run && <TaskGraph key={`tasks-${run.id}`} run={run} busy={busy} perform={perform} />}
-      {preview && draft && <div className="card stack">
-        <div className="toolbar" ref={previewHeading} tabIndex={-1}><strong>Operation #{preview.id} · {preview.path}</strong><button className="button" onClick={() => setPreview(null)}>Close preview</button></div>
+      {preview && draft && <section className="card stack" aria-label={`Review operation ${preview.id}`}>
+        <div className="toolbar" ref={previewHeading} tabIndex={-1}>
+          <strong>Operation #{preview.id} · {preview.path}</strong><button className="button" onClick={() => {
+            setPreview(null); previewTrigger.current?.focus();
+          }}>Close preview</button>
+        </div>
+        <p className="subtle" role="status">Operation status · {draft.state.replaceAll("_", " ")}</p>
         <p>{preview.reason}</p>
         <p className="subtle">{preview.kind === "command" ? "Risk · Isolated process execution · individual approval" : "Risk · Workspace modification · individual approval"}</p>
         {preview.kind === "command" && <><pre className="agent-code">{preview.after}</pre><p className="subtle">Review an exact input snapshot and approval in Terminal.</p></>}
@@ -196,7 +205,10 @@ export default function AgentCore({ session, workspace, config, changed, persona
         <p className="subtle path">Expected SHA-256 before: {preview.before_hash ?? "absent"} · after: {preview.after_hash ?? "—"}</p>
         <div className="inline-actions wrap-actions">
           {draft.state === "pending" && inApproval && !previewReserved && <>
-            <button className="button accent" disabled={!canApprove || busy} onClick={() => void perform(() => api.agentDecide(preview.id,preview.digest,"approve"))}>Approve exact change</button>
+            <button className="button accent" disabled={!canApprove || busy} onClick={() => {
+              previewHeading.current?.focus();
+              void perform(() => api.agentDecide(preview.id,preview.digest,"approve"));
+            }}>Approve exact change</button>
             <button className="button" disabled={busy} onClick={() => void perform(() => api.agentDecide(preview.id,preview.digest,"request_changes"))}>Request changes</button>
             <button className="button danger" disabled={busy} onClick={() => void perform(() => api.agentDecide(preview.id,preview.digest,"reject"))}>Reject</button>
           </>}
@@ -215,7 +227,7 @@ export default function AgentCore({ session, workspace, config, changed, persona
           </>}
         </div>
         {evidence && <p className="subtle" role="status">{evidence.replaceAll("_"," ")}</p>}
-      </div>}
+      </section>}
       <details><summary>Workspace tools</summary>
         <div className="inline-actions wrap-actions">
           <select aria-label="Workspace tool" value={tool} onChange={(event) => {setTool(event.target.value);setArgument(event.target.value === "list_directory" ? "." : "");}}>

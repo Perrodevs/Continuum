@@ -10,7 +10,8 @@ export function recordingBlock(inventory: Inventory | null, settings: VoiceSetti
   if (!settings?.enabled) return "Enable Voice Engine in Voice Settings.";
   if (!inventory) return "Checking audio availability…";
   if (inventory.detail) return inventory.detail;
-  if (inventory.permission === "denied" || inventory.permission === "restricted") return "Microphone access is blocked in macOS.";
+  if (inventory.permission === "denied") return "Microphone access was denied. Review System Settings → Privacy & Security → Microphone.";
+  if (inventory.permission === "restricted") return "macOS restricts microphone access on this device.";
   if (inventory.recognition === "runtime_missing") return "The supported whisper.cpp CLI is missing.";
   if (inventory.recognition === "model_missing") return "The multilingual Whisper Base model is missing.";
   if (!inventory.devices.length || (settings.input_device && !inventory.devices.some((device) => device.id === settings.input_device))) {

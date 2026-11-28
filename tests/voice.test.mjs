@@ -11,7 +11,8 @@ test("Voice Mode blocks recording before asking for the microphone when the mode
   assert.match(recordingBlock({ ...available, recognition: "model_missing" }, config), /Whisper Base/);
   assert.match(recordingBlock({ ...available, devices: [] }, config), /microphone is unavailable/);
   assert.match(recordingBlock(available, { ...config, input_device: "disconnected" }), /microphone is unavailable/);
-  assert.match(recordingBlock({ ...available, permission: "denied" }, config), /blocked in macOS/);
+  assert.match(recordingBlock({ ...available, permission: "denied" }, config), /Privacy & Security/);
+  assert.match(recordingBlock({ ...available, permission: "restricted" }, config), /restricts microphone/);
   assert.match(recordingBlock(available, { ...config, enabled: false }), /Enable Voice Engine/);
 });
 

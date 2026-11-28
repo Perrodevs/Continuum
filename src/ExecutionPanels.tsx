@@ -222,6 +222,7 @@ export function BackendDiagnostics() {
 function CommandInputReview({command, act, onChange}: {command: AgentProposal; act:boolean; onChange: () => Promise<void>}) {
   const [snapshot, setSnapshot] = useState<SandboxSnapshot>();
   const [preview, setPreview] = useState<RuntimePreview>();
+  const commandHeading = useRef<HTMLDivElement>(null);
   const [approval, setApproval] = useState<string>();
   const [minimum, setMinimum] = useState("");
   const [running, setRunning] = useState(false);
@@ -232,6 +233,11 @@ function CommandInputReview({command, act, onChange}: {command: AgentProposal; a
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const paths = selection.split("\n").map((path) => path.trim()).filter(Boolean);
+  const [usedCopy, setUsedCopy] = useState(false);
+
+  useEffect(() => {
+    if (preview) commandHeading.current?.focus();
+  }, [preview, approval]);
 
   async function inspect(event: FormEvent) {
     event.preventDefault();
@@ -255,7 +261,7 @@ function CommandInputReview({command, act, onChange}: {command: AgentProposal; a
     try {
       const prepared = await api.sandboxPrepare({proposal:command.id, proposal_digest:command.digest,
         reviewed_fingerprint:reviewed.fingerprint, paths});
-      setSnapshot(prepared); setPreview(undefined); setApproval(undefined);
+      setSnapshot(prepared); setPreview(undefined); setApproval(undefined); setUsedCopy(false);
       setSnapshotNotice(`Prepared ${prepared.file_count} files in memory.`);
     } catch (reason) {
       setError(String(reason));
@@ -272,7 +278,7 @@ function CommandInputReview({command, act, onChange}: {command: AgentProposal; a
   }
 
   async function execute(id:string) {
-    setRunning(true); setError(""); setApproval(undefined);
+    setRunning(true); setError(""); setApproval(undefined); setPreview(undefined); setUsedCopy(true);
     try { await api.runtimeStart(id); }
     catch (reason) { setError(String(reason)); }
     finally { setRunning(false); await onChange(); }
@@ -306,16 +312,17 @@ function CommandInputReview({command, act, onChange}: {command: AgentProposal; a
         }} />
       </label>
       <div className="inline-actions wrap-actions">
-        <button type="button" className="button" disabled={!mayApproveCommand(act,busy,running) || !!approval}
+        <button type="button" className="button" disabled={!mayApproveCommand(act,busy,running) || !!approval || usedCopy}
           onClick={() => void decision(async () => setPreview(await api.runtimePreview(snapshot.id,minimum ? Number(minimum) : null)))}>Review command approval</button>
         <button type="button" className="button" disabled={busy || running} onClick={() => void decision(async () => {
           if (approval) await api.runtimeCancel(approval);
           await api.sandboxDiscard(snapshot.id);
-          setSnapshot(undefined); setPreview(undefined); setApproval(undefined); setSnapshotNotice("");
+          setSnapshot(undefined); setPreview(undefined); setApproval(undefined); setSnapshotNotice(""); setUsedCopy(false);
         })}>Discard input copy</button>
       </div>
-      {preview && <div className="stack records">
-        <strong>{preview.purpose}</strong>
+      {usedCopy && <p role="status">Starting another command requires a new input copy and approval.</p>}
+      {preview && <section className="stack records" aria-label="Exact command approval">
+        <div ref={commandHeading} tabIndex={-1}><strong>{preview.purpose}</strong></div>
         <pre className="agent-code">{JSON.stringify([preview.command.executable, ...preview.command.args])}</pre>
         <p>Directory /workspace · {preview.profile} · Network {preview.network} · {preview.backend}</p>
         <p className="subtle">{preview.limits.cpus} vCPU · {preview.limits.memory_mib} MiB RAM · {preview.limits.timeout_seconds}s timeout · {preview.limits.output_kib} KiB output · 8 MiB guest scratch</p>
@@ -326,11 +333,11 @@ function CommandInputReview({command, act, onChange}: {command: AgentProposal; a
           <div className="inline-actions"><button type="button" className="button accent" disabled={!mayApproveCommand(act,busy,running)}
             onClick={() => void execute(approval)}>Start approved command</button>
           <button type="button" className="button" disabled={busy} onClick={() => void decision(async () => {
-            await api.runtimeCancel(approval); setApproval(undefined); setPreview(undefined);
+            await api.runtimeCancel(approval); setApproval(undefined); setPreview(undefined); setUsedCopy(true);
           })}>Cancel approval</button></div>
         </> : <button type="button" className="button accent self-start" disabled={!mayApproveCommand(act,busy,running)}
           onClick={() => void decision(async () => setApproval(await api.runtimeApprove(preview.snapshot,preview.binding,preview.expected_tests)))}>Approve this command once</button>}
-      </div>}
+      </section>}
     </div>}
   </form>;
 }

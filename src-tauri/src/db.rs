@@ -320,6 +320,52 @@ mod tests {
     use super::*;
 
     #[test]
+    fn every_legacy_schema_upgrades_with_verified_backup_and_keeps_history() {
+        for version in 1..SCHEMA {
+            let folder = tempfile::tempdir().unwrap();
+            let primary = folder.path().join("disposable.sqlite3");
+            let backups = folder.path().join("backups");
+            let mut legacy = Connection::open(&primary).unwrap();
+            legacy.execute_batch("PRAGMA foreign_keys=ON").unwrap();
+            migrate_until(&mut legacy, version).unwrap();
+            legacy.execute_batch(
+                "INSERT INTO conversations(id,title,mode) VALUES(1,'Fixture','chat');
+                 INSERT INTO messages(conversation_id,role,content,status) VALUES(1,'user','Synthetic history','complete');",
+            ).unwrap();
+            drop(legacy);
+
+            let db = Database::open_managed(&primary, &backups)
+                .unwrap_or_else(|error| panic!("Upgrade from schema {version} failed: {error}"));
+            let upgraded = db.lock().unwrap();
+            assert_eq!(schema_version(&upgraded).unwrap(), SCHEMA);
+            verify(&upgraded).unwrap();
+            let message = upgraded
+                .query_row("SELECT content FROM messages", [], |row| {
+                    row.get::<_, String>(0)
+                })
+                .unwrap();
+            assert_eq!(message, "Synthetic history", "Schema {version}");
+            let files: Vec<_> = std::fs::read_dir(&backups)
+                .unwrap()
+                .map(|entry| entry.unwrap().file_name())
+                .filter(|filename| {
+                    Path::new(filename)
+                        .extension()
+                        .is_some_and(|extension| extension == "sqlite3")
+                })
+                .collect();
+            assert_eq!(files.len(), 1, "Schema {version}");
+            crate::backups::validate(&backups, files[0].to_str().unwrap()).unwrap();
+            let previous = Connection::open_with_flags(
+                backups.join(&files[0]),
+                OpenFlags::SQLITE_OPEN_READ_ONLY,
+            )
+            .unwrap();
+            assert_eq!(schema_version(&previous).unwrap(), version);
+        }
+    }
+
+    #[test]
     fn busy_database_copy_ends_without_replacing_the_destination() {
         let folder = tempfile::tempdir().unwrap();
         let path = folder.path().join("source.sqlite3");

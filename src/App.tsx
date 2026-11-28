@@ -438,7 +438,7 @@ export default function App() {
         {history.length > 0 && <div className="sidebar-history nav-divider">
           <div className="nav-label">RECENT {mode === "agent" ? "SESSIONS" : "CHATS"}</div>
           {history.slice(0, historyLimit).map((item) => <button key={item.id} title={item.title}
-            className={"nav-item history-item " + (isChat && item.id === selected ? "current" : "")}
+            className={"nav-item history-item " + (isChat && item.id === selected ? "current" : "")} aria-current={isChat && item.id === selected ? "true" : undefined}
             onClick={() => openSession(item.id)}>
             <MessageSquare size={13} /><span>{item.title}</span>
           </button>)}
@@ -446,7 +446,7 @@ export default function App() {
             <Plus size={13} /><span>Show more history</span></button>}
         </div>}
       </nav>
-      <div className="sidebar-foot" title="PoshoDEV · 0.9.1 Alpha"><span>PoshoDEV</span><small>0.9.1 Alpha</small></div>
+      <div className="sidebar-foot" title="PoshoDEV · 0.9.2 Alpha"><span>PoshoDEV</span><small>0.9.2 Alpha</small></div>
     </aside>
     <main className="main" ref={mainView} tabIndex={-1}>
       {isChat && <header className="pagebar">
@@ -622,6 +622,7 @@ function ChatView({ mode, advanced, voiceEnabled, selected, current, revision, a
   const [loading, setLoading] = useState(false);
   const scroll = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  const voiceTrigger = useRef<HTMLButtonElement>(null);
   const follow = useRef(true);
   const visibleStream = selected !== null && active?.id === selected ? active : null;
   useEffect(() => {
@@ -697,7 +698,7 @@ function ChatView({ mode, advanced, voiceEnabled, selected, current, revision, a
     {advanced && selected !== null && (!agent || current?.workspace_id == null) && <ToolInspector key={selected} session={selected} revision={revision} objective={messages.filter(message => message.role === "user").at(-1)?.content} />}
     <div className="composer-wrap">
       {!agent && showVoice && <VoicePanel model={model} profile={voiceProfile} session={selected} chatBusy={!!active}
-        settings={voiceSettings} close={() => setShowVoice(false)} send={send}
+        settings={voiceSettings} close={() => { setShowVoice(false); voiceTrigger.current?.focus(); }} send={send}
         insert={(text) => { setDraft((value) => value ? `${value} ${text}` : text); setShowVoice(false); input.current?.focus(); }} />}
       {memoryNotice && <p className="context-note" role="status">
         {memoryNotice.outcome === "updated" || memoryNotice.outcome === "superseded" ? "Memory updated"
@@ -717,7 +718,7 @@ function ChatView({ mode, advanced, voiceEnabled, selected, current, revision, a
           onChange={setDraft} placeholder={agent ? "Describe what you want to build…" : "Message Continuum…"} onSubmit={() => void submit()} />
         <div className="composer-tools">
           <button type="button" className="soft-button" onClick={models}><Layers3 size={15} /> Model <ChevronDown size={12} /></button>
-          {!agent && voiceEnabled && <button type="button" className="soft-button" aria-expanded={showVoice} onClick={() => setShowVoice(!showVoice)}><Mic size={15} /> Voice Mode</button>}
+          {!agent && voiceEnabled && <button ref={voiceTrigger} type="button" className="soft-button" aria-expanded={showVoice} onClick={() => setShowVoice(!showVoice)}><Mic size={15} /> Voice Mode</button>}
           {messages.some((message) => message.role === "user") && <button type="button" className="soft-button" disabled={!!active || !canSend} onClick={() => void send(null)}>
             <History size={14} /> Regenerate
           </button>}
