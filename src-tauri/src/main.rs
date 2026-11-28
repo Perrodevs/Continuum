@@ -54,6 +54,7 @@ struct AppState {
     goals: intelligence::Scheduler,
     personality_preview: personality::preview::Preview,
     voice: voice::Manager,
+    voice_exit: std::sync::atomic::AtomicU8,
     sandbox: execution::sandbox::Manager,
     runtime: execution::runtime::Manager,
     tools: tools::Manager,
@@ -1642,6 +1643,7 @@ fn main() {
                 goals: Default::default(),
                 personality_preview: Default::default(),
                 voice: Default::default(),
+                voice_exit: Default::default(),
                 sandbox: Default::default(),
                 runtime: Default::default(),
                 tools: tools::Manager::new()?,
@@ -1829,13 +1831,43 @@ fn main() {
         ])
         .build(tauri::generate_context!())
         .expect("Continuum failed to start")
-        .run(|app, event| {
-            if matches!(event, tauri::RunEvent::Exit) {
+        .run(|app, event| match event {
+            tauri::RunEvent::ExitRequested { code, api, .. } => {
+                let state = app.state::<AppState>();
+                match state.voice_exit.load(std::sync::atomic::Ordering::Acquire) {
+                    2 => return,
+                    1 => {
+                        api.prevent_exit();
+                        return;
+                    }
+                    _ => (),
+                }
+                if state.voice.begin_shutdown() {
+                    api.prevent_exit();
+                    state
+                        .voice_exit
+                        .store(1, std::sync::atomic::Ordering::Release);
+                    let app = app.clone();
+                    tauri::async_runtime::spawn(async move {
+                        let state = app.state::<AppState>();
+                        let _ = state
+                            .voice
+                            .wait_for_idle(std::time::Duration::from_secs(3))
+                            .await;
+                        state
+                            .voice_exit
+                            .store(2, std::sync::atomic::Ordering::Release);
+                        app.exit(code.unwrap_or(0));
+                    });
+                }
+            }
+            tauri::RunEvent::Exit => {
                 let state = app.state::<AppState>();
                 state.voice.cancel_active();
                 let _ = state
                     .generation
                     .when_idle(|| continuity::shutdown(&state.db));
             }
+            _ => {}
         });
 }

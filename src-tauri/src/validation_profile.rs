@@ -4,6 +4,7 @@ pub const IDENTIFIER: &str = "dev.posho.continuum.voicevalidation";
 pub const MARKER: &str = ".continuum-voice-validation";
 pub const MEMORY_IDENTIFIER: &str = "dev.posho.continuum.memoryvalidation";
 pub const PRESENCE_IDENTIFIER: &str = "dev.posho.continuum.presencevalidation";
+pub const NATIVE_IDENTIFIER: &str = "dev.posho.continuum.nativevalidation";
 const PRODUCTION: &str = "dev.posho.continuum";
 
 // Call before the instance lock, recovery, migrations, or background diagnostics.
@@ -22,6 +23,10 @@ pub fn check(
         PRESENCE_IDENTIFIER => (
             ".continuum-presence-validation",
             b"continuum-presence-validation-v1\n",
+        ),
+        NATIVE_IDENTIFIER => (
+            ".continuum-native-validation",
+            b"continuum-native-validation-v1\n",
         ),
         _ => {
             return if requested {

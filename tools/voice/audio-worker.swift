@@ -177,6 +177,16 @@ final class Speech: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
 
 @main struct AudioWorker {
     static func main() {
+        // A stalled consent dialog or pipe cannot keep an audio helper alive
+        // after Continuum (or an isolated validation harness) has exited.
+        let owner = getppid()
+        guard owner > 1 else { exit(2) }
+        let lifetime = DispatchSource.makeProcessSource(identifier: owner, eventMask: .exit, queue: .global())
+        lifetime.setEventHandler { _exit(2) }
+        lifetime.resume()
+        defer { lifetime.cancel() }
+        guard getppid() == owner else { exit(2) }
+
         let mode = CommandLine.arguments.dropFirst().first
         if mode == "inventory" {
             emit("inventory", ["permission": permission(),

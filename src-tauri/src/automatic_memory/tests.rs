@@ -663,3 +663,94 @@ fn independent_retrieval_matrix_checks_current_missing_private_and_scoped_facts(
         );
     }
 }
+
+#[test]
+fn explicit_project_memory_keeps_scope_and_checks_revocation_before_resolving_history() {
+    let folder = tempfile::tempdir().unwrap();
+    let db = Database::open(Path::new(":memory:")).unwrap();
+    let workspace = crate::workspace::register(&db, folder.path().to_str().unwrap()).unwrap();
+    crate::workspace::grant(&db, workspace, true).unwrap();
+    let project = chat::create(&db, "chat", Some(workspace)).unwrap();
+    let personal = chat::create(&db, "chat", None).unwrap();
+    {
+        let conn = db.lock().unwrap();
+        chat::insert_user(
+            &conn,
+            project,
+            "I am the creator of fictional Violet Comet.",
+        )
+        .unwrap();
+    }
+    let resolution = "Remember this.";
+    let directive = command(resolution).unwrap();
+    crate::workspace::grant(&db, workspace, false).unwrap();
+    assert!(explicit_turn(&db, project, resolution, directive).is_err());
+    assert_eq!(chat::messages(&db, project).unwrap().len(), 1);
+    assert!(memory::list(&db, None, "").unwrap().is_empty());
+    crate::workspace::grant(&db, workspace, true).unwrap();
+    let stored = explicit_turn(&db, project, resolution, directive).unwrap();
+    assert_eq!(stored.outcome, "updated");
+    assert!(memory::list(&db, None, "").unwrap().is_empty());
+    assert_eq!(
+        memory::list(&db, Some(workspace), "Violet Comet")
+            .unwrap()
+            .len(),
+        1
+    );
+    let forget = format!("Forget #{}.", stored.memory_id.unwrap());
+    assert_eq!(
+        explicit_turn(&db, personal, &forget, command(&forget).unwrap())
+            .unwrap()
+            .outcome,
+        "ambiguous"
+    );
+    assert_eq!(
+        explicit_turn(&db, project, &forget, command(&forget).unwrap())
+            .unwrap()
+            .outcome,
+        "deleted"
+    );
+}
+
+#[test]
+fn explicit_exact_confirmation_activates_a_model_suggestion_without_marking_it_verified() {
+    let db = Database::open(Path::new(":memory:")).unwrap();
+    let session = chat::create(&db, "chat", None).unwrap();
+    let body = "I consistently prefer fictional Quartz diagrams";
+    let record = {
+        let mut conn = db.lock().unwrap();
+        let tx = conn.transaction().unwrap();
+        let message = chat::insert_user(&tx, session, body).unwrap();
+        let suggestion = Candidate {
+            body,
+            category: "preference",
+            topic: "",
+            replacement: false,
+        };
+        let created =
+            remember(&tx, session, message, None, suggestion, "model_suggestion").unwrap();
+        tx.commit().unwrap();
+        assert_eq!(created.outcome, "suggested");
+        created.memory_id.unwrap()
+    };
+    set_enabled(&db, true).unwrap();
+    let recall = || memory::retrieve(&db.lock().unwrap(), None, "Quartz diagrams", &[]).unwrap();
+    assert!(recall().is_empty());
+    let text = format!("Remember that {body}.");
+    let confirmed = explicit_turn(&db, session, &text, command(&text).unwrap()).unwrap();
+    assert_eq!(confirmed.outcome, "updated");
+    assert_eq!(confirmed.memory_id, Some(record));
+    assert!(confirmed.receipt.is_some());
+    assert_eq!(recall()[0].id, record);
+    assert_eq!(
+        db.lock()
+            .unwrap()
+            .query_row(
+                "SELECT verification FROM memory WHERE id=?1",
+                [record],
+                |r| r.get::<_, String>(0)
+            )
+            .unwrap(),
+        "unverified"
+    );
+}

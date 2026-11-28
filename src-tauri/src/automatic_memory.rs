@@ -507,7 +507,37 @@ fn remember(
         return Ok(Notice::message("ambiguous"));
     }
     let (kind, id, outcome) = match duplicate {
-        Some(id) => ("matched", id, "matched"),
+        Some(id) => {
+            let (disputed, suggested): (bool, bool) = db
+                .query_row(
+                    "SELECT verification='disputed', EXISTS(
+                    SELECT 1 FROM memory_receipts WHERE memory_id=?1
+                    AND origin='model_suggestion' AND kind='suggested')
+                 FROM memory WHERE id=?1",
+                    [id],
+                    |row| Ok((row.get(0)?, row.get(1)?)),
+                )
+                .map_err(sql)?;
+            if disputed {
+                if origin != "explicit" || !suggested || count > 0 {
+                    return Ok(Notice::message("ambiguous"));
+                }
+                db.execute(
+                    "UPDATE memory SET verification='unverified',source=?2,category=?3,
+                    topic=?4,updated_at=CURRENT_TIMESTAMP WHERE id=?1",
+                    params![
+                        id,
+                        format!("Conversation #{session}, user message #{message}"),
+                        candidate.category,
+                        candidate.topic
+                    ],
+                )
+                .map_err(sql)?;
+                ("matched", id, "updated")
+            } else {
+                ("matched", id, "matched")
+            }
+        }
         None => {
             let suggestion = origin == "model_suggestion";
             let pinned = if let Some(id) = existing {
@@ -555,10 +585,17 @@ fn remember(
 }
 
 fn forget(db: &Connection, session: i64, message: i64, target: &str) -> Result<Notice> {
+    let scope: Option<i64> = db
+        .query_row(
+            "SELECT workspace_id FROM conversations WHERE id=?1",
+            [session],
+            |row| row.get(0),
+        )
+        .map_err(sql)?;
     let record = if let Ok(id) = target.strip_prefix('#').unwrap_or(target).parse::<i64>() {
         db.query_row(
-            "SELECT id FROM memory WHERE id=?1 AND workspace_id IS NULL",
-            [id],
+            "SELECT id FROM memory WHERE id=?1 AND workspace_id IS ?2",
+            params![id, scope],
             |r| r.get::<_, i64>(0),
         )
         .optional()
@@ -567,9 +604,9 @@ fn forget(db: &Connection, session: i64, message: i64, target: &str) -> Result<N
         target.to_lowercase().as_str(),
         "my previous preference" | "my preference" | "mi preferencia anterior" | "mi preferencia"
     ) {
-        db.query_row("SELECT id FROM memory WHERE workspace_id IS NULL AND category='preference' AND verification<>'disputed'
-            AND (SELECT count(*) FROM memory WHERE workspace_id IS NULL AND category='preference' AND verification<>'disputed')=1",
-            [], |r| r.get(0)).optional().map_err(sql)?
+        db.query_row("SELECT id FROM memory WHERE workspace_id IS ?1 AND category='preference' AND verification<>'disputed'
+            AND (SELECT count(*) FROM memory WHERE workspace_id IS ?1 AND category='preference' AND verification<>'disputed')=1",
+            [scope], |r| r.get(0)).optional().map_err(sql)?
     } else {
         None
     };
@@ -590,8 +627,8 @@ fn forget(db: &Connection, session: i64, message: i64, target: &str) -> Result<N
     )
     .map_err(sql)?;
     db.execute(
-        "DELETE FROM memory WHERE id=?1 AND workspace_id IS NULL",
-        [id],
+        "DELETE FROM memory WHERE id=?1 AND workspace_id IS ?2",
+        params![id, scope],
     )
     .map_err(sql)?;
     crate::journal::finish(db, &op, "completed", true, None)?;
@@ -649,12 +686,13 @@ fn perform(db: &Connection, session: i64, message: i64, command: Command<'_>) ->
             let Some(candidate) = narrow(body, true) else {
                 return Ok(Notice::message("ambiguous"));
             };
-            let scope: Option<i64> = if project {
-                db.query_row("SELECT c.workspace_id FROM conversations c JOIN permissions p ON p.workspace_id=c.workspace_id
-                    WHERE c.id=?1 AND p.read_enabled=1", [session], |row| row.get(0)).optional().map_err(sql)?
-            } else {
-                None
-            };
+            let scope = db
+                .query_row(
+                    "SELECT workspace_id FROM conversations WHERE id=?1",
+                    [session],
+                    |row| row.get::<_, Option<i64>>(0),
+                )
+                .map_err(sql)?;
             if project && scope.is_none() {
                 return Ok(Notice::message("unavailable"));
             }
@@ -674,6 +712,17 @@ pub fn explicit_turn(
 ) -> Result<Notice> {
     let mut connection = db.lock()?;
     let mut tx = connection.transaction().map_err(sql)?;
+    let is_chat: bool = tx
+        .query_row(
+            "SELECT mode='chat' FROM conversations WHERE id=?1",
+            [session],
+            |row| row.get(0),
+        )
+        .map_err(sql)?;
+    if !is_chat {
+        return Err("Explicit memory commands are available in Chat only.".into());
+    }
+    crate::chat::require_project_chat_read(&tx, session)?;
     let message = crate::chat::insert_user(&tx, session, text)?;
     let notice = {
         let savepoint = tx.savepoint().map_err(sql)?;
@@ -772,6 +821,16 @@ fn model_eligible(input: &str) -> bool {
         .any(|cue| text.starts_with(cue))
 }
 
+fn suggestion_source(db: &Connection, session: i64, message: i64, input: &str) -> Result<bool> {
+    let personal_chat: bool = db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM conversations WHERE id=?1 AND mode='chat' AND workspace_id IS NULL)",
+        [session], |row| row.get(0),
+    ).map_err(sql)?;
+    Ok(personal_chat
+        && enabled(db)?
+        && source_text(db, session, message)?.as_deref() == Some(input.trim()))
+}
+
 pub async fn suggest(
     db: &Database,
     manager: &ProviderManager,
@@ -786,9 +845,7 @@ pub async fn suggest(
     }
     {
         let connection = db.lock()?;
-        if !enabled(&connection)?
-            || source_text(&connection, session, message)?.as_deref() != Some(input.trim())
-        {
+        if !suggestion_source(&connection, session, message, input)? {
             return Ok(None);
         }
     }
@@ -835,9 +892,7 @@ pub async fn suggest(
     }
     let mut connection = db.lock()?;
     let tx = connection.transaction().map_err(sql)?;
-    let eligible: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM conversations WHERE id=?1 AND mode='chat' AND workspace_id IS NULL)",
-        [session], |r| r.get(0)).map_err(sql)?;
-    if !eligible || !enabled(&tx)? {
+    if !suggestion_source(&tx, session, message, input)? {
         return Ok(None);
     }
     let candidate = Candidate {

@@ -106,7 +106,7 @@ struct Operation {
 }
 
 #[derive(Default)]
-pub struct Manager(Mutex<Option<Operation>>);
+pub struct Manager(Mutex<Option<Operation>>, std::sync::atomic::AtomicBool);
 
 struct Ticket<'a> {
     manager: &'a Manager,
@@ -128,6 +128,9 @@ impl Manager {
             return Err("Invalid voice request.".into());
         }
         let mut active = self.0.lock().map_err(|_| "Voice state is unavailable.")?;
+        if self.1.load(std::sync::atomic::Ordering::Acquire) {
+            return Err("Voice Engine is shutting down.".into());
+        }
         if active.is_some() {
             return Err("Stop the current voice operation first.".into());
         }
@@ -156,6 +159,29 @@ impl Manager {
             }
         }
         Ok(())
+    }
+
+    /// Refuse further audio requests while the current helper is being reaped.
+    pub fn begin_shutdown(&self) -> bool {
+        self.1.store(true, std::sync::atomic::Ordering::Release);
+        let Ok(active) = self.0.lock() else {
+            return false;
+        };
+        if let Some(operation) = active.as_ref() {
+            operation.cancel.cancel();
+            return true;
+        }
+        false
+    }
+
+    pub async fn wait_for_idle(&self, limit: Duration) -> bool {
+        tokio::time::timeout(limit, async {
+            while self.0.lock().is_ok_and(|active| active.is_some()) {
+                tokio::time::sleep(Duration::from_millis(25)).await;
+            }
+        })
+        .await
+        .is_ok()
     }
 
     pub fn cancel_active(&self) {
@@ -216,7 +242,9 @@ impl Manager {
             if ticket.cancel.is_cancelled() || ticket.stop.is_cancelled() {
                 return Ok(None);
             }
-            let pcm = capture(&settings, &ticket, &emit).await?;
+            let Some(pcm) = capture(&settings, &ticket, &emit).await? else {
+                return Ok(None);
+            };
             if ticket.cancel.is_cancelled() {
                 return Ok(None);
             }
@@ -381,7 +409,7 @@ async fn capture(
     settings: &Settings,
     ticket: &Ticket<'_>,
     emit: &impl Fn(Event) -> Result<()>,
-) -> Result<Audio> {
+) -> Result<Option<Audio>> {
     let mut child = native::worker(
         "capture",
         Some(serde_json::json!({"device":settings.input_device})),
@@ -468,15 +496,55 @@ async fn capture(
     };
     native::stop(&mut child).await;
     exit?;
-    if !ticket.cancel.is_cancelled() && (!audio.heard || audio.duration_ms() < 100) {
+    finish_capture(
+        audio,
+        recording_started.is_some(),
+        ticket.stop.is_cancelled(),
+        ticket.cancel.is_cancelled(),
+    )
+}
+
+fn finish_capture(
+    audio: Audio,
+    started: bool,
+    stopped: bool,
+    cancelled: bool,
+) -> Result<Option<Audio>> {
+    if cancelled || (stopped && !started) {
+        return Ok(None);
+    }
+    if !audio.heard || audio.duration_ms() < 100 {
         return Err("No speech was detected. Check the selected microphone and try again.".into());
     }
-    Ok(audio)
+    Ok(Some(audio))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[tokio::test]
+    async fn shutdown_cancels_active_audio_and_prevents_new_helpers() {
+        let manager = Manager::default();
+        let ticket = manager.enter(1, true).unwrap();
+        assert!(manager.begin_shutdown());
+        assert!(ticket.cancel.is_cancelled());
+        assert!(!manager.wait_for_idle(Duration::from_millis(5)).await);
+        drop(ticket);
+        assert!(manager.wait_for_idle(Duration::from_millis(5)).await);
+        assert!(manager.enter(2, false).is_err());
+    }
+
+    #[test]
+    fn stopping_before_listening_is_distinct_from_silent_capture() {
+        assert!(finish_capture(Audio::new(), false, true, false)
+            .unwrap()
+            .is_none());
+        assert!(finish_capture(Audio::new(), true, false, true)
+            .unwrap()
+            .is_none());
+        assert!(finish_capture(Audio::new(), true, true, false).is_err());
+    }
+
     #[test]
     fn audio_level_vad_and_capture_limit_are_based_on_actual_samples() {
         let silence = [0_u8; 3200];

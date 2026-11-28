@@ -623,50 +623,53 @@ pub async fn plan_observed(
             result.unwrap_or_else(|_| Err("Planning exceeded the configured time limit.".into()))
     };
     if let Err(error) = result {
-        let mut conn = db.lock()?;
-        let tx = conn.transaction().map_err(sql)?;
-        let changed = tx
-            .execute(
-                "UPDATE agent_runs SET state=?1,error=?2,updated_at=CURRENT_TIMESTAMP
-            WHERE id=?3 AND state IN ('analyzing','planning')",
-                params![
-                    if token.is_cancelled() {
-                        "cancelled"
-                    } else {
-                        "failed"
-                    },
-                    error,
-                    run
-                ],
-            )
-            .map_err(sql)?;
-        planning::finish(
-            &tx,
-            run,
-            adaptive::terminal_stage(&error, token.is_cancelled() || changed == 0),
-            Some(&error),
-        )?;
-        journal::finish(
-            &tx,
-            &operation,
-            if token.is_cancelled() || changed == 0 {
-                "cancelled"
-            } else {
-                "failed"
-            },
-            false,
-            None,
-        )?;
-        tx.commit().map_err(sql)?;
-        drop(conn);
+        let persisted = (|| -> Result<bool> {
+            let mut conn = db.lock()?;
+            let tx = conn.transaction().map_err(sql)?;
+            let changed = tx
+                .execute(
+                    "UPDATE agent_runs SET state=?1,error=?2,updated_at=CURRENT_TIMESTAMP
+                WHERE id=?3 AND state IN ('analyzing','planning')",
+                    params![
+                        if token.is_cancelled() {
+                            "cancelled"
+                        } else {
+                            "failed"
+                        },
+                        error,
+                        run
+                    ],
+                )
+                .map_err(sql)?;
+            planning::finish(
+                &tx,
+                run,
+                adaptive::terminal_stage(&error, token.is_cancelled() || changed == 0),
+                Some(&error),
+            )?;
+            journal::finish(
+                &tx,
+                &operation,
+                if token.is_cancelled() || changed == 0 {
+                    "cancelled"
+                } else {
+                    "failed"
+                },
+                false,
+                None,
+            )?;
+            tx.commit().map_err(sql)?;
+            Ok(token.is_cancelled() || changed == 0)
+        })();
         observe(
             run,
-            if token.is_cancelled() || changed == 0 {
+            if matches!(persisted, Ok(true)) {
                 "cancelled"
             } else {
                 "failed"
             },
         );
+        persisted?;
         return Err(error);
     }
     observe(run, "finished");
@@ -2632,6 +2635,38 @@ mod tests {
             workspace,
         }
     }
+    #[tokio::test]
+    async fn planning_observer_settles_when_persisting_its_terminal_state_fails() {
+        let f = fixture();
+        f.db.lock()
+            .unwrap()
+            .execute_batch(
+                "CREATE TRIGGER reject_terminal_state BEFORE UPDATE OF state ON agent_runs
+             WHEN NEW.state IN ('cancelled','failed')
+             BEGIN SELECT RAISE(ABORT,'synthetic storage failure'); END;",
+            )
+            .unwrap();
+        let generation = crate::chat::Generation::default();
+        let phases = std::cell::RefCell::new(Vec::new());
+        let result = plan_observed(
+            &f.db,
+            &ProviderManager::new().unwrap(),
+            &generation,
+            f.session,
+            genesis_objective(),
+            configure(),
+            |_, phase| {
+                phases.borrow_mut().push(phase.to_owned());
+                if phase == "analyzing" {
+                    generation.stop(f.session).unwrap();
+                }
+            },
+        )
+        .await;
+        assert_eq!(result.unwrap_err(), "Database operation failed.");
+        assert_eq!(*phases.borrow(), ["analyzing", "failed"]);
+    }
+
     #[test]
     fn explicit_node_test_survives_model_omission_and_rejects_conflicts() {
         let objective = "Inspect the implementation. Propose node with args [--test, --test-reporter=tap, tests/token-label.test.mts] from the workspace root.";

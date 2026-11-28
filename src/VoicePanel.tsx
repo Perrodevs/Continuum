@@ -194,7 +194,7 @@ export default function VoicePanel({ model, profile, session, chatBusy, settings
       </select></label>
       {config?.push_to_talk
         ? <button type="button" className="button" aria-disabled={!!blocker || (busy && current.current?.kind !== "capture") || chatBusy}
-            onPointerDown={(event) => { if (!blocker && !chatBusy && !busy) { event.currentTarget.setPointerCapture(event.pointerId); void record(); } }}
+            onPointerDown={(event) => { if (event.isPrimary && event.button === 0 && !blocker && !chatBusy && !busy) { event.currentTarget.setPointerCapture(event.pointerId); void record(); } }}
             onPointerUp={() => { if (current.current?.kind === "capture") stop(false); }}
             onPointerCancel={() => stop(true)}
             onLostPointerCapture={() => { if (current.current?.kind === "capture" && !current.current.stop) stop(true); }}
@@ -221,7 +221,7 @@ export default function VoicePanel({ model, profile, session, chatBusy, settings
             <Mic size={16} /> Hold to talk
           </button>
         : <button type="button" className="button" disabled={!!blocker || busy || chatBusy} onClick={() => void record()}><Mic size={16} /> Start recording</button>}
-      {busy && current.current?.kind === "capture" && <button type="button" className="button" onClick={() => stop(false)}><Square size={13} /> Stop recording</button>}
+      {phase === "listening" && current.current?.kind === "capture" && <button type="button" className="button" onClick={() => stop(false)}><Square size={13} /> Stop recording</button>}
       {busy && <button type="button" className="button" onClick={() => stop(true)}><X size={14} /> Cancel</button>}
     </div>
     {blocker && <p className="subtle" role="status">{blocker}</p>}

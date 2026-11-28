@@ -245,6 +245,25 @@ pub(crate) fn insert_user(
     Ok(user)
 }
 
+pub(crate) fn require_project_chat_read(
+    db: &rusqlite::Connection,
+    conversation: i64,
+) -> Result<()> {
+    let blocked: bool = db
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM conversations c
+        WHERE c.id=?1 AND c.mode='chat' AND c.workspace_id IS NOT NULL AND NOT EXISTS(
+            SELECT 1 FROM permissions p WHERE p.workspace_id=c.workspace_id AND p.read_enabled=1))",
+            [conversation],
+            |row| row.get(0),
+        )
+        .map_err(sql)?;
+    if blocked {
+        return Err("Workspace read access is required for this project Chat.".into());
+    }
+    Ok(())
+}
+
 fn prepare_with_memory(
     db: &Database,
     conversation: i64,
@@ -258,18 +277,7 @@ fn prepare_with_memory(
         return Err("Select a model and a valid context limit.".into());
     }
     let mut connection = db.lock()?;
-    let blocked: bool = connection
-        .query_row(
-            "SELECT EXISTS(SELECT 1 FROM conversations c
-        WHERE c.id=?1 AND c.mode='chat' AND c.workspace_id IS NOT NULL AND NOT EXISTS(
-            SELECT 1 FROM permissions p WHERE p.workspace_id=c.workspace_id AND p.read_enabled=1))",
-            [conversation],
-            |row| row.get(0),
-        )
-        .map_err(sql)?;
-    if blocked {
-        return Err("Workspace read access is required for this project Chat.".into());
-    }
+    require_project_chat_read(&connection, conversation)?;
     let mut transaction = connection.transaction().map_err(sql)?;
     let (user, memory_notice) = match input {
         Some(input) => {

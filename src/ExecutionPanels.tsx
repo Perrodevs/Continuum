@@ -1,3 +1,4 @@
+import { listen } from "@tauri-apps/api/event";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { canCancelCommand, mayApproveCommand, mayReviewReport, profileLabel, terminalLabel } from "./runtimeView";
 import { api, type AgentProposal, type AgentRun, type CommandInputs, type ExecutionBackends, type GroupObservation, type SandboxLimits, type SandboxStatus, type RuntimeStatus, type RuntimePreview, type RuntimeRecord, type SandboxSnapshot } from "./api";
@@ -372,6 +373,9 @@ export function TerminalPanel({proposals, session, act, workspace}: {proposals: 
   const commands = proposals.filter((proposal) => proposal.kind === "command");
 
   const [statusFailed, setStatusFailed] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [visible, setVisible] = useState(() => !document.hidden);
+  const streaming = expanded && visible && records.some((record) => canCancelCommand(record.state));
   const requestId = useRef(0);
   const refresh = useCallback(async () => {
     const request = ++requestId.current;
@@ -385,16 +389,39 @@ export function TerminalPanel({proposals, session, act, workspace}: {proposals: 
 
   useEffect(() => {
     let current = true;
+    function visibilityChanged() {
+      setVisible(!document.hidden);
+      if (!document.hidden) void refresh();
+    }
+    document.addEventListener("visibilitychange", visibilityChanged);
+    window.addEventListener("focus", visibilityChanged);
+    const subscription = listen<{source: string; session: number}>("continuum-presence", ({payload}) => {
+      if (current && payload?.source === "runtime" && payload.session === session) void refresh();
+    });
+    // Refresh after subscribing so a command that starts while mounting is visible too.
+    void subscription.catch(() => {}).then(() => { if (current) void refresh(); });
+    void api.runtimeStatus().then((next) => {if (current) setStatus(next);})
+      .catch((reason) => {if (current) {setStatusFailed(true); setError(String(reason));}});
+    return () => {
+      current = false;
+      ++requestId.current;
+      document.removeEventListener("visibilitychange", visibilityChanged);
+      window.removeEventListener("focus", visibilityChanged);
+      void subscription.then((unlisten) => unlisten(), () => {});
+    };
+  }, [refresh, session]);
+
+  useEffect(() => {
+    if (!streaming) return;
+    let current = true;
     let timer: number | undefined;
     async function poll() {
       await refresh();
       if (current) timer = window.setTimeout(poll, 400);
     }
-    void api.runtimeStatus().then((next) => {if (current) setStatus(next);})
-      .catch((reason) => {if (current) {setStatusFailed(true); setError(String(reason));}});
-    void poll();
-    return () => { current = false; ++requestId.current; window.clearTimeout(timer); };
-  }, [refresh]);
+    timer = window.setTimeout(poll, 400);
+    return () => { current = false; window.clearTimeout(timer); };
+  }, [refresh, streaming]);
 
   useEffect(() => {
     let current=true;
@@ -405,7 +432,11 @@ export function TerminalPanel({proposals, session, act, workspace}: {proposals: 
     return () => {current=false;};
   },[workspace]);
 
-  return <details className="card stack"><summary>Terminal · {terminalLabel(records.map((record) => record.state), status?.available, statusFailed)}</summary>
+  return <details className="card stack" onToggle={(event) => {
+    const open = event.currentTarget.open;
+    setExpanded(open);
+    if (open) void refresh();
+  }}><summary>Terminal · {terminalLabel(records.map((record) => record.state), status?.available, statusFailed)}</summary>
     {error && <p className="error-text" role="alert">{error}</p>}
     {status && <p className="subtle">{status.guest} · {status.detail}</p>}
     {recommendations.map((item) => <p className="subtle" key={item.project}>

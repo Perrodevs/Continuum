@@ -1,0 +1,10 @@
+{
+  "productName": "Continuum Native Validation",
+  "identifier": "dev.posho.continuum.nativevalidation",
+  "app": {
+    "windows": [
+      { "label": "main", "title": "Continuum Native Validation", "width": 1110, "height": 750,
+        "minWidth": 730, "minHeight": 540, "theme": "Dark" }
+    ]
+  }
+}

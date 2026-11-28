@@ -37,6 +37,7 @@ export default function App() {
   useNativePresence();
   const [appearance, setAppearance] = useState(defaultAppearance);
   const [appearanceReady, setAppearanceReady] = useState(false);
+  const [appearanceRevision, setAppearanceRevision] = useState(0);
   const [page, setPage] = useState<Page>("Chat");
   const [collapsed, setCollapsed] = useState(false);
   const [convos, setConvos] = useState<Conversation[]>([]);
@@ -82,7 +83,7 @@ export default function App() {
       if (live) { setAppearance(settings); setAppearanceReady(true); }
     }).catch((error) => { if (live) report(error); });
     return () => { live = false; };
-  }, [report]);
+  }, [appearanceRevision, report]);
   useEffect(() => {
     void Promise.all([refresh(), api.modelConfig(), api.incidents(), api.focusedSession()]).then(([history, saved, pending, focus]) => {
       const previous = history.find((conversation) => conversation.id === focus) ?? history.find((conversation) => conversation.mode === "chat");
@@ -197,11 +198,13 @@ export default function App() {
   }
 
   function restored() {
+    setAppearanceReady(false);
+    setAppearanceRevision((value) => value + 1);
     setSelected(null); setOpenWorkspace(null); setScope(null); setUsage(null); setCheckpointFocus(null);
     setReviewingRecovery(false);
     setChatProject(null); personalityChanged();
     void Promise.all([refresh(), api.modelConfig(), api.incidents()]).then(([, config, pending]) => {
-      setConfig(config); setIncidents(pending); setRevision((value) => value + 1);
+      setConfig(config); setIncidents(pending); setRevision((value) => value + 1); setBooted(true);
     }).catch(report);
   }
 
@@ -295,7 +298,7 @@ export default function App() {
       </button>
       <div className="brand"><img src={mark} alt="" /><strong>Continuum</strong></div>
       <div className="top-actions">
-        {appearance.enabled && <Presence mode={appearance.mode} motion={appearance.motion && page !== "Settings"}
+        {appearanceReady && appearance.enabled && <Presence mode={appearance.mode} motion={appearance.motion && page !== "Settings"}
           speed={appearance.speed} personality={personality?.profile.definition} />}
         <button className="model-chip" title="Choose model" onClick={() => navigate("Models")}>
           <Cpu size={14} /><span>{config.model || "Select model"}</span><ChevronDown size={13} />
@@ -342,7 +345,7 @@ export default function App() {
           </button>)}
         </div>}
       </nav>
-      <div className="sidebar-foot" title="PoshoDEV · 0.8.2 Alpha"><span>PoshoDEV</span><small>0.8.2 Alpha</small></div>
+      <div className="sidebar-foot" title="PoshoDEV · 0.8.3 Alpha"><span>PoshoDEV</span><small>0.8.3 Alpha</small></div>
     </aside>
     <main className="main">
       {isChat && <header className="pagebar">
