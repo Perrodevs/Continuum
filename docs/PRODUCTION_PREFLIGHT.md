@@ -55,6 +55,12 @@ A browser fixture using the real React inspector reproduced that denying a call 
 
 The optimized Apple Silicon validation bundle exercised the bundled read-only counter with the real backend in a disposable profile. Tab and Enter denied and approved exact reviews. WebKit returned focus to the selector after both keyboard and pointer denial and after the approved read. SQLite recorded three denied reviews with no dispatch time and two separately approved, completed reads across the validation runs. The profile passed schema 015, integrity and foreign-key checks. This is keyboard and accessibility-tree evidence. Spoken VoiceOver remains pending.
 
+## Source commit bound to the macOS bundle
+
+Eight packaging tests passed. The release script rejected a dirty working tree and a clean checkout for the wrong requested SHA. It compiled the production arm64 bundle from `a5760ce64a02b209af6fe1ab36cb6adb20071b00` and included that commit in the signed Info.plist. Staging with the parent commit failed before creating an image. Staging with the reviewed commit passed the mounted bundle checks and generated an 11,866,861-byte local DMG with SHA-256 `e9f47965113015f069f840a2761b3bd6f52191d08a8c36523a94326f9cf38ef9`.
+
+Editing the source commit field in a disposable copy caused strict `codesign` verification to fail with `invalid Info.plist`. The read-only delivery verifier and Gatekeeper rejected the engineering DMG at the distribution signature check. The digest remained unchanged. Positive Developer ID and notarization verification still needs an authorized signing identity and the resulting final artifact. [Release workflow](MACOS_DISTRIBUTION.md)
+
 ## Remaining production evidence
 
 1. **Signing and notarization.** This Mac has zero valid Developer ID Application signing identities. The team owner must provide a usable identity in the signing Mac's Keychain and provision a local notary profile. Review the exact signed DMG digest before authorizing submission. Verify the accepted ticket, stapling and Gatekeeper with the final artifact. [Apple Developer ID](https://developer.apple.com/help/account/certificates/create-developer-id-certificates) · [Apple notarization](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)

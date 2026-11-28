@@ -24,6 +24,8 @@ A disposable native profile upgraded from schema 014 to 015, validated and resto
 
 The Tool Inspector returns focus after an exact review closes. The Apple Silicon validation build checked real read approvals and denials with the keyboard, plus pointer denial. A browser fixture checked expiration both inside and outside the review. [Keyboard evidence](docs/PRODUCTION_PREFLIGHT.md#keyboard-navigation-in-exact-tool-reviews)
 
+The release script embeds the reviewed Git SHA before app signing and compares the mounted app with that SHA. A local production-config build verified the commit match, wrong-commit rejection and signature failure after modifying the commit field in a disposable copy. [Candidate traceability evidence](docs/PRODUCTION_PREFLIGHT.md#source-commit-bound-to-the-macos-bundle)
+
 The optional Telegram companion has a locally activated single-account interface for `/status` and opt-in `/stopchat`. Synthetic protocol and UI checks verified fresh opt-in after stopping and continued polling after a lost reply without replaying the command. Live pairing and delivery remain pending. [Telegram companion](docs/TELEGRAM_COMPANION.md) · [Upstream research](docs/UPSTREAM_RESEARCH.md)
 
 | State | Capabilities and evidence |
