@@ -237,3 +237,22 @@ On the same Mac, LM Studio loaded Qwen3.5 9B at 8,192 tokens in 5.69 s and repor
 - Qwen3.5 9B at 8,192 loaded in 5.50 s. LM Studio reported 5.57 GiB. The measured Chat fixture streamed its first visible text at 721 ms and finished in 745 ms. Ollama and its compatible route showed initial text in 287 and 299 ms and reached the output limit after 5.65 and 5.59 s. Their incomplete status remained visible.
 - The exact-output guest controls took 2.462 and 2.477 s including verified cleanup. The existing ten scenarios and the initial assertion-failure control ran in 126.92 s. The targeted two-run fixture then passed in 5.68 s.
 - Synthetic English and Spanish recognition took 711 and 657 ms for 2.566 and 3.317 s input. The separate synthetic voice-to-Chat test reached first text in 374 ms and generated 24,842 local PCM frames at 22.05 kHz. Physical microphone latency and audible playback were not measured.
+
+## 0.9.5 Chat output budget follow-up
+
+LM Studio loaded the installed Qwen3.5 9B model with an effective 8,192-token window, a temporary model identifier and one inference slot. Load time was 5.46 s and the provider reported 5.57 GiB. That number is a provider report. macOS pressure stayed at level 1 at the admission checks. The temporary model was unloaded after testing.
+
+Four requests to the local OpenAI-compatible endpoint asked for exactly `OK` with reasoning explicitly disabled and temperature zero. Each completed and returned the expected text. The 2,048-token trials took 157 ms and 114 ms to first text. The 4,096-token trials took 114 ms and 115 ms. Each reported 21 prompt tokens, two completion tokens and zero reasoning tokens. These single-prompt samples show that both output limits fit the fixture. They cannot establish a latency improvement or support a change to the default.
+
+A second matched endpoint control asked for exactly `Cedar compass.`. It varied the output limit and whether the reasoning setting was sent. [LM Studio Chat Completions](https://lmstudio.ai/docs/developer/openai-compat)
+
+| Output limit | Reasoning setting | First text | Total | Provider tokens | Outcome |
+| --- | --- | --- | --- | --- | --- |
+| 64 | Omitted | None | 1,232 ms | 22 prompt, 64 completion, 64 reasoning | Output limit, no visible reply |
+| 64 | Explicitly off | 129 ms | 164 ms | 24 prompt, 5 completion, 0 reasoning | Exact reply |
+| 2,048 | Omitted | 21,127 ms | 21,163 ms | 22 prompt, 1,197 completion, 1,190 reasoning | Exact reply after trimming whitespace |
+| 2,048 | Explicitly off | 131 ms | 166 ms | 24 prompt, 5 completion, 0 reasoning | Exact reply |
+
+The 64-token case is a reproducible mechanism for the observed symptom. The original 0.9.3 request did not retain usage, so its cause remains unconfirmed. Chat displays reasoning-specific guidance only when the provider sends a reasoning frame or reports reasoning tokens. The generic compatible adapter continues to omit provider-specific controls. Select the dedicated LM Studio adapter to use reasoning controls advertised by its model registry.
+
+The updated Continuum backend fixture sent five requests in one disposable conversation through the LM Studio adapter. All five returned exactly `OK` after trimming whitespace. They alternated the normal 2,048-token and explicitly configured 4,096-token output limits. First visible text took 126–397 ms. LM Studio reported 186–286 input tokens as the conversation grew and two output tokens on each request. The fixture itself ran in 1.29 s.

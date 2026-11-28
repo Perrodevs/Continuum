@@ -562,11 +562,14 @@ impl StreamOutput {
             return Err("The provider filtered this completion.".into());
         }
         if self.length {
-            return Err(if self.text.trim().is_empty() {
-                "The model reached its output limit before sending an answer. Increase the output limit or choose another model."
-            } else {
+            let message = if !self.text.trim().is_empty() {
                 "The model reached its output limit. The answer is incomplete."
-            }.into());
+            } else if self.reasoning || self.reported.reasoning.is_some_and(|tokens| tokens > 0) {
+                "The model sent reasoning and reached its output limit before answering. Reduce reasoning in your model server or raise the output limit in Models."
+            } else {
+                "The model reached its output limit before sending an answer. Increase the output limit or choose another model."
+            };
+            return Err(message.into());
         }
         if !self.text.trim().is_empty() {
             return Ok("complete");
@@ -685,7 +688,11 @@ mod tests {
         output.tools = true;
         assert!(output.completion().unwrap_err().contains("tool calls"));
         output.length = true;
+        assert!(output.completion().unwrap_err().contains("sent reasoning"));
+        output.reasoning = false;
         assert!(output.completion().unwrap_err().contains("before sending"));
+        output.reported.reasoning = Some(64);
+        assert!(output.completion().unwrap_err().contains("sent reasoning"));
         output.text = "Partial".into();
         assert!(output
             .completion()
@@ -922,14 +929,22 @@ mod tests {
         let db = Database::open(std::path::Path::new(":memory:")).unwrap();
         let config = ModelConfig {
             model: std::env::var("CONTINUUM_LM_MODEL").unwrap(),
-            output_limit: Some(4096),
             ..Default::default()
         };
         let manager = ProviderManager::new().unwrap();
         let generation = Generation::default();
         assert!(manager.metadata(&config).await.unwrap().reasoning_off);
         let id = create(&db, "chat", None).unwrap();
-        for attempt in 1..=5 {
+        for (index, output_limit) in [None, Some(4096), None, Some(4096), None]
+            .into_iter()
+            .enumerate()
+        {
+            let attempt = index + 1;
+            let config = ModelConfig {
+                output_limit,
+                ..config.clone()
+            };
+            let budget = crate::provider::output_budget(config.context_limit, config.output_limit);
             let start = std::time::Instant::now();
             let first = std::cell::Cell::new(None);
             let status = generate(
@@ -943,17 +958,28 @@ mod tests {
                     Ok(())
                 },
                 id,
-                Some(format!("Answer only OK. Request {attempt}.")),
-                config.clone(),
+                Some(format!(
+                    "For request {attempt}, reply with exactly OK and no other text."
+                )),
+                config,
             )
             .await
             .unwrap();
             let last = messages(&db, id).unwrap().pop().unwrap();
             assert_eq!(status, "complete");
-            assert!(!last.content.trim().is_empty());
+            assert_eq!(last.content.trim(), "OK");
             assert!(last.diagnostic.is_none());
+            let (input, output): (Option<i64>, Option<i64>) = db
+                .lock()
+                .unwrap()
+                .query_row(
+                    "SELECT input_tokens, output_tokens FROM context_runs WHERE message_id=?1",
+                    [last.id],
+                    |row| Ok((row.get(0)?, row.get(1)?)),
+                )
+                .unwrap();
             eprintln!(
-                "Qwen Chat request {attempt}: first text {:?}, total {:?}",
+                "Qwen Chat request {attempt}: budget {budget}, reported input {input:?}, output {output:?}, first text {:?}, total {:?}",
                 first.get().expect("successful response must stream text"),
                 start.elapsed()
             );

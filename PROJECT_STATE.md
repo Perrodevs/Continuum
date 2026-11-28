@@ -16,6 +16,8 @@ A native 0.9.5 rehearsal verified backup validation, confirmation, restoration, 
 
 The latest source passed all 11 real offline guest tests. The arm64 local DMG passed payload, checksum and Mach-O deployment-target checks. Gatekeeper rejected the local image as expected, and installation on macOS 13.0 remains open. [Local distribution rehearsal](docs/PRODUCTION_PREFLIGHT.md#latest-local-distribution-rehearsal)
 
+Chat now distinguishes reasoning exhaustion when provider evidence is available. A native loopback fixture recovered the failed and completed replies after restart without replay. Live Qwen completed five exact replies at both reviewed output limits through the LM Studio adapter. [Chat reliability follow-up](docs/PRODUCTION_PREFLIGHT.md#chat-reliability-follow-up)
+
 The optional Telegram companion has a locally activated single-account interface for `/status` and opt-in `/stopchat`. Synthetic protocol and authorization tests passed. Live pairing and delivery remain pending. [Telegram companion](docs/TELEGRAM_COMPANION.md) · [Upstream research](docs/UPSTREAM_RESEARCH.md)
 
 | State | Capabilities and evidence |

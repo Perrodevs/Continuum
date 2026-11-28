@@ -17,6 +17,7 @@ This history records engineering milestones. Versions without a verified publica
 - Check application versions across package and lockfile metadata before staging. Require the disk image to contain exactly the verified app directory and its Applications link.
 - Pass the Developer ID team requirement to `codesign` as inline source so it is evaluated against the signature.
 - Reject an app or helper built for a newer macOS version than the bundle declares.
+- Explain when a reply reaches its output limit after the local provider reported reasoning and before any visible text arrived.
 
 ## [0.9.5 Alpha] · Integration Foundation
 

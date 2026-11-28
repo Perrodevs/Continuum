@@ -27,6 +27,12 @@ The normal production bundle configuration built for arm64 with ad hoc signing. 
 
 The local DMG mounted read-only, passed payload and checksum verification, then detached. It was 11,858,559 bytes with SHA-256 `29a920b08f9b656bf7bf99e6c979324e6b318a3430da77fb32cc941d7c991163`. The delivery verifier and Gatekeeper rejected it because it has no distribution signature. The SHA-256 stayed identical and the image remains outside Git.
 
+## Chat reliability follow-up
+
+The optimized 0.9.5 app launched with a fresh validation identifier. A disposable loopback fixture produced reasoning followed by an output-limit marker. The native Chat card showed the targeted error with zero assistant text. A separate complete reply remained visible. Both outcomes reopened after a clean restart. SQLite reported schema 015, integrity OK and zero foreign-key violations, with exactly two generation operations. The fixture's reasoning content was absent from stored messages. No model ran for this native check.
+
+The real LM Studio backend fixture independently returned the requested literal text five times using the existing Qwen3.5 9B model. The standard 207 Rust, 39 frontend and five packaging tests passed, along with formatting, strict Clippy and the ad hoc signed arm64 validation build. [Matched budget and reasoning measurements](PERFORMANCE.md#095-chat-output-budget-follow-up)
+
 ## Remaining production evidence
 
 1. **Signing and notarization.** This Mac has zero valid Developer ID Application signing identities. The team owner must provide a usable identity in the signing Mac's Keychain and provision a local notary profile. Review the exact signed DMG digest before authorizing submission. Verify the accepted ticket, stapling and Gatekeeper with the final artifact. [Apple Developer ID](https://developer.apple.com/help/account/certificates/create-developer-id-certificates) · [Apple notarization](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)
