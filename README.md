@@ -15,7 +15,8 @@
   <a href="#quick-start">Quick start</a> ·
   <a href="#what-you-can-do">Features</a> ·
   <a href="#how-it-works">Architecture</a> ·
-  <a href="#verification">Validation</a>
+  <a href="#verification">Validation</a> ·
+  <a href="https://github.com/Perrodevs/Continuum/releases/tag/v1.0.0">Release 1.0.0</a>
 </p>
 
 ![Continuum 1.0 on macOS showing the Chat workspace and its built-in visual guide to local AI](docs/images/continuum-1.0-chat.jpg)
@@ -88,4 +89,4 @@ npm test
 cargo test --locked --manifest-path src-tauri/Cargo.toml
 ```
 
-Use a dedicated profile for native testing. Keep databases, backups, models, credentials and build artifacts outside Git. [Contributing](CONTRIBUTING.md) · [Testing](docs/TESTING.md) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md) · [Visual libraries and credits](docs/VISUAL_EXPLANATIONS.md)
+Use a dedicated profile for native testing. Keep databases, backups, models, credentials and build artifacts outside Git. [Contributing](CONTRIBUTING.md) · [Testing](docs/TESTING.md) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md) · [Product ideas](FUTURE_FEATURES.md#ideas-to-validate-after-10) · [Visual libraries and credits](docs/VISUAL_EXPLANATIONS.md)

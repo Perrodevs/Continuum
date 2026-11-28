@@ -2,6 +2,16 @@
 
 The current implementation and its evidence are listed in [Project state](PROJECT_STATE.md). This document records design direction.
 
+## Ideas to validate after 1.0
+
+| Priority | Idea | First version and success check |
+| --- | --- | --- |
+| 1 | **Interactive first-run demo** | Give new users a short guided tour with fictional examples of visual explanations, memory and Agent review. The tour runs without a downloaded model. Ask first-time users to find and finish it without coaching. Show which examples are prerecorded demonstrations. |
+| 2 | **Study mode and visual lessons** | Let users turn an explanation into a step-by-step diagram and a short quiz, with keyboard navigation and PNG export. Start with a small set of original examples and verify that a user can follow the steps and share a result. |
+| 3 | **Memory used in this answer** | Show which saved facts were included, their source and scope. Link to review, correction or removal. Test that unrelated projects and private facts stay out of a shared view. |
+| 4 | **Project recipes with evidence** | Offer one repeatable flow that reads a project, proposes a change and runs an approved offline test. Show the diff, approval, test result and checkpoint together. Start with one local project recipe before adding read-only GitHub and MCP integrations. |
+| 5 | **Telegram progress notifications** | Build on the existing companion after its live test. Send only an opt-in status update for a selected run, with local revocation and no project contents. Verify delivery, revocation and restart behavior. |
+
 ## Persistent Intelligence
 
 Build a stable user-configured identity and long-term personal and per-project memory. Record durable facts, updateable preferences, transient details, confidential material, and material that must be excluded. Keep source references, decisions, and verified evidence. Detect conflicting facts and let users inspect or resolve them. Replace superseded facts with source-linked revisions. After deletion, use retirement evidence to block recreation from retained conversation history and handle explicit re-creation under the applicable policy.
