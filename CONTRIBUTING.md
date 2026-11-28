@@ -1,10 +1,10 @@
 # Contributing to Continuum
 
-Continuum is currently private. Use a clone granted to your account and a feature branch from the agreed baseline. Read the [project state](PROJECT_STATE.md), [architecture](ARCHITECTURE.md), and [working agreements](AGENTS.md) before changing behavior.
+Start from `main` and use a focused feature branch. Read the [project state](PROJECT_STATE.md), [architecture](ARCHITECTURE.md), and [working agreements](AGENTS.md) before changing behavior.
 
 ## Local development
 
-Use an Apple Silicon Mac with Xcode command-line tools, stable Rust and the Node version documented in the README. Install locked dependencies with `npm ci`. Build the frontend with `npm run build` and follow the dedicated profile instructions for native validation. Local provider and guest fixtures are optional for ordinary development and required for affected integration acceptance. [Build instructions](README.md#develop-on-macos) · [Native profile setup](docs/INSTALLATION.md)
+Use an Apple Silicon Mac with Xcode command-line tools, stable Rust and Node.js 22.12 or later on the 22.x line. Install locked dependencies with `npm ci`. Build the frontend with `npm run build` and follow the dedicated profile instructions for native validation. Local provider and guest fixtures are optional for ordinary development and required for affected integration acceptance. [Build instructions](README.md#quick-start) · [Native profile setup](docs/INSTALLATION.md)
 
 ## Changes and evidence
 
