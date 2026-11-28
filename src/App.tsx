@@ -446,7 +446,7 @@ export default function App() {
             <Plus size={13} /><span>Show more history</span></button>}
         </div>}
       </nav>
-      <div className="sidebar-foot" title="PoshoDEV · 0.9.2 Alpha"><span>PoshoDEV</span><small>0.9.2 Alpha</small></div>
+      <div className="sidebar-foot" title="PoshoDEV · 0.9.3 Alpha"><span>PoshoDEV</span><small>0.9.3 Alpha</small></div>
     </aside>
     <main className="main" ref={mainView} tabIndex={-1}>
       {isChat && <header className="pagebar">

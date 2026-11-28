@@ -811,8 +811,17 @@ impl Manager {
         {
             return Err("One tool can run at a time.".into());
         }
-        let (session,id) = db.lock()?.query_row("SELECT session_id,tool FROM tool_invocations WHERE id=?1 AND state='proposed' AND expiry>unixepoch()",
-            [proposal],|row| Ok((row.get::<_,i64>(0)?,row.get::<_,String>(1)?))).map_err(|_| "Proposal missing, expired or already used.")?;
+        let (session, id) = {
+            let mut connection = db.lock()?;
+            let tx = connection.transaction().map_err(sql)?;
+            let pending = tx.query_row("SELECT session_id,tool FROM tool_invocations WHERE id=?1 AND state='proposed' AND expiry>unixepoch()",
+                [proposal],|row| Ok((row.get::<_,i64>(0)?,row.get::<_,String>(1)?))).optional().map_err(sql)?;
+            if pending.is_none() {
+                retire_expired(&tx, proposal)?;
+            }
+            tx.commit().map_err(sql)?;
+            pending.ok_or("Proposal missing, expired or already used.")?
+        };
         let (tool, connected) = self.descriptor(db, session, &id)?;
         registry::validate(&tool, &args)?;
         {
@@ -833,8 +842,20 @@ impl Manager {
                     _ => return Err("This invocation requires an exact approval.".into()),
                 }
             };
-            if hash != reviewed || tx.execute("UPDATE tool_invocations SET state='running' WHERE id=?1 AND state='proposed'
-                AND expiry>unixepoch() AND digest=?2",params![proposal,hash]).map_err(sql)? != 1 {
+            if hash != reviewed {
+                return Err("Approval does not match the current operation.".into());
+            }
+            if tx
+                .execute(
+                    "UPDATE tool_invocations SET state='running' WHERE id=?1 AND state='proposed'
+                AND expiry>unixepoch() AND digest=?2",
+                    params![proposal, hash],
+                )
+                .map_err(sql)?
+                != 1
+            {
+                retire_expired(&tx, proposal)?;
+                tx.commit().map_err(sql)?;
                 return Err("Approval does not match the current operation.".into());
             }
             journal::start(&tx, proposal)?;
@@ -1064,11 +1085,12 @@ impl Manager {
     pub fn history(&self, db: &Database, session: i64) -> Result<Vec<Activity>> {
         let connection = db.lock()?;
         let mut statement = connection.prepare("SELECT t.id,t.integration,t.tool,t.digest,
-            CASE WHEN t.state='proposed' AND t.expiry<=unixepoch() THEN 'expired' ELSE t.state END,
+            CASE WHEN (t.state='proposed' AND t.expiry<=unixepoch())
+                OR (t.state='cancelled' AND t.error=?2) THEN 'expired' ELSE t.state END,
             t.argument_bytes,t.duration_ms,t.result_bytes,t.error,j.checkpoint_id,t.created_at
             FROM tool_invocations t JOIN operation_journal j ON j.id=t.id WHERE t.session_id=?1 ORDER BY t.rowid DESC LIMIT 30").map_err(sql)?;
         let rows = statement
-            .query_map([session], |row| {
+            .query_map(params![session, EXPIRED_PROPOSAL], |row| {
                 Ok(Activity {
                     id: row.get(0)?,
                     provider: row.get(1)?,
@@ -1126,6 +1148,28 @@ fn looks_sensitive(value: &Value) -> bool {
         }
         _ => false,
     }
+}
+
+const EXPIRED_PROPOSAL: &str = "Tool approval expired before dispatch.";
+
+fn retire_expired(db: &Connection, id: &str) -> Result<()> {
+    if db
+        .execute(
+            "UPDATE tool_invocations SET state='cancelled',error=?2
+        WHERE id=?1 AND state='proposed' AND expiry<=unixepoch()",
+            params![id, EXPIRED_PROPOSAL],
+        )
+        .map_err(sql)?
+        == 1
+    {
+        db.execute(
+            "UPDATE operation_journal SET state='cancelled',completed_at=CURRENT_TIMESTAMP
+            WHERE id=?1 AND state='pending'",
+            [id],
+        )
+        .map_err(sql)?;
+    }
+    Ok(())
 }
 
 fn revoke(db: &Database, provider: &str) -> Result<()> {
@@ -1675,6 +1719,14 @@ mod tests {
                 .execute(&db, &proposal.id, &proposal.digest, proposal.arguments)
                 .await
                 .is_err());
+            if action == "expire" {
+                let states = db.lock().unwrap().query_row(
+                    "SELECT t.state,j.state,j.started_at IS NULL FROM tool_invocations t JOIN operation_journal j USING(id) WHERE t.id=?1",
+                    [&proposal.id], |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?, row.get::<_, bool>(2)?)),
+                ).unwrap();
+                assert_eq!(states, ("cancelled".into(), "cancelled".into(), true));
+                assert_eq!(manager.history(&db, session).unwrap()[0].state, "expired");
+            }
         }
         assert!(manager
             .propose(&db, session, "reference:counter_read", json!({}))

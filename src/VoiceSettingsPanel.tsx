@@ -77,7 +77,7 @@ export default function VoiceSettingsPanel({ profiles }: { profiles: Profile[] }
         <h2>Microphone</h2>
         <label className="voice-check"><input type="checkbox" checked={draft.enabled} onChange={(e) => change("enabled", e.target.checked)} /> Enable Voice Engine</label>
         <p className="subtle">Recognition · whisper.cpp · {state}</p>
-        <p className="subtle">macOS permission · {inventory?.permission ?? "checking"}</p>
+        <p className="subtle" role="status">macOS permission · {inventory?.permission ?? "checking"}</p>
         {inventory?.detail && <p className="voice-error">{inventory.detail}</p>}
         <label>Input device<select value={draft.input_device ?? ""} onChange={(event) => change("input_device", event.target.value || null)}>
           <option value="">System default</option>

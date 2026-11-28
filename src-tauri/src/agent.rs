@@ -4445,6 +4445,108 @@ test("healthy report and absent report", () => {
 
     #[test]
     #[ignore = "requires signed Apple Virtualization and pinned Alpine assets"]
+    fn integrated_runtime_release_smoke_checks_exact_bytes_and_never_replays() {
+        use crate::execution::{runtime, sandbox};
+        let data = std::path::PathBuf::from(std::env::var_os("CONTINUUM_RUNTIME_DATA").unwrap());
+        for (marker, expected_exit) in [
+            ("Continuum release validation", 1),
+            ("Continuum release validation\n", 0),
+        ] {
+            let f = fixture();
+            std::fs::write(
+                f.project.join("test_release_smoke.py"),
+                include_str!("../tests/fixtures/test_release_smoke.py"),
+            )
+            .unwrap();
+            let run = synthetic_plan(
+                &f,
+                json!([
+                    {"tool":"create_file","path":"release-smoke.txt","content":marker,"reason":"Write fixture marker"},
+                    {"tool":"propose_command","executable":"python3","args":["-m","unittest"],"working_directory":".","reason":"Verify exact bytes"}
+                ]),
+            );
+            enable_act(&f, run.id);
+            let file = &run.proposals[0];
+            let command = &run.proposals[1];
+            assert!(apply(&f.db, file.id, &file.digest).is_err());
+            assert!(decide(&f.db, file.id, "wrong-digest", "approve").is_err());
+            assert!(!f.project.join("release-smoke.txt").exists());
+            decide(&f.db, file.id, &file.digest, "approve").unwrap();
+            apply(&f.db, file.id, &file.digest).unwrap();
+            assert_eq!(
+                std::fs::read(f.project.join("release-smoke.txt")).unwrap(),
+                marker.as_bytes()
+            );
+            assert!(apply(&f.db, file.id, &file.digest).is_err());
+            let sandbox = sandbox::Manager::default();
+            let paths = vec!["release-smoke.txt".into(), "test_release_smoke.py".into()];
+            let inputs = command_inputs(&f.db, command.id, &command.digest, paths.clone()).unwrap();
+            let snapshot = sandbox
+                .prepare(
+                    &f.db,
+                    sandbox::Request {
+                        proposal: command.id,
+                        proposal_digest: command.digest.clone(),
+                        reviewed_fingerprint: inputs.fingerprint,
+                        paths,
+                    },
+                )
+                .unwrap();
+            let reviewed = runtime::preview(&f.db, &sandbox, &snapshot.id, Some(1)).unwrap();
+            let approval = runtime::approve(
+                &f.db,
+                &sandbox,
+                &data,
+                &snapshot.id,
+                &reviewed.binding,
+                Some(1),
+            )
+            .unwrap();
+            let manager = runtime::Manager::default();
+            manager.start(&f.db, &sandbox, &data, &approval).unwrap();
+            assert!(manager.start(&f.db, &sandbox, &data, &approval).is_err());
+            let receipt =
+                serde_json::to_value(runtime::history(&f.db, f.session).unwrap()).unwrap();
+            assert_eq!(receipt[0]["exit_code"], expected_exit);
+            let stderr = receipt[0]["stderr"].as_str().unwrap();
+            assert!(stderr.contains("Ran 1 test"));
+            if expected_exit == 0 {
+                assert_eq!(receipt[0]["observed_tests"], 1);
+            } else {
+                assert!(receipt[0]["observed_tests"].is_null());
+                assert!(stderr.contains("FAILED (failures=1)"));
+            }
+            assert_eq!(receipt[0]["verified"], expected_exit == 0);
+            assert_eq!(receipt[0]["cleanup"], "verified");
+            assert!(run.checkpoint_id.is_some());
+            eprintln!(
+                "RELEASE_SMOKE exit={} duration_ms={} tests={} cleanup={}",
+                expected_exit,
+                receipt[0]["duration_ms"],
+                receipt[0]["observed_tests"],
+                receipt[0]["cleanup"]
+            );
+            drop(f.db);
+            let reopened = Database::open(&f.path).unwrap();
+            let history =
+                serde_json::to_value(runtime::history(&reopened, f.session).unwrap()).unwrap();
+            assert_eq!(receipt, history);
+            let proposals = &list(&reopened, f.session).unwrap()[0].proposals;
+            assert_eq!(proposals[0].state, "applied");
+            assert!(reopened
+                .lock()
+                .unwrap()
+                .query_row(
+                    "SELECT checkpoint_id IS NOT NULL FROM agent_proposals WHERE id=?1",
+                    [file.id],
+                    |row| row.get::<_, bool>(0)
+                )
+                .unwrap());
+        }
+    }
+
+    #[test]
+    #[ignore = "requires signed Apple Virtualization and pinned Alpine assets"]
     fn integrated_runtime_calculator_acceptance() {
         use crate::execution::{runtime, sandbox};
         let data = std::path::PathBuf::from(std::env::var_os("CONTINUUM_RUNTIME_DATA").unwrap());

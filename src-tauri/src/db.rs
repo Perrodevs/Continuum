@@ -185,19 +185,25 @@ fn copy_with_busy_limit(
 ) -> Result<()> {
     use rusqlite::backup::{Backup, StepResult};
     let backup = Backup::new(source, destination).map_err(sql)?;
-    let mut busy = None;
+    let mut best_remaining = i32::MAX;
+    let mut progress_at = Instant::now();
     loop {
         match backup.step(128).map_err(sql)? {
             StepResult::Done => return Ok(()),
-            StepResult::More => busy = None,
-            StepResult::Busy | StepResult::Locked => {
-                if busy.get_or_insert_with(Instant::now).elapsed() >= limit {
-                    return Err(
-                        "SQLite is busy. Close other access to this database and retry.".into(),
-                    );
+            StepResult::More => {
+                let remaining = backup.progress().remaining;
+                if remaining < best_remaining {
+                    best_remaining = remaining;
+                    progress_at = Instant::now();
                 }
             }
+            StepResult::Busy | StepResult::Locked => {}
             _ => return Err("SQLite did not complete the database copy.".into()),
+        }
+        if progress_at.elapsed() >= limit {
+            return Err(
+                "SQLite is busy or the backup stopped progressing. Close other access to this database and retry.".into(),
+            );
         }
         std::thread::sleep(Duration::from_millis(5));
     }

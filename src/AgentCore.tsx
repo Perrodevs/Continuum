@@ -86,6 +86,11 @@ export default function AgentCore({ session, workspace, config, changed, persona
     }
   }
 
+  function reviewAction(work: () => Promise<unknown>) {
+    previewHeading.current?.focus();
+    void perform(work);
+  }
+
   async function propose(e: FormEvent) {
     e.preventDefault();
     setPlanning(true);
@@ -205,14 +210,11 @@ export default function AgentCore({ session, workspace, config, changed, persona
         <p className="subtle path">Expected SHA-256 before: {preview.before_hash ?? "absent"} · after: {preview.after_hash ?? "—"}</p>
         <div className="inline-actions wrap-actions">
           {draft.state === "pending" && inApproval && !previewReserved && <>
-            <button className="button accent" disabled={!canApprove || busy} onClick={() => {
-              previewHeading.current?.focus();
-              void perform(() => api.agentDecide(preview.id,preview.digest,"approve"));
-            }}>Approve exact change</button>
-            <button className="button" disabled={busy} onClick={() => void perform(() => api.agentDecide(preview.id,preview.digest,"request_changes"))}>Request changes</button>
-            <button className="button danger" disabled={busy} onClick={() => void perform(() => api.agentDecide(preview.id,preview.digest,"reject"))}>Reject</button>
+            <button className="button accent" disabled={!canApprove || busy} onClick={() => reviewAction(() => api.agentDecide(preview.id,preview.digest,"approve"))}>Approve exact change</button>
+            <button className="button" disabled={busy} onClick={() => reviewAction(() => api.agentDecide(preview.id,preview.digest,"request_changes"))}>Request changes</button>
+            <button className="button danger" disabled={busy} onClick={() => reviewAction(() => api.agentDecide(preview.id,preview.digest,"reject"))}>Reject</button>
           </>}
-          {draft.state === "approved" && <button className="button accent" disabled={!canApprove || busy} onClick={() => void perform(() => api.agentApply(preview.id,preview.digest))}>Apply approved change</button>}
+          {draft.state === "approved" && <button className="button accent" disabled={!canApprove || busy} onClick={() => reviewAction(() => api.agentApply(preview.id,preview.digest))}>Apply approved change</button>}
           {draft.state === "requires_review" && <>
             <button className="button" disabled={busy} onClick={() => void perform(async () => setEvidence(await api.agentInspect(preview.id,false)))}>Inspect current contents</button>
             {evidence === "matches_proposed_contents" && <button className="button accent" disabled={busy}

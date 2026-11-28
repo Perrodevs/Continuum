@@ -7,6 +7,7 @@ pub const PRESENCE_IDENTIFIER: &str = "dev.posho.continuum.presencevalidation";
 pub const NATIVE_IDENTIFIER: &str = "dev.posho.continuum.nativevalidation";
 pub const SETUP_IDENTIFIER: &str = "dev.posho.continuum.setupvalidation";
 pub const FINAL_IDENTIFIER: &str = "dev.posho.continuum.finalvalidation";
+const RELEASE_IDENTIFIER: &str = "dev.posho.continuum.releasevalidation";
 const PRODUCTION: &str = "dev.posho.continuum";
 
 pub fn credential_service(identifier: &str, original: &Path, effective: &Path) -> String {
@@ -46,6 +47,10 @@ pub fn check(
         FINAL_IDENTIFIER => (
             ".continuum-final-validation",
             b"continuum-final-validation-v1\n",
+        ),
+        RELEASE_IDENTIFIER => (
+            ".continuum-release-validation",
+            b"continuum-release-validation-v1\n",
         ),
         _ => {
             return if requested {

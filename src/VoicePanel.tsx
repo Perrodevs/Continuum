@@ -24,9 +24,12 @@ export default function VoicePanel({ model, profile, session, chatBusy, settings
   const current = useRef<Job | null>(null);
   const activityRef = useRef<PresenceLease | null>(null);
   const keyboardHold = useRef(false);
+  const heldPointer = useRef<{ pointer: number; request: number } | null>(null);
   const currentSession = useRef(session);
   const previousSession = useRef(session);
-  const heading = useRef<HTMLElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const transcriptInput = useRef<HTMLTextAreaElement>(null);
+  const focusReview = useRef(false);
   const inventoryRequest = useRef(0);
   const sendLatest = useRef(send);
   sendLatest.current = send;
@@ -78,6 +81,12 @@ export default function VoicePanel({ model, profile, session, chatBusy, settings
     previousSession.current = session;
   }, [session]);
 
+  useEffect(() => {
+    if (!transcript || busy || !focusReview.current) return;
+    focusReview.current = false;
+    if (document.activeElement === heading.current) transcriptInput.current?.focus();
+  }, [busy, transcript]);
+
   const blocker = recordingBlock(inventory, config);
   const matchingVoice = config && inventory?.voices.find((voice) => voice.id === effectiveVoice(config, profile?.id ?? null));
 
@@ -89,6 +98,13 @@ export default function VoicePanel({ model, profile, session, chatBusy, settings
     setLevel(0);
     if (cancel) job.abort.abort();
     void voiceApi.stop(job.id, cancel).catch((reason) => setError(String(reason)));
+  }
+
+  function finishPointer(pointer: number, cancel: boolean) {
+    const held = heldPointer.current;
+    if (held?.pointer !== pointer) return;
+    heldPointer.current = null;
+    if (current.current?.id === held.request && !current.current.stop) stop(cancel);
   }
 
   function events(job: Job, event: VoiceEvent) {
@@ -148,12 +164,14 @@ export default function VoicePanel({ model, profile, session, chatBusy, settings
     if (current.current === job && !job.abort.signal.aborted) setPhase("idle");
   }
 
-  async function record() {
+  async function record(pointer?: number) {
     if (current.current || blocker || chatBusy || !config) return;
     const target = currentSession.current;
     const job = begin("capture");
     current.current = job;
-    setBusy(true); setError(""); setTranscript(null); setLevel(0);
+    if (pointer !== undefined) heldPointer.current = { pointer, request: job.id };
+    focusReview.current = false;
+    setBusy(true); setPhase("idle"); setError(""); setTranscript(null); setLevel(0);
     try {
       const heard = await voiceApi.record(job.id, (event) => events(job, event));
       if (!heard || current.current !== job || job.abort.signal.aborted || target !== currentSession.current) return;
@@ -185,13 +203,13 @@ export default function VoicePanel({ model, profile, session, chatBusy, settings
   return <section className="voice-console" aria-label="Voice Mode">
     <header className="voice-heading">
       <span className="voice-orb" data-state={phase} style={{ "--voice-level": level } as CSSProperties}><AudioLines size={20} aria-hidden="true" /></span>
-      <div><strong ref={heading} tabIndex={-1}>Voice Mode</strong><small>{model || "Choose a chat model"} · {profile?.name ?? "Default personality"} · {matchingVoice?.name ?? "Voice unavailable"}</small></div>
+      <div><h2 ref={heading} tabIndex={-1}>Voice Mode</h2><small>{model || "Choose a chat model"} · {profile?.name ?? "Default personality"} · {matchingVoice?.name ?? "Voice unavailable"}</small></div>
       <div className="spacer" />
       <button type="button" className="icon" aria-label="Voice Settings" onClick={openSettings}><Settings size={16} /></button>
       <button type="button" className="icon" aria-label="Close Voice Mode" onClick={close}><X size={16} /></button>
     </header>
     <div className="voice-state">
-      <strong role="status" data-phase={phase}>{busy && phase === "idle" ? "Preparing…" : phaseLabels[phase]}</strong>
+      <strong role="status" data-phase={phase}>{busy && phase === "idle" ? "Preparing…" : !busy && transcript && phase === "idle" ? "Transcript ready to review" : phaseLabels[phase]}</strong>
       <span>Local audio · Half duplex</span>
       {phase === "listening" && <meter aria-label="Microphone level" min={0} max={1} value={level} />}
     </div>
@@ -200,11 +218,15 @@ export default function VoicePanel({ model, profile, session, chatBusy, settings
         <option value="dictation">Dictation</option><option value="conversation">Voice conversation</option>
       </select></label>
       {config?.push_to_talk &&
-        <button type="button" className="button" aria-disabled={!!blocker || (busy && current.current?.kind !== "capture") || chatBusy}
-            onPointerDown={(event) => { if (event.isPrimary && event.button === 0 && !blocker && !chatBusy && !busy) { event.currentTarget.setPointerCapture(event.pointerId); void record(); } }}
-            onPointerUp={() => { if (current.current?.kind === "capture") stop(false); }}
-            onPointerCancel={() => stop(true)}
-            onLostPointerCapture={() => { if (current.current?.kind === "capture" && !current.current.stop) stop(true); }}
+        <button type="button" className="button" aria-disabled={!!blocker || busy || chatBusy}
+            onPointerDown={(event) => {
+              if (!event.isPrimary || event.button !== 0 || blocker || chatBusy || current.current) return;
+              event.currentTarget.setPointerCapture(event.pointerId);
+              void record(event.pointerId);
+            }}
+            onPointerUp={(event) => finishPointer(event.pointerId, false)}
+            onPointerCancel={(event) => finishPointer(event.pointerId, true)}
+            onLostPointerCapture={(event) => finishPointer(event.pointerId, true)}
             onKeyDown={(event) => {
               if (event.key === " " || event.key === "Enter") {
                 event.preventDefault();
@@ -228,13 +250,15 @@ export default function VoicePanel({ model, profile, session, chatBusy, settings
             <Mic size={16} /> Hold to talk
         </button>}
       <button type="button" className="button" disabled={!!blocker || busy || chatBusy} onClick={() => void record()}><Mic size={16} /> Start recording</button>
-      {phase === "listening" && current.current?.kind === "capture" && <button type="button" className="button" onClick={() => stop(false)}><Square size={13} /> Stop recording</button>}
+      {phase === "listening" && current.current?.kind === "capture" && <button type="button" className="button" onClick={() => {
+        focusReview.current = true; heading.current?.focus(); stop(false);
+      }}><Square size={13} /> Stop recording</button>}
       {busy && <button type="button" className="button" onClick={() => stop(true)}><X size={14} /> Cancel</button>}
     </div>
     {blocker && <p className="subtle" role="status">{blocker}</p>}
     {error && <p className="voice-error" role="alert">{error}</p>}
     {transcript && <div className="voice-transcript">
-      <label>Review transcript<textarea rows={2} maxLength={16_384} value={transcript.text}
+      <label>Review transcript<textarea ref={transcriptInput} rows={2} maxLength={16_384} value={transcript.text}
         disabled={busy} onChange={(event) => setTranscript({ ...transcript, text: event.target.value })} /></label>
       <div className="voice-actions">
         <button type="button" className="button" disabled={busy || !transcript.text.trim()} onClick={() => { insert(transcript.text); setTranscript(null); }}>Use in Chat</button>

@@ -187,10 +187,18 @@ fn save(
         );
     }
     let agent = agent_state(db, session)?;
+    let tasks = crate::continuity::tasks(db, session)?;
+    let tool_evidence = crate::tools::snapshot_refs(db, session)?;
+    let goal = crate::intelligence::context_reference(db, session)?;
     let previous = list(db, session)?.into_iter().find(|row| {
-        row.summary
-            .as_ref()
-            .is_some_and(|s| s.through == through && s.agent == agent && (!manual || s.manual))
+        row.summary.as_ref().is_some_and(|s| {
+            s.through == through
+                && s.agent == agent
+                && s.tasks == tasks
+                && s.tool_evidence == tool_evidence
+                && s.goal == goal
+                && (!manual || s.manual)
+        })
     });
     if previous.is_some() {
         return Ok((previous, false));
@@ -231,8 +239,6 @@ fn save(
             });
         }
     }
-    let tool_evidence = crate::tools::snapshot_refs(db, session)?;
-    let goal = crate::intelligence::context_reference(db, session)?;
     if excerpts.is_empty() && agent.is_none() && tool_evidence.is_empty() && goal.is_none() {
         return Ok((None, false));
     }
@@ -240,7 +246,7 @@ fn save(
         through,
         manual,
         excerpts,
-        tasks: crate::continuity::tasks(db, session)?,
+        tasks,
         agent,
         tool_evidence,
         goal,
@@ -377,6 +383,35 @@ pub fn agent_history(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn task_changes_refresh_a_snapshot_without_new_messages() {
+        let db = crate::db::Database::open(std::path::Path::new(":memory:")).unwrap();
+        let session = crate::chat::create(&db, "chat", None).unwrap();
+        let connection = db.lock().unwrap();
+        connection
+            .execute(
+                "INSERT INTO messages(conversation_id,role,content,status)
+            VALUES(?1,'user','Keep the original objective','complete')",
+                [session],
+            )
+            .unwrap();
+        connection
+            .execute(
+                "INSERT INTO tasks(id,conversation_id,title) VALUES(1,?1,'Review fixture')",
+                [session],
+            )
+            .unwrap();
+        let first = manual(&connection, session).unwrap();
+        assert!(!first[0].summary.as_ref().unwrap().tasks[0].done);
+        connection
+            .execute("UPDATE tasks SET done=1 WHERE id=1", [])
+            .unwrap();
+        let second = manual(&connection, session).unwrap();
+        assert_ne!(first[0].id, second[0].id);
+        assert!(second[0].summary.as_ref().unwrap().tasks[0].done);
+        assert_eq!(manual(&connection, session).unwrap()[0].id, second[0].id);
+    }
 
     #[test]
     fn manual_versions_are_transactional_and_guest_boundary_is_enforced() {

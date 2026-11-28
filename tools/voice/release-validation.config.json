@@ -1,0 +1,10 @@
+{
+  "productName": "Continuum Release Validation",
+  "identifier": "dev.posho.continuum.releasevalidation",
+  "app": {
+    "windows": [
+      { "label": "main", "title": "Continuum Release Validation", "width": 1110, "height": 750,
+        "minWidth": 730, "minHeight": 540, "theme": "Dark" }
+    ]
+  }
+}

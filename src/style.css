@@ -340,6 +340,7 @@ details .field-grid { padding-top: 6px; }
 .voice-console { border: 1px solid #4e416b; border-radius: 11px; padding: 12px; margin: 0 0 9px; background: #1d2028; max-height: min(340px, 45vh); overflow: auto; }
 .voice-heading { display: flex; align-items: center; gap: 10px; }
 .voice-heading > div:not(.spacer) { display: grid; gap: 3px; min-width: 0; }
+.voice-heading h2 { margin: 0; font-size: inherit; }
 .voice-heading small { color: #c0bacb; overflow-wrap: anywhere; }
 .voice-orb { --voice-level: 0; flex: 0 0 auto; display: grid; place-items: center; width: 40px; height: 40px; color: #a78bfa; background: #24203a; border: 1px solid #614b94; border-radius: 50%; }
 .voice-orb[data-state="listening"] { border-color: #f5a7b0; color:#ffc2cb; box-shadow: 0 0 0 calc(5px * var(--voice-level)) #fa899a25; }

@@ -414,6 +414,9 @@ pub fn focused_session(db: &Connection) -> Result<Option<i64>> {
 pub fn shutdown(db: &Database) -> Result<()> {
     let mut db = db.lock()?;
     let tx = db.transaction().map_err(sql)?;
+    if !crate::compaction::safe_boundary(&tx)? {
+        return Ok(());
+    }
     if let Some(session) = focused_session(&tx)? {
         let message = tx
             .query_row(
@@ -430,6 +433,43 @@ pub fn shutdown(db: &Database) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn shutdown_does_not_claim_a_clean_checkpoint_during_guest_execution() {
+        let db = Database::open(std::path::Path::new(":memory:")).unwrap();
+        let session = crate::chat::create(&db, "chat", None).unwrap();
+        let checkpoints = || -> i64 {
+            db.lock()
+                .unwrap()
+                .query_row(
+                    "SELECT count(*) FROM checkpoints WHERE label='Clean shutdown'",
+                    [],
+                    |row| row.get(0),
+                )
+                .unwrap()
+        };
+        {
+            let cx = db.lock().unwrap();
+            cx.execute(
+                "INSERT OR REPLACE INTO settings(key,value) VALUES('active_session',?1)",
+                [session.to_string()],
+            )
+            .unwrap();
+            cx.execute("INSERT INTO runtime_commands(id,snapshot,binding,command_json,backend,fingerprint,paths_json,limits_json,state,expires_at)
+                VALUES('guest','snapshot','binding','{}','fixture','hash','[]','{}','running',0)", []).unwrap();
+        }
+        shutdown(&db).unwrap();
+        assert_eq!(checkpoints(), 0);
+        db.lock()
+            .unwrap()
+            .execute(
+                "UPDATE runtime_commands SET state='completed' WHERE id='guest'",
+                [],
+            )
+            .unwrap();
+        shutdown(&db).unwrap();
+        assert_eq!(checkpoints(), 1);
+    }
 
     #[test]
     fn abrupt_child_fixture() {
