@@ -1,6 +1,6 @@
 # Installing and validating Continuum
 
-The 0.9.4 native bundle targets Apple Silicon and declares macOS 13.0 as its minimum. A clean installation on the oldest declared version still needs evidence. Simple keeps everyday Chat controls available, while Advanced exposes tools, runtime and diagnostics. Both modes share the profile. [Setup and dependencies](SETUP_DEPENDENCIES.md) · [Privacy](PRIVACY.md) · [Security](SECURITY.md)
+The native bundle targets Apple Silicon and declares macOS 13.0 as its minimum. A clean installation on the oldest declared version still needs evidence. Simple keeps everyday Chat controls available, while Advanced exposes tools, runtime and diagnostics. Both modes share the profile. [Setup and dependencies](SETUP_DEPENDENCIES.md) · [Privacy](PRIVACY.md) · [Security](SECURITY.md)
 
 Choose LM Studio or Ollama in Setup. If the app is missing, use the official download address shown by the wizard. If the server is offline, open Ollama or start the server from LM Studio's Developer tab. If the server lists no chat models, add one in the provider after checking storage and memory. Return to Continuum to refresh the list, or choose a model later. [LM Studio server](https://lmstudio.ai/docs/developer/core/server) · [LM Studio models](https://lmstudio.ai/docs/app/basics/download-model) · [Ollama for macOS](https://docs.ollama.com/macos)
 

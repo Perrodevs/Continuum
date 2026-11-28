@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Blocks, FlaskConical, FolderSearch, X } from "lucide-react";
 import { tools, type Integration, type Proposal, type Tool, type ToolHistory, type ToolOutput } from "./toolApi";
 import { activeMention, insertMention, mentionedIds } from "./toolMentions";
@@ -124,6 +124,9 @@ export function PluginManager() {
         <span className="plan-label">{busy === item.id ? "Updating…" : item.status}</span></div>
       <p className="subtle">{item.endpoint ?? "Bundled reference · temporary counter and controlled output"}
         {item.protocol && <> · {item.protocol === "REST" ? "GitHub REST" : "MCP " + item.protocol} · {item.tool_count} tools · {item.discovery_ms} ms</>}</p>
+      {item.excluded_tools > 0 && <p className="subtle">
+        {item.excluded_tools === 1 ? "One advertised tool was excluded" : `${item.excluded_tools} advertised tools were excluded`} because Continuum could not validate their definitions.
+      </p>}
       {item.error && <p className="error-text">{item.error}</p>}
       {item.id === "github" ? <div className="stack">
         <p className="subtle">Branches and recent commits for one repository. REST also shows repository metadata. GitHub requires a fine-grained token with Contents: Read.</p>
@@ -161,20 +164,36 @@ export function ToolInspector({ session, revision, objective }:{session:number;r
   const [catalog,setCatalog] = useState<Tool[]>([]);
   const [selected,setSelected] = useState("");
   const [args,setArgs] = useState("{}");
-  const [proposal,setProposal] = useState<Proposal|null>(null);
+  const [lastProposal,setProposal] = useState<Proposal|null>(null);
   const [result,setResult] = useState<ToolOutput|null>(null);
   const [busy,setBusy] = useState(false);
   const [running,setRunning] = useState(false);
   const [error,setError] = useState("");
   const [open,setOpen] = useState(false);
-  async function refresh() {
+  const refreshed = useRef(0);
+  const approvalHeading = useRef<HTMLElement>(null);
+  const refresh = useCallback(async () => {
+    const request = ++refreshed.current;
     const [activities,items] = await Promise.all([tools.history(session),tools.catalog(session)]);
+    if (request !== refreshed.current) return;
     setHistory(activities);
     setCatalog(items);
-  }
+  }, [session]);
   useEffect(() => {
     if (open) void refresh().catch(reason => setError(String(reason)));
-  }, [session,revision,open]);
+  }, [refresh,revision,open]);
+  const previousActivity = history?.activities.find(item => item.id === lastProposal?.id);
+  const settled = previousActivity && !["proposed", "running"].includes(previousActivity.state)
+    ? previousActivity : undefined;
+  const proposal = settled && !running ? null : lastProposal;
+  useEffect(() => {
+    if (!proposal || running) return;
+    approvalHeading.current?.focus();
+    const timeout = window.setTimeout(() => {
+      void refresh().catch(reason => setError(String(reason)));
+    }, proposal.deadline_seconds * 1000);
+    return () => window.clearTimeout(timeout);
+  }, [proposal,running,refresh]);
   async function perform(action:()=>Promise<unknown>) {
     setBusy(true);
     setError("");
@@ -217,13 +236,16 @@ export function ToolInspector({ session, revision, objective }:{session:number;r
           await tools.revoke(session); setProposal(null);
         })}>Revoke session permissions</button>
       </section>}
+      {settled && !running && <p className="subtle" role="status">
+        {settled.error ?? "This review is closed. Prepare a new review to run the tool."}
+      </p>}
       {available.length > 0 && !proposal && <form className="stack" onSubmit={event => {
         event.preventDefault();
         if (!active) return;
         void perform(async () => { setResult(null); setProposal(await tools.propose(session,active.id,selected ? JSON.parse(args) : active.id === "builtin:list_directory" ? {path:"."} : {})); });
       }}>
         <label>Tool<select value={active?.id ?? ""} onChange={event => useTool(event.target.value)}>
-          <option value="">Choose a tool</option>{available.map(tool => <option value={tool.id} key={tool.id}>{tool.label} · {tool.effect}</option>)}
+          <option value="">Choose a tool</option>{available.map(tool => <option value={tool.id} key={tool.id}>{tool.provider_name} · {tool.label} · {tool.effect}</option>)}
         </select></label>
         {active && <><p className="subtle">{active.description} · {active.permission}</p>
           <ToolSchema key={active.id} session={session} id={active.id} />
@@ -232,7 +254,7 @@ export function ToolInspector({ session, revision, objective }:{session:number;r
           <button className="button self-start" disabled={busy}>Review invocation</button></>}
       </form>}
       {proposal && <section className="card stack" aria-label="Exact tool approval">
-        <strong>{proposal.tool.provider_name} · {proposal.tool.label} · {proposal.tool.effect}</strong>
+        <strong ref={approvalHeading} tabIndex={-1}>{proposal.tool.provider_name} · {proposal.tool.label} · {proposal.tool.effect}</strong>
         {proposal.resource && <span className="subtle">Repository scope · {proposal.resource}</span>}
         <p className="subtle">{proposal.endpoint ?? proposal.tool.provider} · expires in {proposal.deadline_seconds} s from review · {proposal.schema_tokens_estimate} estimated schema tokens, omitted from the model prompt</p>
         <pre className="tool-json">{JSON.stringify(proposal.arguments,null,2)}</pre>

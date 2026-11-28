@@ -448,6 +448,7 @@ mod tests {
         TooLarge,
         Redirect,
         DropAfterDispatch,
+        ApprovalLifecycle,
     }
 
     fn fixture(mode: Mode) -> (String, std::thread::JoinHandle<usize>) {
@@ -460,6 +461,7 @@ mod tests {
         let limit = match mode {
             Mode::Legacy => 5,
             Mode::Modern | Mode::DropAfterDispatch => 3,
+            Mode::ApprovalLifecycle => 5,
             _ => 1,
         };
         let thread = std::thread::spawn(move || {
@@ -503,7 +505,7 @@ mod tests {
                         String::new(),
                     ),
                     Mode::TooLarge => ("200 OK", "", "x".repeat(MAX_BODY + 1)),
-                    Mode::Modern | Mode::DropAfterDispatch => {
+                    Mode::Modern | Mode::DropAfterDispatch | Mode::ApprovalLifecycle => {
                         assert_eq!(headers.get("mcp-protocol-version").unwrap(), MODERN);
                         assert_eq!(
                             headers.get("mcp-method").unwrap(),
@@ -513,10 +515,25 @@ mod tests {
                             rpc["params"]["_meta"]["io.modelcontextprotocol/protocolVersion"],
                             MODERN
                         );
-                        match step {
-                            0 => ("200 OK", "", ok(json!({"capabilities":{"tools":{}}}))),
-                            1 => ("200 OK", "", ok(crate::tools::reference::listing())),
-                            _ => {
+                        match rpc["method"].as_str().unwrap() {
+                            "server/discover" => {
+                                assert!(step == 0 || matches!(mode, Mode::ApprovalLifecycle) && step == 2);
+                                ("200 OK", "", ok(json!({"capabilities":{"tools":{}}})))
+                            }
+                            "tools/list" => {
+                                assert!(step == 1 || matches!(mode, Mode::ApprovalLifecycle) && step == 3);
+                                let mut listing = crate::tools::reference::listing();
+                                if matches!(mode, Mode::ApprovalLifecycle) {
+                                    listing["tools"].as_array_mut().unwrap().push(json!({
+                                        "name":"unsupported_report","inputSchema":{
+                                            "type":"object","properties":{"name":{"type":"string","pattern":"^a"}}
+                                        }
+                                    }));
+                                }
+                                ("200 OK", "", ok(listing))
+                            }
+                            "tools/call" => {
+                                assert_eq!(step, if matches!(mode, Mode::ApprovalLifecycle) {4} else {2});
                                 assert_eq!(rpc["method"], "tools/call");
                                 assert_eq!(headers.get("mcp-name").unwrap(), "counter_read");
                                 if matches!(mode, Mode::DropAfterDispatch) {
@@ -534,6 +551,7 @@ mod tests {
                                     ),
                                 )
                             }
+                            _ => panic!("unexpected fixture method"),
                         }
                     }
                     Mode::Legacy => match step {
@@ -635,6 +653,79 @@ mod tests {
                 .contains(diagnostic));
             assert_eq!(server.join().unwrap(), 1);
         }
+    }
+
+    #[tokio::test]
+    async fn loopback_catalog_refresh_requires_fresh_approval_and_preserves_receipts() {
+        use crate::{db::Database, tools::Manager};
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("approval.sqlite3");
+        let (address, server) = fixture(Mode::ApprovalLifecycle);
+        let db = Database::open(&path).unwrap();
+        let session = crate::chat::create(&db, "chat", None).unwrap();
+        let manager = Manager::new().unwrap();
+        let id = manager.add(&db, "Disposable catalog", &address).unwrap();
+        manager.connect(&db, &id).await.unwrap();
+
+        let catalog = manager.catalog(&db, Some(session)).unwrap();
+        let status = manager
+            .integrations(&db)
+            .unwrap()
+            .into_iter()
+            .find(|entry| entry.id == id)
+            .unwrap();
+        assert_eq!(
+            (status.tool_count, status.excluded_tools),
+            (catalog.len(), 1)
+        );
+        assert!(!catalog.iter().any(|tool| tool.name == "unsupported_report"));
+        let read = format!("{id}:counter_read");
+        let stale = manager.propose(&db, session, &read, json!({})).unwrap();
+        manager.connect(&db, &id).await.unwrap();
+        assert_eq!(manager.history(&db, session).unwrap()[0].state, "revoked");
+        assert!(manager
+            .execute(&db, &stale.id, &stale.digest, json!({}))
+            .await
+            .is_err());
+
+        let fresh = manager.propose(&db, session, &read, json!({})).unwrap();
+        assert_ne!(fresh.digest, stale.digest);
+        assert!(manager
+            .execute(&db, &fresh.id, &stale.digest, json!({}))
+            .await
+            .is_err());
+        let result = manager
+            .execute(&db, &fresh.id, &fresh.digest, json!({}))
+            .await
+            .unwrap();
+        assert_eq!(result.status, "completed");
+        assert_eq!(
+            serde_json::from_str::<Value>(&result.untrusted_text.unwrap()).unwrap()["structured"]
+                ["counter"],
+            0
+        );
+        assert!(manager
+            .execute(&db, &fresh.id, &fresh.digest, json!({}))
+            .await
+            .is_err());
+        manager.configure(&db, &id, "disconnect").await.unwrap();
+        assert!(manager.catalog(&db, Some(session)).unwrap().is_empty());
+        assert_eq!(server.join().unwrap(), 5);
+
+        drop(manager);
+        drop(db);
+        let db = Database::open(&path).unwrap();
+        let manager = Manager::new().unwrap();
+        assert!(manager.catalog(&db, Some(session)).unwrap().is_empty());
+        let history = manager.history(&db, session).unwrap();
+        assert_eq!(
+            (history[0].id.as_str(), history[0].state.as_str()),
+            (fresh.id.as_str(), "completed")
+        );
+        assert_eq!(
+            (history[1].id.as_str(), history[1].state.as_str()),
+            (stale.id.as_str(), "revoked")
+        );
     }
 
     #[tokio::test]

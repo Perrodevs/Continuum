@@ -18,7 +18,8 @@ export type Tool = {
 };
 export type Integration = {
   id: string; name: string; endpoint: string | null; enabled: boolean; status: string;
-  resource: string | null; transport: "rest" | "mcp" | null; protocol: string | null; tool_count: number; discovery_ms: number | null; error: string | null;
+  resource: string | null; transport: "rest" | "mcp" | null; protocol: string | null;
+  tool_count: number; excluded_tools: number; discovery_ms: number | null; error: string | null;
 };
 export type Choice = { id: string; label: string; reason: string };
 export type Selection = { intent: string; tools: Choice[]; unavailable: string[]; registry_size: number; selection_us: number; schema_tokens_estimate: number };

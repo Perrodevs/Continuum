@@ -1,6 +1,6 @@
 # Continuum release strategy
 
-**Current assessment · 0.9.4 Alpha has open release gates.** Use the [acceptance matrix](docs/RELEASE_READINESS.md) to evaluate readiness. Keep a release candidate and a stable 1.0 publication as separate user decisions.
+**Current assessment · 0.9.5 Alpha has open release gates.** Use the [acceptance matrix](docs/RELEASE_READINESS.md) to evaluate readiness. Keep a release candidate and a stable 1.0 publication as separate user decisions.
 
 ## Release scope
 

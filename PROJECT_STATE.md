@@ -1,17 +1,17 @@
 # Project state · Continuum
 
-**Current version · 0.9.4 Alpha, schema 015, open release gates.** Persistent Intelligence. Developer PoshoDEV.
+**Current version · 0.9.5 Alpha, schema 015, open release gates.** Persistent Intelligence. Developer PoshoDEV.
 
 ## Current baseline and priorities
 
-`feature/master-roadmap` extends the verified 0.9.3 source at `5dda94a`. Product Reliability improves setup guidance for providers that are missing, offline or missing usable models, and verifies the memory scope that reaches Chat after restart. The package, Rust and Tauri metadata agree on 0.9.4. Schema 015 carries forward without a migration. [Product Reliability validation](docs/PRODUCT_RELIABILITY_094.md)
+Integration Foundation extends the verified 0.9.4 source at `dbc9742`. The package, Rust and Tauri metadata agree on 0.9.5. Schema 015 carries forward without a migration. A disposable native profile discovered a local MCP tool, excluded an unsupported definition, revoked an old review, executed one separately approved call and recovered both receipts after restart. [Integration Foundation validation](docs/INTEGRATION_FOUNDATION_095.md) · [Product Reliability validation](docs/PRODUCT_RELIABILITY_094.md)
 
 | State | Capabilities and evidence |
 | --- | --- |
 | Implemented | Native Setup Wizard, Simple and Advanced, local model selection, Chat and checkpoints. The native run completed clean setup, saved a fictional memory with source, retrieved it across chats, checked workspace permissions, and reopened stored history. |
 | Verified in controlled native workflows | Conversation drafts remain separate for the open app session. Provider status refreshes on focus and shows the last probe time. One explicit exact-byte Agent task reached full verification with an offline unittest and recovered its receipt after restart. A superseded preference was deleted and an indirect reference after restart did not recapture it. |
 | Partial | Agent reliability for open-ended objectives, additional provider combinations, wider memory disclosure checks and public distribution still need their own acceptance. |
-| Partial integrations | Loopback MCP, bundled tools, and credential-scoped GitHub read presets exist. Native reference discovery, refresh and revocation passed. No authorized live GitHub run was performed. Generic remote MCP OAuth, arbitrary stdio and generalized REST connectors remain planned. |
+| Integrations | Live loopback MCP discovery, exact approval, revocation and restart receipts passed against a disposable server. Bundled reference fixtures and credential-scoped GitHub read presets exist. Authenticated GitHub validation remains deferred. General remote MCP OAuth, third-party stdio and generalized REST connectors remain planned. |
 | Disabled | Voice Mode is hidden in the current worktree by `voiceModeAvailable`. Audio code and settings remain available for future separate qualification. One physical mic capture was reported by the owner. Full bilingual, denial, playback and recovery scopes are open. |
 | Experimental | Goal Mode has four supervised advisory stages and bounded local routing. Genesis observations are specific to their fixtures and models. Lexicon and Presence are optional local UI features. Direct MLX and llama.cpp adapters and authenticated remote inference remain planned. |
 

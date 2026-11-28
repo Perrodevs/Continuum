@@ -106,7 +106,12 @@ fn schema_is_local(value: &Value) -> bool {
     }
 }
 
-pub fn mcp(integration: &str, version: &str, tools: &Value) -> Result<Vec<Descriptor>> {
+pub struct DiscoveredTools {
+    pub tools: Vec<Descriptor>,
+    pub excluded: usize,
+}
+
+pub fn mcp(integration: &str, version: &str, tools: &Value) -> Result<DiscoveredTools> {
     let list = tools["tools"].as_array().ok_or("Invalid MCP tool list.")?;
     if list.len() > 64
         || tools
@@ -180,7 +185,10 @@ pub fn mcp(integration: &str, version: &str, tools: &Value) -> Result<Vec<Descri
             result: "Bounded untrusted JSON",
         });
     }
-    Ok(descriptors)
+    Ok(DiscoveredTools {
+        excluded: list.len() - descriptors.len(),
+        tools: descriptors,
+    })
 }
 
 pub fn validate(tool: &Descriptor, args: &Value) -> Result<()> {
@@ -528,12 +536,11 @@ mod tests {
         let tools = super::super::reference::listing();
         let mut unsafe_tools = tools.clone();
         unsafe_tools["tools"][0]["inputSchema"]["$ref"] = json!("file:///private/example");
-        assert_eq!(
-            mcp("endpoint", "2026-07-28", &unsafe_tools).unwrap().len(),
-            2
-        );
+        let rejected = mcp("endpoint", "2026-07-28", &unsafe_tools).unwrap();
+        assert_eq!((rejected.tools.len(), rejected.excluded), (2, 1));
         let catalog = mcp("reference", "2026-07-28", &tools).unwrap();
         let increment = catalog
+            .tools
             .iter()
             .find(|tool| tool.name == "counter_increment")
             .unwrap();

@@ -36,6 +36,7 @@ pub struct Integration {
     status: String,
     protocol: Option<String>,
     tool_count: usize,
+    excluded_tools: usize,
     discovery_ms: Option<u64>,
     error: Option<String>,
     resource: Option<String>,
@@ -46,6 +47,7 @@ pub struct Integration {
 struct Connected {
     session: mcp::Session,
     tools: Vec<Descriptor>,
+    excluded_tools: usize,
     discovery_ms: u64,
     revision: String,
     github: Option<github::Config>,
@@ -159,6 +161,7 @@ impl Manager {
                     status: "disconnected".into(),
                     protocol: None,
                     tool_count: 0,
+                    excluded_tools: 0,
                     discovery_ms: None,
                     error: None,
                     resource: None,
@@ -176,6 +179,7 @@ impl Manager {
             status: "disconnected".into(),
             protocol: None,
             tool_count: 0,
+            excluded_tools: 0,
             discovery_ms: None,
             error: None,
             resource: None,
@@ -200,6 +204,7 @@ impl Manager {
             .into(),
             protocol: None,
             tool_count: 0,
+            excluded_tools: 0,
             discovery_ms: None,
             error: None,
             transport: github.as_ref().map(|c| c.transport),
@@ -213,6 +218,7 @@ impl Manager {
             status: "disconnected".into(),
             protocol: None,
             tool_count: 0,
+            excluded_tools: 0,
             discovery_ms: None,
             error: None,
             resource: None,
@@ -273,6 +279,7 @@ impl Manager {
                     },
                 );
                 item.tool_count = connection.tools.len();
+                item.excluded_tools = connection.excluded_tools;
                 item.discovery_ms = Some(connection.discovery_ms);
             } else if let Some(error) = status.get(&item.id) {
                 item.status = if error.contains("expired, invalid") {
@@ -436,6 +443,7 @@ impl Manager {
                 return Ok(Connected {
                     session,
                     tools,
+                    excluded_tools: 0,
                     discovery_ms: millis(start),
                     revision: uuid::Uuid::new_v4().to_string(),
                     github: Some(config),
@@ -443,9 +451,11 @@ impl Manager {
             }
             if id == stdio::ID {
                 let listing = stdio::request("tools/list", json!({})).await?;
+                let catalog = registry::mcp(id, stdio::VERSION, &listing)?;
                 return Ok(Connected {
                     session: mcp::legacy_fixture(),
-                    tools: registry::mcp(id, stdio::VERSION, &listing)?,
+                    tools: catalog.tools,
+                    excluded_tools: catalog.excluded,
                     discovery_ms: millis(start),
                     revision: uuid::Uuid::new_v4().to_string(),
                     github: None,
@@ -463,16 +473,17 @@ impl Manager {
             )
             .await
             .and_then(|result| registry::mcp(id, &session.protocol, &result))
-            .map(|mut tools| {
-                for tool in &mut tools {
+            .map(|mut catalog| {
+                for tool in &mut catalog.tools {
                     tool.provider_name = item.name.clone();
                 }
-                tools
+                catalog
             });
             match tools {
-                Ok(tools) => Ok(Connected {
+                Ok(catalog) => Ok(Connected {
                     session,
-                    tools,
+                    tools: catalog.tools,
+                    excluded_tools: catalog.excluded,
                     discovery_ms: millis(start),
                     revision: uuid::Uuid::new_v4().to_string(),
                     github: None,
@@ -817,7 +828,7 @@ impl Manager {
             let pending = tx.query_row("SELECT session_id,tool FROM tool_invocations WHERE id=?1 AND state='proposed' AND expiry>unixepoch()",
                 [proposal],|row| Ok((row.get::<_,i64>(0)?,row.get::<_,String>(1)?))).optional().map_err(sql)?;
             if pending.is_none() {
-                retire_expired(&tx, proposal)?;
+                retire_expired(&tx, Some(proposal), None)?;
             }
             tx.commit().map_err(sql)?;
             pending.ok_or("Proposal missing, expired or already used.")?
@@ -854,7 +865,7 @@ impl Manager {
                 .map_err(sql)?
                 != 1
             {
-                retire_expired(&tx, proposal)?;
+                retire_expired(&tx, Some(proposal), None)?;
                 tx.commit().map_err(sql)?;
                 return Err("Approval does not match the current operation.".into());
             }
@@ -1083,28 +1094,34 @@ impl Manager {
     }
 
     pub fn history(&self, db: &Database, session: i64) -> Result<Vec<Activity>> {
-        let connection = db.lock()?;
+        let mut connection = db.lock()?;
+        let tx = connection.transaction().map_err(sql)?;
+        retire_expired(&tx, None, Some(session))?;
+        tx.commit().map_err(sql)?;
         let mut statement = connection.prepare("SELECT t.id,t.integration,t.tool,t.digest,
-            CASE WHEN (t.state='proposed' AND t.expiry<=unixepoch())
-                OR (t.state='cancelled' AND t.error=?2) THEN 'expired' ELSE t.state END,
+            CASE WHEN t.state='cancelled' AND t.error=?2 THEN 'expired'
+                WHEN t.state='denied' AND t.error=?3 THEN 'revoked' ELSE t.state END,
             t.argument_bytes,t.duration_ms,t.result_bytes,t.error,j.checkpoint_id,t.created_at
             FROM tool_invocations t JOIN operation_journal j ON j.id=t.id WHERE t.session_id=?1 ORDER BY t.rowid DESC LIMIT 30").map_err(sql)?;
         let rows = statement
-            .query_map(params![session, EXPIRED_PROPOSAL], |row| {
-                Ok(Activity {
-                    id: row.get(0)?,
-                    provider: row.get(1)?,
-                    tool: row.get(2)?,
-                    digest: row.get(3)?,
-                    state: row.get(4)?,
-                    argument_bytes: row.get(5)?,
-                    duration_ms: row.get(6)?,
-                    result_bytes: row.get(7)?,
-                    error: row.get(8)?,
-                    checkpoint: row.get(9)?,
-                    created_at: row.get(10)?,
-                })
-            })
+            .query_map(
+                params![session, EXPIRED_PROPOSAL, REVOKED_PROPOSAL],
+                |row| {
+                    Ok(Activity {
+                        id: row.get(0)?,
+                        provider: row.get(1)?,
+                        tool: row.get(2)?,
+                        digest: row.get(3)?,
+                        state: row.get(4)?,
+                        argument_bytes: row.get(5)?,
+                        duration_ms: row.get(6)?,
+                        result_bytes: row.get(7)?,
+                        error: row.get(8)?,
+                        checkpoint: row.get(9)?,
+                        created_at: row.get(10)?,
+                    })
+                },
+            )
             .map_err(sql)?;
         rows.collect::<rusqlite::Result<_>>().map_err(sql)
     }
@@ -1151,24 +1168,26 @@ fn looks_sensitive(value: &Value) -> bool {
 }
 
 const EXPIRED_PROPOSAL: &str = "Tool approval expired before dispatch.";
+const REVOKED_PROPOSAL: &str =
+    "The connection changed. Review a new proposal before running this tool.";
 
-fn retire_expired(db: &Connection, id: &str) -> Result<()> {
-    if db
-        .execute(
-            "UPDATE tool_invocations SET state='cancelled',error=?2
-        WHERE id=?1 AND state='proposed' AND expiry<=unixepoch()",
-            params![id, EXPIRED_PROPOSAL],
-        )
-        .map_err(sql)?
-        == 1
-    {
-        db.execute(
-            "UPDATE operation_journal SET state='cancelled',completed_at=CURRENT_TIMESTAMP
-            WHERE id=?1 AND state='pending'",
-            [id],
-        )
+fn retire_expired(db: &Connection, id: Option<&str>, session: Option<i64>) -> Result<()> {
+    let cutoff: i64 = db
+        .query_row("SELECT unixepoch()", [], |row| row.get(0))
         .map_err(sql)?;
-    }
+    db.execute(
+        "UPDATE operation_journal SET state='cancelled',completed_at=CURRENT_TIMESTAMP
+        WHERE state='pending' AND id IN (SELECT id FROM tool_invocations
+            WHERE (id=?1 OR session_id=?2) AND state='proposed' AND expiry<=?3)",
+        params![id, session, cutoff],
+    )
+    .map_err(sql)?;
+    db.execute(
+        "UPDATE tool_invocations SET state='cancelled',error=?4
+        WHERE (id=?1 OR session_id=?2) AND state='proposed' AND expiry<=?3",
+        params![id, session, cutoff, EXPIRED_PROPOSAL],
+    )
+    .map_err(sql)?;
     Ok(())
 }
 
@@ -1183,8 +1202,8 @@ fn revoke_on(db: &Connection, provider: &str) -> Result<()> {
     db.execute("UPDATE operation_journal SET state='cancelled',completed_at=CURRENT_TIMESTAMP WHERE id IN
         (SELECT id FROM tool_invocations WHERE integration=?1 AND state='proposed') AND state='pending'",[provider]).map_err(sql)?;
     db.execute(
-        "UPDATE tool_invocations SET state='denied' WHERE integration=?1 AND state='proposed'",
-        [provider],
+        "UPDATE tool_invocations SET state='denied',error=?2 WHERE integration=?1 AND state='proposed'",
+        params![provider, REVOKED_PROPOSAL],
     )
     .map_err(sql)?;
     Ok(())
@@ -1683,6 +1702,37 @@ mod tests {
                 .contains("redacted")
         );
         assert!(bounded(json!({"text":"é".repeat(MAX_RESULT)})).truncated);
+    }
+
+    #[tokio::test]
+    async fn opening_activity_retires_expired_proposals_without_dispatch() {
+        let (db, manager, session) = reference_session().await;
+        let other = crate::chat::create(&db, "chat", None).unwrap();
+        let first = manager
+            .propose(&db, session, "reference:counter_read", json!({}))
+            .unwrap();
+        let unrelated = manager
+            .propose(&db, other, "reference:counter_read", json!({}))
+            .unwrap();
+        db.lock()
+            .unwrap()
+            .execute("UPDATE tool_invocations SET expiry=0", [])
+            .unwrap();
+
+        let expired = manager.history(&db, session).unwrap().remove(0);
+        assert_eq!(expired.id, first.id);
+        assert_eq!(expired.state, "expired");
+        assert_eq!(expired.error.as_deref(), Some(EXPIRED_PROPOSAL));
+        let conn = db.lock().unwrap();
+        let journal = |id: &str| {
+            conn.query_row(
+            "SELECT state,started_at IS NULL,completed_at IS NOT NULL FROM operation_journal WHERE id=?1",
+            [id],
+            |row| Ok((row.get::<_, String>(0)?, row.get::<_, bool>(1)?, row.get::<_, bool>(2)?)),
+        ).unwrap()
+        };
+        assert_eq!(journal(&first.id), ("cancelled".into(), true, true));
+        assert_eq!(journal(&unrelated.id), ("pending".into(), true, false));
     }
 
     #[tokio::test]

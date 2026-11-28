@@ -4,6 +4,17 @@ This history records engineering milestones. Versions without a verified publica
 
 ## [Unreleased]
 
+## [0.9.5 Alpha] · Integration Foundation
+
+### Changed
+
+- Show the number of excluded local MCP definitions and distinguish tools from different integrations in the review selector.
+- Mark unused approvals revoked when their connection changes. Close settled reviews and keep their status in tool activity.
+
+### Fixed
+
+- Atomically retire an expired approval and its pending journal entry when viewing its conversation activity. Dispatch still checks the current digest, expiry and permissions.
+
 ## [0.9.4 Alpha] · Product Reliability
 
 ### Changed

@@ -2,7 +2,7 @@
 
 # Continuum
 
-**Persistent Intelligence** · PoshoDEV · **0.9.4 Alpha · Product Reliability**
+**Persistent Intelligence** · PoshoDEV · **0.9.5 Alpha · Integration Foundation**
 
 Lexicon adds four local animated ASCII shapes. Presence reflects actual Chat, Voice and approved Agent activity. The title-bar display and animation can be configured in Settings, and the visual respects system reduced motion. [Lexicon](docs/LEXICON_ENGINE.md) · [Presence](docs/PRESENCE_ENGINE.md)
 
@@ -23,7 +23,7 @@ When a strict TypeScript task proposes imports, the planner checks their paths a
 
 Focused validation adds local Node declaration discovery and measured output reservation for TypeScript corrections. Genesis 008 reproduced a compiler error and detected missing declaration links. Both supervised tasks fell short of acceptance. [Context intelligence](docs/CONTEXT_INTELLIGENCE.md) · [Genesis 008](docs/genesis/EXPERIMENT_008.md)
 
-0.9.4 makes first-time model setup easier to recover when the local server is stopped, its catalog is unavailable, or it has no chat models. The release checklist tracks spoken accessibility and notarized clean installation. [Installation](docs/INSTALLATION.md) · [Release readiness](docs/RELEASE_READINESS.md)
+0.9.5 makes local MCP discovery and approval history easier to inspect. The Plugin Manager reports excluded definitions. The Tool Inspector shows when a review expires or a catalog change revokes it. [Integration validation](docs/INTEGRATION_FOUNDATION_095.md) · [Installation](docs/INSTALLATION.md) · [Release readiness](docs/RELEASE_READINESS.md)
 
 New users start in **Simple** with Chat, history, Memory Core and a guided welcome. The Setup Wizard explains how to choose an app like LM Studio or Ollama, connect its local server, select a model and set memory preferences. Open **System Health** from the server status to check the model connection and local storage. **Advanced** reveals Agent, project folders, verification and an expandable Developer tools group, using the same history and storage. [Setup guide](docs/SETUP_EXPERIENCE_PLAN.md) · [System Health](docs/SYSTEM_HEALTH.md)
 
